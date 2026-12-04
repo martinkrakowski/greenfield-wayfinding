@@ -1,32 +1,51 @@
-# React + TypeScript + Vite
+# Greenfield Mall · Find your way
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An indoor wayfinding web app for Greenfield Mall Group, built on [Mappedin's Web SDK v6](https://developer.mappedin.com/). It gets a first-time visitor from the parking entrance to a store, with instructions they can actually follow.
 
-Currently, two official plugins are available:
+> Venue data is Mappedin's public **"Mall Demo – Consumer"** map, standing in for a Greenfield property. "Greenfield Mall" is the fictional customer from the brief.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What it does
 
-## React Compiler
+- **You are here.** The app opens with a pulsing marker at your parking entrance. Choose South, North or East parking from the header.
+- **Find a store.** An A–Z directory built from the map's own tenant data, with instant search (by name or category: "coffee", "fashion") and Shopping / Food / Services filters.
+- **Get routed.** Tap a store, in the list or on the map, and the route draws from your entrance. You see the walk time and distance up front.
+- **Follow the steps.** "Walk 9 m, then turn right at Mall Reception." Raw SDK instructions are merged into fewer, clearer steps that name nearby stores. In step mode the map turns to face the way you're walking, so *left* on the screen is your left.
+- **Step-free route** toggle, and **Also nearby** suggestions on arrival, which point people at smaller tenants beyond the anchors.
+- Works on phones (bottom sheet) and desktop (side panel). Keyboard and screen-reader friendly.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run it
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env.local   # Mappedin's published demo keys
+npm run dev                  # http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm run build` creates a static production build in `dist/`.
+
+## How it's built
+
+| Path | What it holds |
+|---|---|
+| `src/config/venue.ts` | Settings for each property: map ID, parking entrances, walking speed. One per Greenfield property. |
+| `src/lib/stores.ts` | Builds the directory from the map's location profiles, plus search |
+| `src/lib/steps.ts` | Turns SDK directions into human steps: merges bends, names landmarks |
+| `src/components/` | `MapLayer` (everything drawn on the map), `Directory`, `RoutePanel`, `EntrancePicker` |
+| `src/ui/` | A small UI kit ported from my Campaign Foundry design system and re-themed for Greenfield (tokens in `src/index.css`) |
+| `scripts/probe-*.mjs` | Development scripts that check the map data and route every entrance to every store |
+
+Stack: Vite, React 19, TypeScript, Tailwind 4, `@mappedin/react-sdk` 6.33.
+
+## Scope
+
+**Shipped:** everything in the brief's scope: the main level, routing from parking to any store, a directory with search, step-by-step instructions, and a QA checklist. It also adds a choice of entrance, the heads-up step view, step-free routing and "Also nearby".
+
+**Left out on purpose:**
+- Multiple floors (the brief says main level)
+- Live positioning or blue dot (needs hardware or a positioning service)
+- Store hours, deals and photos (no data on the demo map)
+- Analytics
+- Kiosk mode
+- Voice search
+
+See [`docs/QA-CHECKLIST.md`](docs/QA-CHECKLIST.md) for what was tested and the known gaps, and [`docs/BUILD-LOG.md`](docs/BUILD-LOG.md) for how it was built.

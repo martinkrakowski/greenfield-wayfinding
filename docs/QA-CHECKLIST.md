@@ -1,0 +1,77 @@
+# QA checklist: Greenfield wayfinding, first slice
+
+Tested 2026-12-04 on a local dev build (`npm run dev`) in Chrome on macOS, and as a production build (`npm run build`).
+Map: Mappedin public demo "Mall Demo – Consumer", main level only.
+
+Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device or real customer data
+
+## Success criteria (from the brief)
+
+| # | Check | Result |
+|---|---|---|
+| S1 | A visitor opens the app and sees where they are | ✅ "You are here" marker at the chosen parking entrance on first load |
+| S2 | They find a store | ✅ A–Z directory of 24 places, live search, category chips |
+| S3 | They are routed from the parking entrance to that store | ✅ Route drawn and framed; checked from South Parking to Bob's Burger Club and Taco Tuesday |
+| S4 | The instructions can actually be followed | ⚠️ Steps are merged and name nearby stores, and the map turns to face the walking direction. Not yet walked in a real building (see Gaps) |
+
+## Data and routing
+
+| # | Check | Result |
+|---|---|---|
+| D1 | Every directory entry can be routed to from the default entrance | ✅ 24 of 24 routed (`scripts/probe-routes.mjs`) |
+| D2 | Places with no space (kiosks, checkout lanes, vending) are left out of the directory | ✅ |
+| D3 | Duplicate names appear once (the map has two "Kiosk" entries) | ✅ |
+| D4 | Emoji in tenant names are stripped for display ("Drug Store⚕️" shows as "Drug Store") | ✅ |
+| D5 | Each of the 3 parking entrances routes to every store | ✅ 72 of 72 routes (3 entrances × 24 places), `node scripts/probe-routes.mjs <mapId> <doorId>` |
+| D6 | The step-free toggle gives a route, or a clear message if there isn't one | ⚠️ The toggle works. The demo map is one level with no stairs, so the step-free route is the same route. It can't really be tested on this map |
+| D7 | No route found shows a message, not a blank panel | ⚠️ The error message exists in code but is unreachable on this map |
+
+## Instructions
+
+| # | Check | Result |
+|---|---|---|
+| I1 | Bends of 1–2 m are merged into the walk | ✅ e.g. 10 raw instructions become 6 steps |
+| I2 | Turns name a nearby store when one is within 20 m | ⚠️ About half do, e.g. "Turn right at Mall Reception". Some turns are in open corridors with nothing nearby |
+| I3 | Distances read naturally (rounded to 5 m above 10 m) | ✅ |
+| I4 | In step mode the map turns to face the walking direction, so "left" appears on screen-left | ✅ Checked on steps 2 and 3 |
+| I5 | Back, Next and the arrow keys step through the route; "Done" returns to the directory | ✅ |
+
+## Layout and accessibility
+
+| # | Check | Result |
+|---|---|---|
+| L1 | Phone layout (bottom sheet) at about 700×650 | ✅ The camera leaves room for the sheet, so the route isn't hidden |
+| L2 | Desktop layout (side panel) at 1280×800 | ⚠️ Checked before the camera and sheet changes. Needs a recheck |
+| L3 | Real phones: iOS Safari and Android Chrome | 🔲 Not tested. Device emulation only |
+| L4 | Tap targets are at least 44 px | ✅ Buttons, rows and the switch, by design in `src/ui` |
+| L5 | Search uses 16 px text, so iOS doesn't zoom the page | ✅ |
+| L6 | Keyboard: the search, chips, list, picker and step controls can all be reached | ✅ Native elements and a single focus ring |
+| L7 | Screen reader names: the switch, the icon buttons, the step list and "Step N of M" announcements | ✅ Checked in the accessibility tree. Not tested with VoiceOver |
+| L8 | Reduced motion turns off the pulse and transitions | ✅ In CSS, not checked with the OS setting |
+| L9 | Colour contrast of tokens is ≥ 4.5:1 for text | ✅ Values carried over from Campaign Foundry's measured palette; brand green checked at 6.4:1 |
+
+## States
+
+| # | Check | Result |
+|---|---|---|
+| T1 | Loading screen while the map downloads | ✅ |
+| T2 | Map fails to load (offline, bad key) | ⚠️ Error screen with Retry is built, but the offline case hasn't been triggered |
+| T3 | Search with no results | ✅ Message plus a "Show all stores" action |
+
+## Known gaps (what would break in production)
+
+1. **Bundle size is 1.0 MB gzipped.** Almost all of it is the 3D map engine. On a weak signal in a parking garage the first load will be slow. Fixes: a lighter loading screen, caching with a service worker, and checking whether Mappedin offers a lighter 2D mode for phones.
+2. **Parking entrances are hard-coded door IDs.** If Greenfield edits the map in Maker, those IDs can change and the "You are here" marker silently disappears. Fix: tag entrances in the map itself, plus a startup check that warns when a configured door is missing.
+3. **Credentials are in the browser bundle.** They're demo keys here. Production should use a server-side token exchange.
+4. **There is no real positioning.** "You are here" assumes the visitor is at the entrance they picked. Someone who has already walked in gets wrong first steps. Fix: a "Start from a store" option, or QR codes at entrances.
+5. **Landmark quality depends on the map data.** Naming the nearest store isn't always the store you'd notice. Better: landmarks flagged by Greenfield (fountains, escalators, anchors).
+6. **Only one level.** This matches the brief's scope, but Greenfield's real properties are likely to have several floors.
+7. **No analytics.** We can't yet show Greenfield whether it reduces "can't find it" complaints or spreads foot traffic.
+
+## Before handing to the customer
+
+- [ ] Walk 5 real routes in the building with the app open, from each parking entrance, and fix the instructions people stumble on
+- [ ] Run on real iOS and Android phones on mobile data in the garage
+- [ ] Get the tenant list checked against Greenfield's leasing data
+- [ ] Add a startup check that every configured entrance exists in the map
+- [ ] Recheck the desktop layout at 1280 px (L2)
