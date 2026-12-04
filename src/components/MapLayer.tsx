@@ -34,6 +34,11 @@ export function MapLayer({ stores, entranceDoor, entranceLabel, selected, direct
   const onSelectRef = useRef(onSelectStore)
   onSelectRef.current = onSelectStore
 
+  // Dev only: expose the map for debugging in the console (not in production builds).
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __mapView?: unknown }).__mapView = mapView
+  }, [mapView])
+
   // Stores: labels, tap targets, a calm fill.
   useEffect(() => {
     const labels = stores.map((s) => {

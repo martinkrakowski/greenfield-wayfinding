@@ -9,7 +9,7 @@ import { Directory } from './components/Directory'
 import { RoutePanel } from './components/RoutePanel'
 import { EntrancePicker } from './components/EntrancePicker'
 import { Button, Skeleton, cn } from './ui'
-import { useIsDesktop } from './lib/useIsDesktop'
+import { useViewport } from './lib/useViewport'
 
 const PANEL_W = 400
 /** Bottom-sheet heights on phones, as a fraction of the viewport. The camera insets use the same values. */
@@ -29,7 +29,7 @@ export default function App() {
 }
 
 function Wayfinder({ mapData }: { mapData: MapData }) {
-  const isDesktop = useIsDesktop()
+  const { isDesktop, width: viewportW, height: viewportH } = useViewport()
   const stores = useMemo(() => buildDirectory(mapData), [mapData])
   const doors = useMemo(() => new Map((mapData.getByType('door') as Door[]).map((d) => [d.id, d])), [mapData])
 
@@ -94,11 +94,13 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setSheetOpen(false)
   }, [])
 
-  // Keep the route framed inside the part of the map the panel doesn't cover.
-  const sheetPx = typeof window === 'undefined' ? 0 : Math.round(window.innerHeight * (sheetOpen || selected ? SHEET_OPEN : SHEET_PEEK))
+  // Keep the route framed inside the part of the map the panel doesn't cover. A new
+  // object on every viewport change makes the camera refit on resize and rotation.
+  const sheetPx = Math.round(viewportH * (sheetOpen || selected ? SHEET_OPEN : SHEET_PEEK))
   const inset = useMemo(
     () => (isDesktop ? { top: 80, right: 48, bottom: 48, left: PANEL_W + 64 } : { top: 72, right: 24, bottom: sheetPx + 24, left: 24 }),
-    [isDesktop, sheetPx],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- viewportW is a deliberate refit trigger
+    [isDesktop, sheetPx, viewportW],
   )
 
   return (
