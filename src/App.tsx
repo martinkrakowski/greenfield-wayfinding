@@ -12,6 +12,9 @@ import { Button, Skeleton, cn } from './ui'
 import { useIsDesktop } from './lib/useIsDesktop'
 
 const PANEL_W = 400
+/** Bottom-sheet heights on phones, as a fraction of the viewport. The camera insets use the same values. */
+const SHEET_PEEK = 0.42
+const SHEET_OPEN = 0.62
 
 export default function App() {
   const { mapData, isLoading, error } = useMapData({
@@ -92,7 +95,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   }, [])
 
   // Keep the route framed inside the part of the map the panel doesn't cover.
-  const sheetPx = typeof window === 'undefined' ? 0 : Math.round(window.innerHeight * (sheetOpen || selected ? 0.5 : 0.42))
+  const sheetPx = typeof window === 'undefined' ? 0 : Math.round(window.innerHeight * (sheetOpen || selected ? SHEET_OPEN : SHEET_PEEK))
   const inset = useMemo(
     () => (isDesktop ? { top: 80, right: 48, bottom: 48, left: PANEL_W + 64 } : { top: 72, right: 24, bottom: sheetPx + 24, left: 24 }),
     [isDesktop, sheetPx],
@@ -123,9 +126,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           'absolute z-10 flex flex-col bg-background shadow-lg',
           isDesktop
             ? 'top-4 bottom-4 left-4 rounded-xl'
-            : cn('inset-x-0 bottom-0 rounded-t-xl transition-[height] duration-300 ease-default', sheetOpen || selected ? 'h-[62%]' : 'h-[42%]'),
+            : cn('inset-x-0 bottom-0 rounded-t-xl transition-[height] duration-300 ease-default', ),
         )}
-        style={isDesktop ? { width: PANEL_W } : undefined}
+        style={isDesktop ? { width: PANEL_W } : { height: `${(sheetOpen || selected ? SHEET_OPEN : SHEET_PEEK) * 100}%` }}
       >
         {!isDesktop ? (
           <button type="button" aria-label={sheetOpen ? 'Collapse panel' : 'Expand panel'} onClick={() => setSheetOpen((o) => !o)} className="flex h-6 w-full shrink-0 items-center justify-center">

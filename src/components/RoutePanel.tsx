@@ -57,7 +57,7 @@ export function RoutePanel(p: Props) {
 
       {p.routeError ? (
         <div role="alert" className="mx-4 mt-3 rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">{p.routeError}</div>
-      ) : (
+      ) : activeStep !== null ? null : (
         <div className="mx-4 mt-3 flex items-center gap-4 rounded-lg bg-brand-tint px-4 py-3 text-brand-on-tint">
           <div>
             <div className="text-2xl leading-none font-bold">{formatWalk(p.totalDistance, venue.walkingSpeed)}</div>
@@ -71,11 +71,13 @@ export function RoutePanel(p: Props) {
         </div>
       )}
 
+      {activeStep !== null ? null : (
       <div className="mx-4 mt-3">
         <SwitchRow label="Step-free route" checked={p.accessible} onToggle={() => p.onAccessibleChange(!p.accessible)}>
           Avoids stairs and escalators
         </SwitchRow>
       </div>
+      )}
 
       {/* Steps */}
       <ol ref={listRef} className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2" aria-label="Directions">

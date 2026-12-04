@@ -28,7 +28,7 @@ type Props = {
  * React state stays in App and flows in as props.
  */
 export function MapLayer({ stores, entranceDoor, entranceLabel, selected, directions, steps, activeStep, onSelectStore, inset }: Props) {
-  const { mapView, mapData } = useMap()
+  const { mapView } = useMap()
   const storesRef = useRef(stores)
   storesRef.current = stores
   const onSelectRef = useRef(onSelectStore)
@@ -74,35 +74,52 @@ export function MapLayer({ stores, entranceDoor, entranceLabel, selected, direct
       pathOptions: { color: ROUTE, accentColor: '#ffffff', displayArrowsOnPath: true, animateArrowsOnPath: true },
       markerOptions: { departureColor: BRAND, destinationColor: BRAND },
       createMarkers: { departure: false, destination: true, connection: false },
-    }).then(() => {
-      if (!cancelled) void mapView.Camera.focusOn(directions.coordinates, { screenOffsets: inset, duration: 700 })
+    }).catch(() => {
+      if (!cancelled) mapView.Navigation.clear()
     })
     return () => {
       cancelled = true
       mapView.Navigation.clear()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-framing on inset change is handled below
   }, [mapView, directions])
 
-  // Active step: move the camera to it and drop a small marker.
+  // Active step: face the walking direction ("heads-up", like car navigation) so
+  // "turn left" is a turn to the screen's left; mark the step with a numbered dot.
+  // Leaving step mode returns to the north-up overview of the whole route.
   useEffect(() => {
-    if (activeStep === null || !steps[activeStep]) return
+    if (!directions) return
+    if (activeStep === null || !steps[activeStep]) {
+      void mapView.Camera.focusOn(directions.coordinates, { screenOffsets: inset, duration: 600, bearing: 0, pitch: 0 })
+      return
+    }
     const step = steps[activeStep]
     const next = steps[activeStep + 1]
-    const targets: Coordinate[] = next ? [step.coordinate, next.coordinate] : [step.coordinate]
-    void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 600, maxZoomLevel: 21 })
+    const prev = steps[activeStep - 1]
+    // Face the direction you walk IN to the step ("walk 9 m, then turn right"), so the
+    // turn appears on the matching side of the screen. The first step faces its way out.
+    const heading = prev ? bearingBetween(prev.coordinate, step.coordinate) : next ? bearingBetween(step.coordinate, next.coordinate) : 0
+    const targets: Coordinate[] = [prev?.coordinate, step.coordinate, next?.coordinate].filter((c): c is Coordinate => !!c)
+    void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: 40 })
     const marker = mapView.Markers.add(step.coordinate, stepDotHtml(activeStep + 1), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
-  }, [mapView, steps, activeStep, inset])
+  }, [mapView, directions, steps, activeStep, inset])
 
-  // Idle: frame the entrance and the mall.
+  // Idle: frame the stores (the whole mall, not the surrounding streets), north-up.
   useEffect(() => {
-    if (directions || !entranceDoor) return
-    const floor = mapData.getByType('floor')[0]
-    void mapView.Camera.focusOn(floor, { screenOffsets: inset, duration: 600 })
-  }, [mapView, mapData, directions, entranceDoor, inset])
+    if (directions) return
+    void mapView.Camera.focusOn(stores.map((s) => s.space), { screenOffsets: inset, duration: 600, bearing: 0, pitch: 0 })
+  }, [mapView, stores, directions, inset])
 
   return null
+}
+
+/** Compass bearing in degrees (0 = north, clockwise) from a to b. */
+function bearingBetween(a: Coordinate, b: Coordinate): number {
+  const toRad = (d: number) => (d * Math.PI) / 180
+  const φ1 = toRad(a.latitude), φ2 = toRad(b.latitude), Δλ = toRad(b.longitude - a.longitude)
+  const y = Math.sin(Δλ) * Math.cos(φ2)
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360
 }
 
 function youAreHereHtml(label: string) {

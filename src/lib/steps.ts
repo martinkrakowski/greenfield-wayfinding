@@ -14,7 +14,7 @@ export type Step = {
 /** A turn followed by a leg shorter than this is folded into the walk (a small jog, not a real turn). */
 const MIN_LEG_M = 4
 /** Landmarks further than this from a turn are not mentioned. */
-const LANDMARK_RADIUS_M = 12
+const LANDMARK_RADIUS_M = 20
 
 /**
  * Turn the SDK's raw instructions into steps a person can follow.

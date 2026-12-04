@@ -17,6 +17,7 @@ const FOOD = /cuisine|restaurant|food|bakery|burger|candy|drink/i
 const SERVICES = /office|restroom|pharmacy|healthcare|amenity/i
 
 function groupFor(categories: string[]): CategoryGroup {
+  if (categories.length === 0) return 'Services'
   const all = categories.join(' ')
   if (FOOD.test(all)) return 'Food'
   if (SERVICES.test(all)) return 'Services'
@@ -44,7 +45,7 @@ export function buildDirectory(mapData: MapData): Store[] {
     seen.add(displayName)
     const categories = p.categories.map((c) => c.name)
     // Prefer the most specific category ("Italian Cuisine" over "Restaurant").
-    const category = categories.find((c) => !/^restaurant$/i.test(c)) ?? categories[0] ?? 'Store'
+    const category = categories.find((c) => !/^restaurant$/i.test(c)) ?? categories[0] ?? 'Mall services'
     stores.push({
       id: p.id,
       name: p.name,
