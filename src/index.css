@@ -1,111 +1,104 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import "tailwindcss";
+@import "@mappedin/mappedin-js/lib/index.css";
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+/**
+ * Design tokens. Ported from the Campaign Foundry design system (same token names,
+ * same rule: components use tokens, never raw hex or stock Tailwind colours) and
+ * re-themed for Greenfield: light-first, brand green, consumer type sizes.
+ *
+ * Tailwind v4 reads these from @theme, so `bg-surface`, `text-text-muted`,
+ * `bg-brand-primary/20` etc. resolve to the variables below, and opacity modifiers work.
+ * Contrast values are for the text/ground pairs they are used on.
+ */
+@theme {
+  /* Brand: Greenfield green. White on primary is 6.4:1. */
+  --color-brand-primary: #13703f;
+  --color-brand-primary-hover: color-mix(in srgb, #13703f 85%, black);
+  --color-brand-on-primary: #ffffff;
+  --color-brand-tint: #e3f2e8;
+  --color-brand-on-tint: #0b4a29; /* 9.6:1 on the tint */
+  /* The route line and "you are here" accent: distinct from brand so the path reads on the map. */
+  --color-route: #1d6fe0;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Neutral surfaces & text (from Campaign Foundry's light ramp). */
+  --color-background: #ffffff;
+  --color-surface: #f8fafc;
+  --color-surface-2: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-border-hover: #cbd5e1;
+  --color-border-control: #78889b; /* 3.31:1 on surface-2 (WCAG 1.4.11) */
+  --color-border-control-hover: #64748b;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #5b6b80; /* 4.5:1+ on surface-2 */
+  --color-text-emphasis: #0f172a;
+  --color-scrim: #000000;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --color-success: #065f46;
+  --color-warning: #92400e;
+  --color-error: #991b1b;
+  --color-on-error: #ffffff;
+  --color-info: #1e40af;
+
+  /* Category groups in the directory. */
+  --color-cat-food: #b45309;
+  --color-cat-shopping: #6d28d9;
+  --color-cat-services: #0e7490;
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.12);
+  --shadow-lg: 0 12px 32px -8px rgb(15 23 42 / 0.25);
+
+  --tracking-eyebrow: 0.08em;
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
+html,
+body,
 #root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  height: 100%;
 }
 
 body {
   margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+/* One focus ring for every control (Campaign Foundry W2a.3). */
+:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+
+/* "You are here" marker pulse. */
+@keyframes gf-pulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(2.6); opacity: 0; }
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
+/* Map markers (rendered by the SDK as HTML, so styled here, still from tokens). */
+.gf-yah { position: relative; display: grid; place-items: center; width: 22px; height: 22px; }
+.gf-yah-dot { width: 18px; height: 18px; border-radius: 9999px; background: var(--color-route); border: 3px solid #fff; box-shadow: var(--shadow-md); }
+.gf-yah-pulse { position: absolute; inset: 0; border-radius: 9999px; background: var(--color-route); animation: gf-pulse 1.8s var(--ease-default) infinite; }
+.gf-yah-tag { position: absolute; top: -30px; white-space: nowrap; padding: 3px 8px; border-radius: 9999px; background: var(--color-text-emphasis); color: #fff; font: 600 12px/1.4 var(--font-sans); box-shadow: var(--shadow-md); }
+.gf-step-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9999px; background: var(--color-brand-primary); color: #fff; border: 2px solid #fff; font: 700 12px/1 var(--font-sans); box-shadow: var(--shadow-md); }

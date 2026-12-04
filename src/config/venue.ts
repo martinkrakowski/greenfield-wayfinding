@@ -1,0 +1,25 @@
+/**
+ * Property configuration. One of these per Greenfield property.
+ *
+ * The demo map has no parking entrances tagged, so they are mapped here from exterior
+ * door IDs. On Greenfield's real maps these should be tagged in Mappedin Maker instead
+ * (customer question: who owns entrance/tenant data?).
+ */
+export type ParkingEntrance = {
+  id: string
+  label: string
+  detail: string
+  doorId: string
+}
+
+export const venue = {
+  name: 'Greenfield Mall',
+  mapId: import.meta.env.VITE_MAPPEDIN_MAP_ID,
+  parkingEntrances: [
+    { id: 'south', label: 'South Parking', detail: 'Main entrance', doorId: 'e_e0b5f38941938197' },
+    { id: 'north', label: 'North Parking', detail: 'By Sun Restaurant', doorId: 'e_6ac6a7cacf6332dc' },
+    { id: 'east', label: 'East Parking', detail: 'Food court entrance', doorId: 'e_1bb235bf80bdf0b6' },
+  ] satisfies ParkingEntrance[],
+  /** Average indoor walking speed used for time estimates (m/s). */
+  walkingSpeed: 1.2,
+} as const
