@@ -50,25 +50,7 @@ export function RoutePanel(p: Readonly<Props>) {
 
   const arrived = activeStep !== null && activeStep === steps.length - 1
 
-  const header = (
-    <div className="flex items-start gap-2 px-4">
-      <IconButton label="Back to directory" onClick={p.onClose} className="-ml-2">
-        <BackIcon />
-      </IconButton>
-      <div className="min-w-0 flex-1 pt-1.5">
-        <h2 className="truncate text-lg leading-tight font-semibold text-text-emphasis">{store.displayName}</h2>
-        <p className="text-sm text-text-muted">
-          {store.category}
-          {p.hoursLine ? (
-            <>
-              {' · '}
-              <span className={cn('font-medium', p.hoursLine.open ? 'text-success' : 'text-warning')}>{p.hoursLine.text}</span>
-            </>
-          ) : null}
-        </p>
-      </div>
-    </div>
-  )
+  const header = <PanelHeader store={store} hoursLine={p.hoursLine} onBack={p.onClose} />
 
   if (p.closedGate) return <ClosedGate header={header} store={store} gate={p.closedGate} onBack={p.onClose} />
 
@@ -155,6 +137,29 @@ export function RoutePanel(p: Readonly<Props>) {
           )}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** Back button, store name, category and (when known) today's hours. */
+function PanelHeader({ store, hoursLine, onBack }: Readonly<{ store: Store; hoursLine?: { open: boolean; text: string }; onBack: () => void }>) {
+  return (
+    <div className="flex items-start gap-2 px-4">
+      <IconButton label="Back to directory" onClick={onBack} className="-ml-2">
+        <BackIcon />
+      </IconButton>
+      <div className="min-w-0 flex-1 pt-1.5">
+        <h2 className="truncate text-lg leading-tight font-semibold text-text-emphasis">{store.displayName}</h2>
+        <p className="text-sm text-text-muted">
+          {store.category}
+          {hoursLine ? (
+            <>
+              {' · '}
+              <span className={cn('font-medium', hoursLine.open ? 'text-success' : 'text-warning')}>{hoursLine.text}</span>
+            </>
+          ) : null}
+        </p>
+      </div>
     </div>
   )
 }
