@@ -131,6 +131,13 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setNearbyOpen(false)
     setSnap('peek')
   }, [setSnap])
+  const startOver = useCallback(() => {
+    if (arrivedAt || selected) setConfirmReset(true)
+    else {
+      reset()
+      setRecenterKey((k) => k + 1)
+    }
+  }, [arrivedAt, selected, reset])
   const changeParked = useCallback((id: string) => {
     setParkedId(id)
     saveParkedAt(id, ENTRANCE_IDS)
@@ -240,7 +247,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         {panelBody}
       </section>
 
-      {/* Map controls: zoom (desktop), recentre, and start over when there is something to reset. */}
+      {/* Map controls: zoom (desktop), recentre, and start over. */}
       <div
         role="group"
         aria-label="Map controls"
@@ -254,9 +261,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           </>
         ) : null}
         <MapButton label="Recentre map" onClick={() => setRecenterKey((k) => k + 1)}><RecenterIcon /></MapButton>
-        {arrivedAt || selected ? (
-          <MapButton label="Start over" onClick={() => setConfirmReset(true)}><ResetIcon /></MapButton>
-        ) : null}
+        {/* Always visible. With a route or an arrival to lose it asks first; with nothing to
+            lose it just returns to the starting view. */}
+        <MapButton label="Start over" onClick={startOver}><ResetIcon /></MapButton>
       </div>
 
       {confirmReset ? (
