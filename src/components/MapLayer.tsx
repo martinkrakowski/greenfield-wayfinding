@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMap } from '@mappedin/react-sdk'
 import type { Coordinate, Directions, Space } from '@mappedin/mappedin-js'
 import { hereCoordinate, type Here } from '../lib/here'
@@ -10,6 +10,10 @@ const ROUTE = '#1d6fe0'
 const STORE_FILL = '#e8eef5'
 const STORE_HOVER = '#d6e6dc'
 const SELECTED = '#bfe3cc'
+/** Time the map gets to build tiles and labels before the first camera animation. */
+const FIRST_MOVE_DELAY_MS = 750
+/** Collapses bursts of idle reframes (resize, rotation, panel changes) into one move. */
+const IDLE_DEBOUNCE_MS = 120
 
 type Props = {
   stores: Store[]
@@ -112,16 +116,28 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     return () => mapView.Markers.remove(marker)
   }, [mapView, directions, steps, activeStep, inset])
 
+  // Let the map settle before the first camera move. Animating while it is still building tiles
+  // and labels stutters and visibly snaps into place several times.
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), FIRST_MOVE_DELAY_MS)
+    return () => clearTimeout(t)
+  }, [mapView])
+
   // Idle: after arriving, stay on the store the visitor is at (that is where they are);
   // otherwise frame the whole mall, not the surrounding streets. North-up either way.
+  // Debounced, so a burst of changes (resize, rotation, panel height) becomes one smooth move.
   useEffect(() => {
-    if (directions) return
-    if (here?.kind === 'store') {
-      void mapView.Camera.focusOn(here.store.space, { screenOffsets: inset, duration: 600, bearing: 0, pitch: 0, maxZoomLevel: 19.5 })
-      return
-    }
-    void mapView.Camera.focusOn(stores.map((s) => s.space), { screenOffsets: inset, duration: 600, bearing: 0, pitch: 0 })
-  }, [mapView, stores, directions, here, inset])
+    if (directions || !settled) return
+    const t = setTimeout(() => {
+      if (here?.kind === 'store') {
+        void mapView.Camera.focusOn(here.store.space, { screenOffsets: inset, duration: 900, bearing: 0, pitch: 0, maxZoomLevel: 19.5 })
+      } else {
+        void mapView.Camera.focusOn(stores.map((s) => s.space), { screenOffsets: inset, duration: 900, bearing: 0, pitch: 0 })
+      }
+    }, IDLE_DEBOUNCE_MS)
+    return () => clearTimeout(t)
+  }, [mapView, stores, directions, here, inset, settled])
 
   return null
 }
