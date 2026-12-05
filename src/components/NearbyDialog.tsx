@@ -28,6 +28,8 @@ const GROUP_STYLE: Record<Store['group'], string> = {
  * next useful hop from there: the nearest restroom, and the closest other stores, which nudges
  * foot traffic past the anchors to smaller tenants (the customer's stated problem).
  */
+// The ::backdrop colour is a literal (slate-900 at 40%): in some browsers ::backdrop doesn't
+// inherit custom properties, so the scrim token wouldn't apply.
 export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, onBackToCar, onClose }: Readonly<Props>) {
   const firstRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -55,7 +57,7 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
       // Close, Not now and Esc. React passes the attribute through; its types don't know it yet.
       {...{ closedby: 'any' }}
       onClose={onClose}
-      className="m-0 mt-auto w-full max-w-none rounded-t-xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary shadow-lg backdrop:bg-scrim/30 md:m-auto md:max-w-md md:rounded-xl"
+      className="m-0 mt-auto w-full max-w-none rounded-t-xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary shadow-lg backdrop:bg-[rgb(15_23_42/0.4)] md:m-auto md:max-w-md md:rounded-xl"
     >
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-brand-on-tint">

@@ -10,6 +10,7 @@ import { RoutePanel } from './components/RoutePanel'
 import { EntrancePicker } from './components/EntrancePicker'
 import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
 import { ShoppedList, type ShoppedItem } from './components/ShoppedList'
+import { ConfirmDialog } from './components/ConfirmDialog'
 import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
 import { Button, CarIcon, IconButton, PinIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
@@ -55,6 +56,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [accessible, setAccessible] = useState(false)
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [nearbyOpen, setNearbyOpen] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
   const sheet = useSheet(viewportH, selected ? PEEK_ROUTE_PX : PEEK_DIRECTORY_PX)
   const { setSnap } = sheet
   const [visits, setVisits] = useState<Visit[]>(() => loadVisits())
@@ -226,7 +228,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           <div className="flex shrink-0 items-center gap-1">
             <EntrancePicker value={parkedId} onChange={changeParked} />
             {arrivedAt || selected ? (
-              <IconButton label="Reset to your parking entrance" onClick={reset}>
+              <IconButton label="Start over from your parking entrance" onClick={() => setConfirmReset(true)}>
                 <ResetIcon />
               </IconButton>
             ) : null}
@@ -250,6 +252,21 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
 
         {panelBody}
       </section>
+
+      {confirmReset ? (
+        <ConfirmDialog
+          title="Start over?"
+          confirmLabel="Start over"
+          cancelLabel="Keep going"
+          onConfirm={() => {
+            setConfirmReset(false)
+            reset()
+          }}
+          onCancel={() => setConfirmReset(false)}
+        >
+          We’ll take you back to <strong className="font-semibold text-text-primary">{parked.label}</strong> and clear your current directions. Your parking spot and the places you’ve shopped stay saved.
+        </ConfirmDialog>
+      ) : null}
 
       {nearbyOpen && arrivedAt ? (
         <NearbyDialog
