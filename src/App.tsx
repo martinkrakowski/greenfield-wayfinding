@@ -10,6 +10,8 @@ import { RoutePanel } from './components/RoutePanel'
 import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
 import { ShoppedList, type ShoppedItem } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import { AboutDialog } from './components/AboutDialog'
+import { about } from './config/about'
 import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
 import { Button, CarIcon, MinusIcon, PinIcon, PlusIcon, RecenterIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
@@ -56,6 +58,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [nearbyOpen, setNearbyOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [recenterKey, setRecenterKey] = useState(0)
   const mapActions = useRef<MapActions | null>(null)
@@ -131,6 +134,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setNearbyOpen(false)
     setSnap('peek')
   }, [setSnap])
+  // Guest services from the About dialog: the directory place with that name, if the map has it.
+  const guestServices = useMemo(() => stores.find((s) => s.displayName === about.guestServices.placeName), [stores])
+
   const startOver = useCallback(() => {
     if (arrivedAt || selected) setConfirmReset(true)
     else {
@@ -247,7 +253,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         {panelBody}
       </section>
 
-      <MapBrand />
+      <MapBrand onOpen={() => setAboutOpen(true)} />
 
       {/* Map controls: zoom (desktop), recentre, and start over. */}
       <div
@@ -267,6 +273,16 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             lose it just returns to the starting view. */}
         <MapButton label="Start over" onClick={startOver}><ResetIcon /></MapButton>
       </div>
+
+      {aboutOpen ? (
+        <AboutDialog
+          onGuestServices={guestServices ? () => {
+            setAboutOpen(false)
+            select(guestServices)
+          } : undefined}
+          onClose={() => setAboutOpen(false)}
+        />
+      ) : null}
 
       {confirmReset ? (
         <ConfirmDialog
@@ -332,23 +348,28 @@ function ArrivedBanner({ store, onBackToCar }: Readonly<{ store: Store; onBackTo
  *  move has begun (MapLayer waits 750 ms), so it doesn't compete with the loading animation. */
 const BRAND_DELAY_MS = 900
 
-/** "Greenfield Mall" in the map's top-right corner. Decorative and click-through, so it never blocks the map. */
-function MapBrand() {
+/** "Greenfield Mall" in the map's top-right corner; opens the About dialog. Fades in once the map settles. */
+function MapBrand({ onOpen }: Readonly<{ onOpen: () => void }>) {
   const [shown, setShown] = useState(false)
   useEffect(() => {
     const t = setTimeout(() => setShown(true), BRAND_DELAY_MS)
     return () => clearTimeout(t)
   }, [])
   return (
-    <div
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="About Greenfield Mall"
+      aria-haspopup="dialog"
+      tabIndex={shown ? 0 : -1}
       className={cn(
-        'pointer-events-none absolute top-4 right-4 z-10 flex items-center gap-2.5 rounded-xl bg-background/90 py-2.5 pr-4 pl-2.5 shadow-md backdrop-blur-sm transition-[opacity,transform] duration-500 ease-default',
-        shown ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0',
+        'absolute top-4 right-4 z-10 flex items-center gap-2.5 rounded-xl bg-background/90 py-2.5 pr-4 pl-2.5 shadow-md backdrop-blur-sm transition-[opacity,transform,box-shadow] duration-500 ease-default hover:shadow-lg',
+        shown ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0',
       )}
     >
       <img src="/favicon.svg" alt="" className="size-7" />
       <span className="text-[15px] font-bold tracking-tight text-text-emphasis">Greenfield Mall</span>
-    </div>
+    </button>
   )
 }
 
