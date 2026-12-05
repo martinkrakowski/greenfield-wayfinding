@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { CategoryGroup, Store } from '../lib/stores'
-import { searchStores } from '../lib/stores'
+import { itemOnlyMatch, searchStores } from '../lib/stores'
+import { openStatus } from '../lib/hours'
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, IconButton, SearchIcon, cn } from '../ui'
 import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
@@ -21,10 +22,12 @@ type Props = {
   onToggleCollapsed?: () => void
   /** "You're at {store}" strip, shown under the search row. */
   banner?: ReactNode
+  /** Time used for opening hours. */
+  now: Date
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -107,7 +110,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
             {results.length === 0 ? (
-              <EmptyNote title="No matches" message={`Nothing matches “${query}”. Try a category like “food” or “fashion”.`}>
+              <EmptyNote title="No matches" message={`Nothing matches “${query}”. Try a store, a category like “food”, or something you need, like “toys”.`}>
                 <button type="button" className="mt-3 text-sm font-semibold text-brand-primary" onClick={() => { setQuery(''); setGroup('All') }}>
                   Show all stores
                 </button>
@@ -116,11 +119,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               <ul className="space-y-0.5">
                 {results.map((s) => (
                   <li key={s.id}>
-                    <button type="button" onClick={() => onSelect(s)} className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2 active:bg-surface-2">
-                      <GroupDot group={s.group} />
-                      <span className="min-w-0 flex-1 truncate text-base text-text-primary">{s.displayName}</span>
-                      <span className="max-w-[40%] shrink-0 truncate text-sm text-text-muted">{s.category}</span>
-                    </button>
+                    <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={!openStatus(s.displayName, now).open} onSelect={onSelect} />
                   </li>
                 ))}
               </ul>
@@ -129,5 +128,23 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
         </>
       )}
     </div>
+  )
+}
+
+/** One directory row. Shows "Sells …" when the store matched on an item, and "Closed" when it is. */
+function StoreRow({ store, item, closed, onSelect }: Readonly<{ store: Store; item?: string; closed: boolean; onSelect: (s: Store) => void }>) {
+  return (
+    <button type="button" onClick={() => onSelect(store)} className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2 active:bg-surface-2">
+      <GroupDot group={store.group} />
+      <span className="min-w-0 flex-1">
+        <span className={cn('block truncate text-base', closed ? 'text-text-secondary' : 'text-text-primary')}>{store.displayName}</span>
+        {item ? <span className="block truncate text-[13px] text-brand-primary">Sells {item}</span> : null}
+      </span>
+      {closed ? (
+        <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-medium text-text-muted">Closed</span>
+      ) : (
+        <span className="max-w-[40%] shrink-0 truncate text-sm text-text-muted">{store.category}</span>
+      )}
+    </button>
   )
 }

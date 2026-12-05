@@ -1,4 +1,5 @@
 import type { Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
+import { tenants } from '../config/tenants'
 
 export type Store = {
   id: string
@@ -8,6 +9,8 @@ export type Store = {
   category: string
   group: CategoryGroup
   description: string
+  /** What the store sells (from tenant data), so search finds items, not just names. */
+  sells: string[]
   /** Where to route to. A Door only for the "back to my car" destination (a parking entrance). */
   space: Space | Door
   /** Set for the parking-entrance destination, which is not a store and has no map fill. */
@@ -56,25 +59,58 @@ export function buildDirectory(mapData: MapData): Store[] {
       category,
       group: groupFor(categories),
       description: p.description ?? '',
+      sells: tenants[displayName]?.sells ?? [],
       space,
     })
   }
   return stores.sort((a, b) => a.displayName.localeCompare(b.displayName))
 }
 
-/** Case- and accent-insensitive match on name and category. Name-prefix matches rank first. */
+/**
+ * Case- and accent-insensitive search over names, categories and what each store sells, so
+ * "toys" or "magazines" finds stores even when the item isn't in their name. Name matches rank
+ * first, then category, then item matches.
+ */
 export function searchStores(stores: Store[], query: string): Store[] {
   const q = normalize(query)
   if (!q) return stores
   const scored = stores
-    .map((s) => {
-      const name = normalize(s.displayName)
-      const cat = normalize(s.category + ' ' + s.group)
-      const score = name.startsWith(q) ? 0 : name.split(/\s+/).some((w) => w.startsWith(q)) ? 1 : name.includes(q) ? 2 : cat.includes(q) ? 3 : -1
-      return { s, score }
-    })
+    .map((s) => ({ s, score: scoreFor(s, q) }))
     .filter((x) => x.score >= 0)
   return scored.sort((a, b) => a.score - b.score || a.s.displayName.localeCompare(b.s.displayName)).map((x) => x.s)
+}
+
+function scoreFor(s: Store, q: string): number {
+  const name = normalize(s.displayName)
+  if (name.startsWith(q)) return 0
+  if (name.split(/\s+/).some((w) => w.startsWith(q))) return 1
+  if (name.includes(q)) return 2
+  if (normalize(s.category + ' ' + s.group).includes(q)) return 3
+  if (matchedItem(s, q)) return 4
+  return -1
+}
+
+/** The item to explain a result with: only when the store matched on what it sells, not on its name or category. */
+export function itemOnlyMatch(s: Store, query: string): string | undefined {
+  return scoreFor(s, normalize(query)) === 4 ? matchedItem(s, query) : undefined
+}
+
+/**
+ * The item a store matched on, when it matched only on what it sells ("Sells children's toys"),
+ * so the result explains itself. Each query word must appear in the item ("kids toy" matches "kids toys").
+ */
+export function matchedItem(s: Store, query: string): string | undefined {
+  const words = normalize(query).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return undefined
+  return s.sells.find((item) => {
+    const n = normalize(item)
+    return words.every((w) => n.includes(w) || n.includes(singular(w)))
+  })
+}
+
+/** Crude plural trim so "toy" and "toys", "magazine" and "magazines" match each other. */
+function singular(w: string): string {
+  return w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w
 }
 
 function normalize(s: string): string {

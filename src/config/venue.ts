@@ -20,6 +20,8 @@ export const venue = {
     { id: 'north', label: 'North Parking', detail: 'By Sun Restaurant', doorId: 'e_6ac6a7cacf6332dc' },
     { id: 'east', label: 'East Parking', detail: 'Food court entrance', doorId: 'e_1bb235bf80bdf0b6' },
   ] satisfies ParkingEntrance[],
+  /** The mall's time zone, for opening hours (the demo map is in London, Ontario). */
+  timeZone: 'America/Toronto',
   /** Average indoor walking speed used for time estimates (m/s). */
   walkingSpeed: 1.2,
 } as const

@@ -52,6 +52,7 @@ export function nearestRestroom(mapData: MapData, from: Door | Space, template?:
       category: 'Restroom',
       group: 'Services',
       description: template?.description ?? '',
+      sells: [],
       space: best.space,
     },
   }
@@ -75,7 +76,7 @@ export function nearbyStores(mapData: MapData, stores: Store[], at: Store, count
 
 /** "Back to my car": the parked entrance as a route destination. */
 export function parkingDestination(label: string, detail: string, door: Door): Store {
-  return { id: `parking-${door.id}`, name: label, displayName: label, category: detail, group: 'Services', description: '', space: door, kind: 'parking' }
+  return { id: `parking-${door.id}`, name: label, displayName: label, category: detail, group: 'Services', description: '', sells: [], space: door, kind: 'parking' }
 }
 
 const PARKED_KEY = 'greenfield.parkedAt'

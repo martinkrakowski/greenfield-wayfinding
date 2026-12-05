@@ -17,6 +17,8 @@ import { Button, CarIcon, MinusIcon, PinIcon, PlusIcon, RecenterIcon, ResetIcon,
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
 import { useSheet } from './lib/useSheet'
+import { useNow } from './lib/useNow'
+import { openStatus, opensLabel, type OpenStatus } from './lib/hours'
 import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
 
 const PANEL_W = 400
@@ -75,7 +77,12 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [showShopped, setShowShopped] = useState(false)
 
   // Route whenever destination, start or accessibility changes; each new route starts at the overview.
-  const { directions, error: routeError } = useRoute(mapData, origin, selected, accessible)
+  // Opening hours: a closed store asks before routing ("Navigate anyway"); open ones show when they close.
+  const now = useNow()
+  const [goAnywayId, setGoAnywayId] = useState<string>()
+  const selectedStatus = selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
+  const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id
+  const { directions, error: routeError } = useRoute(mapData, origin, closedGated ? undefined : selected, accessible)
   useEffect(() => setActiveStep(null), [directions])
 
   // Reaching the arrival step counts as a visit, so history isn't lost if Done is skipped.
@@ -177,6 +184,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         onAccessibleChange={setAccessible}
         onStepChange={setActiveStep}
         compact={!isDesktop && sheet.snap === 'peek'}
+        hoursLine={hoursLineFor(selectedStatus)}
+        closedGate={closedGated && selectedStatus ? { opensText: opensLabel(selectedStatus), onNavigateAnyway: () => setGoAnywayId(selected.id) } : undefined}
         onClose={close}
         onArrive={arrive}
       />
@@ -186,6 +195,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   } else {
     panelBody = (
       <Directory
+        now={now}
         stores={stores}
         onSelect={select}
         onSearchFocus={() => (isDesktop ? setCollapsed(false) : setSnap('full'))}
@@ -350,6 +360,12 @@ function ArrivedBanner({ store, onBackToCar }: Readonly<{ store: Store; onBackTo
 const BRAND_DELAY_MS = 900
 
 /** "Greenfield Mall" in the map's top-right corner; opens the About dialog. Fades in once the map settles. */
+function hoursLineFor(s: OpenStatus | undefined): { open: boolean; text: string } | undefined {
+  if (!s) return undefined
+  if (s.open) return { open: true, text: `Open · closes ${s.closes}` }
+  return { open: false, text: s.opens ? `Closed · ${opensLabel(s).replace(/^Opens/, 'opens')}` : 'Closed' }
+}
+
 function MapBrand({ onOpen }: Readonly<{ onOpen: () => void }>) {
   const [shown, setShown] = useState(false)
   useEffect(() => {
