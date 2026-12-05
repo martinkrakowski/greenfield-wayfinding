@@ -41,6 +41,7 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 | I9 | Reset returns to the parking entrance and the mall overview, keeping the parking bookmark | ✅ |
 | I10 | The parking entrance and "Visited today" survive a page reload; history entries expire after 12 hours | ✅ Reload checked; expiry checked in code, not over time |
 | I11 | The "What's nearby" dialog at phone width | 🔲 Not yet tested: the browser couldn't be set to phone width. Covered by the real-phone test |
+| I12 | "Where I've shopped" lists arrivals with times, routes back on tap, and has Clear; a visit is recorded at the arrival step without Done | ✅ "Bob's Burger Club · arrived 9:04 PM" without tapping Done |
 
 ## Layout and accessibility
 
@@ -55,6 +56,10 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 | L7 | Screen reader names: the switch, the icon buttons, the step list and "Step N of M" announcements | ✅ Checked in the accessibility tree. Not tested with VoiceOver |
 | L8 | Reduced motion turns off the pulse and transitions | ✅ In CSS, not checked with the OS setting |
 | L9 | Colour contrast of tokens is ≥ 4.5:1 for text | ✅ Values carried over from Campaign Foundry's measured palette; brand green checked at 6.4:1 |
+| L10 | Phone shelf: dragging the grip or header snaps to collapsed, half or full; a grip tap steps through them; Enter and Space work | ✅ Mouse drags in Chrome at 704×757 |
+| L11 | Full screen shows every step; collapsed shows only the current step (or the walk summary) with Back/Next | ✅ Bob's Burger Club: 6 steps at full; "Walk 9 m, then Turn right at Mall Reception" collapsed |
+| L12 | Touch dragging and fast flicks on a real phone | 🔲 Tested with mouse drags only |
+| L13 | Dragging the shelf doesn't conflict with scrolling the list inside it (iOS Safari) | 🔲 Needs a real iPhone |
 
 ## States
 
