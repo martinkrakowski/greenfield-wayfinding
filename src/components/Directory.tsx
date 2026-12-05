@@ -1,15 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { CategoryGroup, Store } from '../lib/stores'
 import { searchStores } from '../lib/stores'
-import { CloseIcon, EmptyNote, Eyebrow, HistoryIcon, SearchIcon, cn } from '../ui'
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, IconButton, SearchIcon, cn } from '../ui'
+import { EntrancePicker } from './EntrancePicker'
+import { GroupDot } from './GroupDot'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
-
-const GROUP_STYLE: Record<CategoryGroup, string> = {
-  Food: 'bg-cat-food/12 text-cat-food',
-  Shopping: 'bg-cat-shopping/12 text-cat-shopping',
-  Services: 'bg-cat-services/12 text-cat-services',
-}
 
 type Props = {
   stores: Store[]
@@ -18,10 +14,17 @@ type Props = {
   /** How many places the visitor has arrived at this visit. */
   shoppedCount?: number
   onOpenShopped?: () => void
+  parkedId: string
+  onParkedChange: (id: string) => void
+  /** Desktop only: the panel shrinks to the search row. */
+  collapsed?: boolean
+  onToggleCollapsed?: () => void
+  /** "You're at {store}" strip, shown under the search row. */
+  banner?: ReactNode
 }
 
-/** Search + category chips + A–Z list. The list is the map's own tenant data. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped }: Readonly<Props>) {
+/** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -30,95 +33,101 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
     return group === 'All' ? matched : matched.filter((s) => s.group === group)
   }, [stores, query, group])
 
+  const count = results.length === 1 ? '1 place' : `${results.length} places`
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="px-4 pt-1">
-        <label className="relative block">
-          <span className="sr-only">Search stores</span>
+      <div className="flex items-center gap-1 px-4 pt-1 pb-1">
+        <label className="relative block min-w-0 flex-1">
+          <span className="sr-only">Search Greenfield Mall</span>
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={onSearchFocus}
-            placeholder="Search stores, food, services…"
+            placeholder="Search Greenfield Mall"
             autoComplete="off"
             enterKeyHint="search"
-            className="h-12 w-full rounded-md border border-border-control bg-background pr-11 pl-11 text-base text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/25 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-12 w-full rounded-full bg-surface-2 pr-11 pl-11 text-base text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-brand-primary/40 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
-            <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-md text-text-muted hover:text-text-emphasis">
+            <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-text-muted hover:text-text-emphasis">
               <CloseIcon size={18} />
             </button>
           ) : null}
         </label>
-
         {onOpenShopped ? (
-          <button
-            type="button"
-            onClick={onOpenShopped}
-            className="mt-2 flex h-11 w-full items-center gap-2 rounded-md border border-border px-3 text-left text-[15px] font-medium text-text-primary transition-colors hover:bg-surface-2"
-          >
-            <HistoryIcon size={18} className="text-brand-primary" />
-            <span className="flex-1">Where I’ve shopped</span>
+          <div className="relative shrink-0">
+            <IconButton label="Where I’ve shopped" onClick={onOpenShopped}>
+              <HistoryIcon />
+            </IconButton>
             {shoppedCount > 0 ? (
-              <span className="grid h-6 min-w-6 place-items-center rounded-full bg-brand-tint px-2 text-[13px] font-semibold text-brand-on-tint">{shoppedCount}</span>
+              <span aria-hidden="true" className="pointer-events-none absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[10px] leading-none font-bold text-brand-on-primary">
+                {shoppedCount}
+              </span>
             ) : null}
-          </button>
+          </div>
         ) : null}
-
-        <div role="radiogroup" aria-label="Filter by category" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {GROUPS.map((g) => (
-            <button
-              key={g}
-              type="button"
-              role="radio"
-              aria-checked={group === g}
-              onClick={() => setGroup(g)}
-              className={cn(
-                'h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
-                group === g ? 'border-brand-primary bg-brand-primary text-brand-on-primary' : 'border-border bg-background text-text-secondary hover:border-border-hover',
-              )}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
+        {onToggleCollapsed ? (
+          <IconButton label={collapsed ? 'Expand panel' : 'Collapse panel'} aria-expanded={!collapsed} onClick={onToggleCollapsed}>
+            {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
+          </IconButton>
+        ) : null}
       </div>
 
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4" aria-live="polite">
-        <Eyebrow as="h2" className="px-2 pt-2 pb-1">
-          {query ? `${results.length} result${results.length === 1 ? '' : 's'}` : `${results.length} places · A–Z`}
-        </Eyebrow>
-        {results.length === 0 ? (
-          <EmptyNote title="No matches" message={`Nothing matches “${query}”. Try a category like “food” or “fashion”.`}>
-            <button type="button" className="mt-3 text-sm font-semibold text-brand-primary" onClick={() => { setQuery(''); setGroup('All') }}>
-              Show all stores
-            </button>
-          </EmptyNote>
-        ) : (
-          <ul>
-            {results.map((s) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => onSelect(s)} className="flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2 active:bg-surface-2">
-                  <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-md text-sm font-bold', GROUP_STYLE[s.group])}>
-                    {monogram(s.displayName)}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold text-text-primary">{s.displayName}</span>
-                    <span className="block truncate text-[13px] text-text-muted">{s.category}</span>
-                  </span>
-                </button>
-              </li>
+      {collapsed ? null : (
+        <>
+          {banner}
+
+          <div role="radiogroup" aria-label="Filter by category" className="mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+            {GROUPS.map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="radio"
+                aria-checked={group === g}
+                onClick={() => setGroup(g)}
+                className={cn(
+                  'h-10 shrink-0 rounded-full px-5 text-[15px] font-medium transition-colors',
+                  group === g ? 'bg-brand-primary text-brand-on-primary' : 'bg-surface-2 text-text-secondary hover:bg-border',
+                )}
+              >
+                {g}
+              </button>
             ))}
-          </ul>
-        )}
-      </div>
+          </div>
+
+          <div className="mt-1 flex items-center justify-between gap-2 pr-2 pl-4">
+            <h2 className="text-[15px] text-text-muted" aria-live="polite">
+              {count}
+            </h2>
+            <EntrancePicker value={parkedId} onChange={onParkedChange} />
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
+            {results.length === 0 ? (
+              <EmptyNote title="No matches" message={`Nothing matches “${query}”. Try a category like “food” or “fashion”.`}>
+                <button type="button" className="mt-3 text-sm font-semibold text-brand-primary" onClick={() => { setQuery(''); setGroup('All') }}>
+                  Show all stores
+                </button>
+              </EmptyNote>
+            ) : (
+              <ul className="space-y-0.5">
+                {results.map((s) => (
+                  <li key={s.id}>
+                    <button type="button" onClick={() => onSelect(s)} className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2 active:bg-surface-2">
+                      <GroupDot group={s.group} />
+                      <span className="min-w-0 flex-1 truncate text-base text-text-primary">{s.displayName}</span>
+                      <span className="max-w-[40%] shrink-0 truncate text-sm text-text-muted">{s.category}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
     </div>
   )
-}
-
-function monogram(name: string) {
-  const words = name.replace(/^the\s+/i, '').split(/\s+/).filter(Boolean)
-  return (words[0]?.[0] ?? '?').toUpperCase() + (words[1]?.[0] ?? '').toUpperCase()
 }

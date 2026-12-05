@@ -1,26 +1,25 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MapView, useMapData } from '@mappedin/react-sdk'
 import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { venue } from './config/venue'
 import { buildDirectory, type Store } from './lib/stores'
 import { buildSteps } from './lib/steps'
-import { MapLayer } from './components/MapLayer'
+import { MapLayer, type MapActions } from './components/MapLayer'
 import { Directory } from './components/Directory'
 import { RoutePanel } from './components/RoutePanel'
-import { EntrancePicker } from './components/EntrancePicker'
 import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
 import { ShoppedList, type ShoppedItem } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
-import { Button, CarIcon, IconButton, PinIcon, ResetIcon, Skeleton, cn } from './ui'
+import { Button, CarIcon, MinusIcon, PinIcon, PlusIcon, RecenterIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
 import { useSheet } from './lib/useSheet'
 import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
 
 const PANEL_W = 400
-/** Collapsed sheet height on phones: the search bar in the directory; the next step during a route. */
-const PEEK_DIRECTORY_PX = 216
+/** Collapsed sheet height on phones: the grip, the search row and the "You're at" strip; the next step during a route. */
+const PEEK_DIRECTORY_PX = 152
 const PEEK_ROUTE_PX = 264
 const SNAP_LABEL = { peek: 'collapsed', half: 'half open', full: 'expanded' } as const
 const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
@@ -57,6 +56,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [nearbyOpen, setNearbyOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [recenterKey, setRecenterKey] = useState(0)
+  const mapActions = useRef<MapActions | null>(null)
   const sheet = useSheet(viewportH, selected ? PEEK_ROUTE_PX : PEEK_DIRECTORY_PX)
   const { setSnap } = sheet
   const [visits, setVisits] = useState<Visit[]>(() => loadVisits())
@@ -97,6 +99,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
 
   const select = useCallback((s: Store) => {
     setSelected(s)
+    setCollapsed(false)
     setNearbyOpen(false)
     setShowShopped(false)
     setSnap('half')
@@ -172,12 +175,18 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       <Directory
         stores={stores}
         onSelect={select}
-        onSearchFocus={() => setSnap('full')}
+        onSearchFocus={() => (isDesktop ? setCollapsed(false) : setSnap('full'))}
         shoppedCount={shopped.length}
         onOpenShopped={() => {
           setShowShopped(true)
+          setCollapsed(false)
           setSnap('half')
         }}
+        parkedId={parkedId}
+        onParkedChange={changeParked}
+        collapsed={isDesktop && collapsed}
+        onToggleCollapsed={isDesktop ? () => setCollapsed((c) => !c) : undefined}
+        banner={arrivedAt ? <ArrivedBanner store={arrivedAt} onBackToCar={parkedDoor ? backToCar : undefined} /> : undefined}
       />
     )
   }
@@ -195,6 +204,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             activeStep={activeStep}
             onSelectStore={select}
             inset={inset}
+            recenterKey={recenterKey}
+            actionsRef={mapActions}
           />
         </MapView>
       </div>
@@ -204,54 +215,49 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         aria-label="Wayfinding"
         className={cn(
           'absolute z-10 flex flex-col bg-background shadow-lg',
-          isDesktop ? 'top-4 bottom-4 left-4 rounded-xl' : 'inset-x-0 bottom-0 overflow-hidden rounded-t-xl',
+          isDesktop ? cn('top-4 left-4 rounded-xl', !collapsed && 'bottom-4') : 'inset-x-0 bottom-0 overflow-hidden rounded-t-xl',
           !isDesktop && !sheet.dragging && 'transition-[height] duration-300 ease-default',
         )}
         style={isDesktop ? { width: PANEL_W } : { height: sheet.heightPx }}
       >
-        {/* Drag handle area: the grip and the header both move the sheet on phones. */}
-        <div {...(isDesktop ? {} : sheet.handlers)} className={cn('shrink-0', !isDesktop && 'touch-none select-none')}>
-        {!isDesktop ? (
-          <button
-            type="button"
-            data-grip
-            onClick={sheet.onGripClick}
-            aria-label={`Panel ${SNAP_LABEL[sheet.snap]}. Tap to resize`}
-            className="flex h-7 w-full cursor-grab items-center justify-center active:cursor-grabbing"
-          >
-            <span className="h-1.5 w-10 rounded-full bg-border-hover" />
-          </button>
-        ) : null}
-
-        <header className={cn('flex shrink-0 items-center justify-between gap-2 px-4', isDesktop ? 'pt-4 pb-3' : 'pb-3')}>
-          <Brand />
-          <div className="flex shrink-0 items-center gap-1">
-            <EntrancePicker value={parkedId} onChange={changeParked} />
-            {arrivedAt || selected ? (
-              <IconButton label="Start over from your parking entrance" onClick={() => setConfirmReset(true)}>
-                <ResetIcon />
-              </IconButton>
-            ) : null}
+        {/* The grip moves the sheet on phones. */}
+        {isDesktop ? (
+          <div className="h-3 shrink-0" />
+        ) : (
+          <div {...sheet.handlers} className="shrink-0 touch-none select-none">
+            <button
+              type="button"
+              data-grip
+              onClick={sheet.onGripClick}
+              aria-label={`Panel ${SNAP_LABEL[sheet.snap]}. Tap to resize`}
+              className="flex h-7 w-full cursor-grab items-center justify-center active:cursor-grabbing"
+            >
+              <span className="h-1.5 w-10 rounded-full bg-border-hover" />
+            </button>
           </div>
-        </header>
-        </div>
-
-        {arrivedAt && !selected ? (
-          <div className="mx-4 mb-2 flex items-center gap-2 rounded-md bg-brand-tint px-3 py-2 text-[13px] text-brand-on-tint">
-            <PinIcon size={16} />
-            <span className="min-w-0 flex-1 truncate">
-              You’re at <span className="font-semibold">{arrivedAt.displayName}</span>
-            </span>
-            {parkedDoor ? (
-              <button type="button" onClick={backToCar} className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-background px-3 font-semibold text-brand-primary shadow-sm">
-                <CarIcon size={14} /> Back to my car
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+        )}
 
         {panelBody}
       </section>
+
+      {/* Map controls: zoom (desktop), recentre, and start over when there is something to reset. */}
+      <div
+        role="group"
+        aria-label="Map controls"
+        className={cn('absolute right-4 z-10 flex flex-col overflow-hidden rounded-xl bg-background shadow-md', !isDesktop && !sheet.dragging && 'transition-[bottom] duration-300 ease-default')}
+        style={{ bottom: isDesktop ? 16 : sheetPx + 16 }}
+      >
+        {isDesktop ? (
+          <>
+            <MapButton label="Zoom in" onClick={() => mapActions.current?.zoom(1)}><PlusIcon /></MapButton>
+            <MapButton label="Zoom out" onClick={() => mapActions.current?.zoom(-1)}><MinusIcon /></MapButton>
+          </>
+        ) : null}
+        <MapButton label="Recentre map" onClick={() => setRecenterKey((k) => k + 1)}><RecenterIcon /></MapButton>
+        {arrivedAt || selected ? (
+          <MapButton label="Start over" onClick={() => setConfirmReset(true)}><ResetIcon /></MapButton>
+        ) : null}
+      </div>
 
       {confirmReset ? (
         <ConfirmDialog
@@ -283,14 +289,32 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   )
 }
 
-function Brand() {
+function MapButton({ label, onClick, children }: Readonly<{ label: string; onClick: () => void; children: ReactNode }>) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <img src="/favicon.svg" alt="" className="size-8" />
-      <div className="min-w-0 leading-tight">
-        <div className="truncate text-[15px] font-bold text-text-emphasis">Greenfield Mall</div>
-        <div className="text-[12px] text-text-muted">Find your way</div>
-      </div>
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="grid size-11 place-items-center text-text-secondary transition-colors not-first:border-t not-first:border-border hover:bg-surface-2 hover:text-text-emphasis"
+    >
+      {children}
+    </button>
+  )
+}
+
+function ArrivedBanner({ store, onBackToCar }: Readonly<{ store: Store; onBackToCar?: () => void }>) {
+  return (
+    <div className="mx-4 mt-2 flex items-center gap-2 rounded-lg bg-brand-tint px-3 py-2 text-[15px] text-brand-on-tint">
+      <PinIcon size={16} className="shrink-0" />
+      <span className="min-w-0 flex-1 truncate">
+        You’re at <span className="font-bold">{store.displayName}</span>
+      </span>
+      {onBackToCar ? (
+        <button type="button" onClick={onBackToCar} className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-background px-3 text-sm font-semibold text-brand-primary shadow-sm">
+          <CarIcon size={14} /> Back to my car
+        </button>
+      ) : null}
     </div>
   )
 }

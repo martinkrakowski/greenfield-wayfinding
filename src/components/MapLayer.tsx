@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { useMap } from '@mappedin/react-sdk'
 import type { Coordinate, Directions, Space } from '@mappedin/mappedin-js'
 import { hereCoordinate, type Here } from '../lib/here'
 import type { Store } from '../lib/stores'
+import { GROUP_COLOR } from '../lib/colors'
 import type { Step } from '../lib/steps'
 
 const BRAND = '#13703f'
 const ROUTE = '#1d6fe0'
-const STORE_FILL = '#e8eef5'
 const STORE_HOVER = '#d6e6dc'
-const SELECTED = '#bfe3cc'
+const SELECTED = '#6fc58f'
+/** Zoom change per tap of the + and − buttons. */
+const ZOOM_STEP = 1
+
+/** What the map-controls card can ask of the map. */
+export type MapActions = { zoom: (delta: number) => void }
 /** Time the map gets to build tiles and labels before the first camera animation. */
 const FIRST_MOVE_DELAY_MS = 750
 /** Collapses bursts of idle reframes (resize, rotation, panel changes) into one move. */
@@ -26,13 +31,17 @@ type Props = {
   onSelectStore: (store: Store) => void
   /** Screen pixels covered by the panel, so the camera frames the route in the visible area. */
   inset: { top: number; right: number; bottom: number; left: number }
+  /** Bumped by the recentre button: re-runs the current idle or route framing. */
+  recenterKey: number
+  /** Filled with the map's zoom action so controls outside <MapView> can use it. */
+  actionsRef: MutableRefObject<MapActions | null>
 }
 
 /**
  * Everything drawn on the map. Lives inside <MapView> so it can use the map instance;
  * React state stays in App and flows in as props.
  */
-export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset }: Props) {
+export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset, recenterKey, actionsRef }: Readonly<Props>) {
   const { mapView } = useMap()
   const storesRef = useRef(stores)
   storesRef.current = stores
@@ -46,6 +55,15 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     return bearingBetween(here.door.center, centroid(stores.map((s) => (s.space as Space).center)))
   }, [here, stores])
 
+  useEffect(() => {
+    actionsRef.current = {
+      zoom: (delta) => void mapView.Camera.animateTo({ zoomLevel: mapView.Camera.zoomLevel + delta * ZOOM_STEP }, { duration: 250 }),
+    }
+    return () => {
+      actionsRef.current = null
+    }
+  }, [mapView, actionsRef])
+
   // Dev only: expose the map for debugging in the console (not in production builds).
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __mapView?: unknown }).__mapView = mapView
@@ -54,7 +72,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
   // Stores: labels, tap targets, a calm fill.
   useEffect(() => {
     const labels = stores.map((s) => {
-      mapView.updateState(s.space, { interactive: true, hoverColor: STORE_HOVER, color: STORE_FILL })
+      mapView.updateState(s.space, { interactive: true, hoverColor: STORE_HOVER, color: GROUP_COLOR[s.group] })
       return mapView.Labels.add(s.space, s.displayName, { interactive: true, appearance: { color: '#334155' } })
     })
     const onClick = (e: { spaces?: Space[] }) => {
@@ -78,11 +96,9 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
 
   // Highlight the destination store (and the store the visitor is at). Parking has no fill.
   useEffect(() => {
-    const spaces = [selected, here?.kind === 'store' ? here.store : undefined]
-      .filter((s): s is Store => !!s && s.kind !== 'parking')
-      .map((s) => s.space as Space)
-    spaces.forEach((sp) => mapView.updateState(sp, { color: SELECTED }))
-    return () => spaces.forEach((sp) => mapView.updateState(sp, { color: STORE_FILL }))
+    const marked = [selected, here?.kind === 'store' ? here.store : undefined].filter((s): s is Store => !!s && s.kind !== 'parking')
+    marked.forEach((s) => mapView.updateState(s.space as Space, { color: SELECTED }))
+    return () => marked.forEach((s) => mapView.updateState(s.space as Space, { color: GROUP_COLOR[s.group] }))
   }, [mapView, selected, here])
 
   // Route: draw, then frame the whole route.
@@ -121,7 +137,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: 40 })
     const marker = mapView.Markers.add(step.coordinate, stepDotHtml(activeStep + 1), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
-  }, [mapView, directions, steps, activeStep, inset, overviewBearing])
+  }, [mapView, directions, steps, activeStep, inset, overviewBearing, recenterKey])
 
   // Let the map settle before the first camera move. Animating while it is still building tiles
   // and labels stutters and visibly snaps into place several times.
@@ -144,7 +160,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
       }
     }, IDLE_DEBOUNCE_MS)
     return () => clearTimeout(t)
-  }, [mapView, stores, directions, here, inset, settled, overviewBearing])
+  }, [mapView, stores, directions, here, inset, settled, overviewBearing, recenterKey])
 
   return null
 }

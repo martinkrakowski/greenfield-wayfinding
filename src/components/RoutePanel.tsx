@@ -54,8 +54,8 @@ export function RoutePanel(p: Readonly<Props>) {
           <BackIcon />
         </IconButton>
         <div className="min-w-0 flex-1 pt-1.5">
-          <h2 className="truncate text-lg leading-tight font-bold text-text-emphasis">{store.displayName}</h2>
-          <p className="text-[13px] text-text-muted">{store.category}</p>
+          <h2 className="truncate text-lg leading-tight font-semibold text-text-emphasis">{store.displayName}</h2>
+          <p className="text-sm text-text-muted">{store.category}</p>
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export function RoutePanel(p: Readonly<Props>) {
               </span>
               <span className="min-w-0 flex-1 pt-0.5">
                 {s.distance > 0 ? <span className="block text-[13px] text-text-muted">Walk {formatDistance(s.distance)}, then</span> : null}
-                <span className="block text-[15px] leading-snug font-semibold text-text-primary">{s.text}</span>
+                <span className="block text-base leading-snug text-text-primary">{s.text}</span>
               </span>
             </button>
           </li>
