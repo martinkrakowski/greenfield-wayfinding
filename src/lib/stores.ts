@@ -1,4 +1,4 @@
-import type { LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
+import type { Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
 
 export type Store = {
   id: string
@@ -8,7 +8,10 @@ export type Store = {
   category: string
   group: CategoryGroup
   description: string
-  space: Space
+  /** Where to route to. A Door only for the "back to my car" destination (a parking entrance). */
+  space: Space | Door
+  /** Set for the parking-entrance destination, which is not a store and has no map fill. */
+  kind?: 'parking'
 }
 
 export type CategoryGroup = 'Food' | 'Shopping' | 'Services'

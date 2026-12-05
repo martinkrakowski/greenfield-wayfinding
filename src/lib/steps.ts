@@ -27,7 +27,7 @@ const LANDMARK_RADIUS_M = 20
 export function buildSteps(
   directions: Directions,
   mapData: MapData,
-  opts: { startLabel: string; destination: string; exclude: Space[] },
+  opts: { startText: string; arriveText: string; exclude: Space[] },
 ): Step[] {
   const landmarks = (mapData.getByType('space') as Space[]).filter(
     (s) => s.name && !opts.exclude.includes(s) && !/^(hallway|corridor)/i.test(s.name),
@@ -40,12 +40,12 @@ export function buildSteps(
     const walked = carry + ins.distance
     const t = ins.action.type
     if (t === 'Departure') {
-      steps.push({ kind: 'start', text: `Enter the mall from ${opts.startLabel}`, distance: 0, coordinate: ins.coordinate })
+      steps.push({ kind: 'start', text: opts.startText, distance: 0, coordinate: ins.coordinate })
       carry = ins.distance
       return
     }
     if (t === 'Arrival') {
-      steps.push({ kind: 'arrive', text: `${opts.destination} is ahead of you`, distance: walked, coordinate: ins.coordinate })
+      steps.push({ kind: 'arrive', text: opts.arriveText, distance: walked, coordinate: ins.coordinate })
       return
     }
     const kind = bearingKind(ins.action.bearing)

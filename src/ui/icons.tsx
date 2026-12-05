@@ -18,6 +18,7 @@ export const CarIcon = (p: IconProps) => <Svg {...p}><path d="M5 17h14M6 17v2M18
 export const PinIcon = (p: IconProps) => <Svg {...p}><path d="M12 21s-7-6-7-11.5A7 7 0 0 1 19 9.5C19 15 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></Svg>
 export const WalkIcon = (p: IconProps) => <Svg {...p}><circle cx="13" cy="4" r="1.6" /><path d="M10 21l2-6 3 3v3M8 12l2-4 4 1 2 4M12 9l-1 5" /></Svg>
 export const AccessibleIcon = (p: IconProps) => <Svg {...p}><circle cx="12" cy="4" r="1.6" /><path d="M10 8h3l1 5h4M10 8l-1 5a5 5 0 1 0 6 5" /></Svg>
+export const ResetIcon = (p: IconProps) => <Svg {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></Svg>
 export const ChevronDownIcon = (p: IconProps) => <Svg {...p}><path d="m6 9 6 6 6-6" /></Svg>
 
 /** Direction glyphs for steps. */
