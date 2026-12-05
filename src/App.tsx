@@ -307,8 +307,13 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       <div
         role="group"
         aria-label="Map controls"
-        hidden={!isDesktop && sheet.snap === 'full'}
-        className={cn('absolute right-4 z-10 flex flex-col overflow-hidden rounded-xl bg-background shadow-md', !isDesktop && !sheet.dragging && 'transition-[bottom] duration-300 ease-default')}
+        // Under the shelf (z-5 vs z-10), so a shelf dragged or snapped over them always covers them.
+        // Hidden by class, not the hidden attribute: `flex` would override the attribute's display:none.
+        className={cn(
+          'absolute right-4 z-[5] flex flex-col overflow-hidden rounded-xl bg-background shadow-md',
+          !isDesktop && !sheet.dragging && 'transition-[bottom] duration-300 ease-default',
+          !isDesktop && sheet.snap === 'full' && 'hidden',
+        )}
         style={{ bottom: isDesktop ? 16 : sheetPx + 16 }}
       >
         {isDesktop ? (
