@@ -64,6 +64,16 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     }
   }, [mapView, actionsRef])
 
+  // Keep Mappedin's watermark visible beside our UI rather than under it: the SDK puts it
+  // bottom-left, which the desktop panel and the phone sheet cover. It follows the same inset
+  // the camera uses, so it moves with the panel and the sheet.
+  useEffect(() => {
+    mapView.updateWatermark({
+      position: 'bottom-left',
+      padding: { left: Math.max(16, inset.left - 32), bottom: Math.max(16, inset.bottom - 8) },
+    })
+  }, [mapView, inset])
+
   // Dev only: expose the map for debugging in the console (not in production builds).
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __mapView?: unknown }).__mapView = mapView
