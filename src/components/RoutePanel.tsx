@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { Step, StepKind } from '../lib/steps'
 import { formatDistance, formatWalk } from '../lib/steps'
 import type { Store } from '../lib/stores'
-import { venue } from '../config/venue'
+import { useWalkSpeed } from '../lib/settings'
 import { BackIcon, Button, CarIcon, FlagIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, WalkIcon, cn } from '../ui'
 
 type Props = {
@@ -31,6 +31,7 @@ type Props = {
 export function RoutePanel(p: Readonly<Props>) {
   const { store, steps, activeStep } = p
   const listRef = useRef<HTMLOListElement>(null)
+  const walkSpeed = useWalkSpeed()
 
   useEffect(() => {
     if (activeStep === null) return
@@ -67,7 +68,7 @@ export function RoutePanel(p: Readonly<Props>) {
       {p.routeError || activeStep !== null || p.compact ? null : (
         <div className="mx-4 mt-3 flex items-center gap-4 rounded-lg bg-brand-tint px-4 py-3 text-brand-on-tint">
           <div>
-            <div className="text-2xl leading-none font-bold">{formatWalk(p.totalDistance, venue.walkingSpeed)}</div>
+            <div className="text-2xl leading-none font-bold">{formatWalk(p.totalDistance, walkSpeed)}</div>
             <div className="mt-1 text-[13px]">walk · {formatDistance(p.totalDistance)}</div>
           </div>
           <div className="min-w-0 flex-1 border-l border-brand-on-tint/20 pl-4 text-[13px] leading-snug">
@@ -188,11 +189,12 @@ function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNod
 
 /** The collapsed sheet's content: the walk summary before starting, else the current step, large. */
 function CompactNow(p: Readonly<Props>) {
+  const walkSpeed = useWalkSpeed()
   const step = p.activeStep === null ? undefined : p.steps[p.activeStep]
   if (!step) {
     return (
       <p className="mx-4 mt-2 flex-1 text-[15px] text-text-secondary">
-        <span className="font-bold text-text-emphasis">{formatWalk(p.totalDistance, venue.walkingSpeed)}</span> walk · {formatDistance(p.totalDistance)} from {p.originLabel}
+        <span className="font-bold text-text-emphasis">{formatWalk(p.totalDistance, walkSpeed)}</span> walk · {formatDistance(p.totalDistance)} from {p.originLabel}
       </p>
     )
   }

@@ -100,3 +100,12 @@ export function saveParkedAt(id: string, valid: readonly string[]): void {
     /* private mode: the bookmark just isn't remembered */
   }
 }
+
+/** Forget the saved parking spot. */
+export function clearParkedAt(): void {
+  try {
+    localStorage.removeItem(PARKED_KEY)
+  } catch {
+    /* private mode: nothing was saved */
+  }
+}
