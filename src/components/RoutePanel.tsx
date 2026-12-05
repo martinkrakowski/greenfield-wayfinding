@@ -136,7 +136,7 @@ export function RoutePanel(p: Readonly<Props>) {
   )
 }
 
-function StepGlyph({ kind, fromParking }: { kind: StepKind; fromParking: boolean }) {
+function StepGlyph({ kind, fromParking }: Readonly<{ kind: StepKind; fromParking: boolean }>) {
   switch (kind) {
     case 'start': return fromParking ? <CarIcon size={18} /> : <WalkIcon size={18} />
     case 'left': return <TurnLeftIcon size={18} />

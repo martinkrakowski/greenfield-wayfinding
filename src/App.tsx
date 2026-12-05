@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MapView, useMapData } from '@mappedin/react-sdk'
-import type { Directions, Door, MapData, Space } from '@mappedin/mappedin-js'
+import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { venue } from './config/venue'
 import { buildDirectory, type Store } from './lib/stores'
 import { buildSteps } from './lib/steps'
@@ -12,6 +12,7 @@ import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
 import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
 import { Button, CarIcon, IconButton, PinIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
+import { useRoute } from './lib/useRoute'
 import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
 
 const PANEL_W = 400
@@ -49,36 +50,15 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
 
   const [selected, setSelected] = useState<Store>()
   const [accessible, setAccessible] = useState(false)
-  const [directions, setDirections] = useState<Directions>()
-  const [routeError, setRouteError] = useState<string>()
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [nearbyOpen, setNearbyOpen] = useState(false)
   const [visits, setVisits] = useState<Visit[]>(() => loadVisits())
   const recent = useMemo(() => visits.map((v) => stores.find((s) => s.id === v.id)).filter((s): s is Store => !!s), [visits, stores])
 
-  // Route whenever destination, start or accessibility changes.
-  useEffect(() => {
-    setActiveStep(null)
-    setDirections(undefined)
-    setRouteError(undefined)
-    if (!selected) return
-    if (!origin) {
-      setRouteError('This parking entrance is not on the map. Please choose another entrance.')
-      return
-    }
-    let stale = false
-    Promise.resolve(mapData.getDirections(origin, selected.space, { accessible }))
-      .then((d) => {
-        if (stale) return
-        if (d) setDirections(d)
-        else setRouteError(accessible ? 'No step-free route found from here. Try turning off step-free.' : 'We could not find a route there. Please ask at Guest Services.')
-      })
-      .catch(() => !stale && setRouteError('Something went wrong finding a route. Please try again.'))
-    return () => {
-      stale = true
-    }
-  }, [mapData, origin, selected, accessible])
+  // Route whenever destination, start or accessibility changes; each new route starts at the overview.
+  const { directions, error: routeError } = useRoute(mapData, origin, selected, accessible)
+  useEffect(() => setActiveStep(null), [directions])
 
   const steps = useMemo(() => {
     if (!directions || !selected || !here) return []

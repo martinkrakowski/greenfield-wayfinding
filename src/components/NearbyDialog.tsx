@@ -39,7 +39,8 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
     if (!d) return
     if (!d.open) d.showModal()
     firstRef.current?.focus()
-    return () => d.close()
+    // No d.close() on cleanup: it fires the native close event, which calls onClose, so React's
+    // dev double-mount would dismiss the dialog instantly. Unmounting removes it anyway.
   }, [])
 
   return (
@@ -50,8 +51,10 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
         e.preventDefault()
         onClose()
       }}
-      // A click on the backdrop lands on the <dialog> element itself.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      // Native light dismiss: a tap on the backdrop closes it (Chrome, Firefox). Safari keeps
+      // Close, Not now and Esc. React passes the attribute through; its types don't know it yet.
+      {...{ closedby: 'any' }}
+      onClose={onClose}
       className="m-0 mt-auto w-full max-w-none rounded-t-xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary shadow-lg backdrop:bg-scrim/30 md:m-auto md:max-w-md md:rounded-xl"
     >
         <div className="flex items-start gap-3">
