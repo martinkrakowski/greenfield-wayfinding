@@ -2,6 +2,8 @@
 
 An indoor wayfinding web app for Greenfield Mall Group, built on [Mappedin's Web SDK v6](https://developer.mappedin.com/). It gets a first-time visitor from the parking entrance to a store, with instructions they can actually follow.
 
+**Try it live: [wayfinding.martinkrakowski.com](https://wayfinding.martinkrakowski.com)** (designed for a phone; works on desktop too)
+
 > Venue data is Mappedin's public **"Mall Demo – Consumer"** map, standing in for a Greenfield property. "Greenfield Mall" is the fictional customer from the brief.
 
 ## What it does
