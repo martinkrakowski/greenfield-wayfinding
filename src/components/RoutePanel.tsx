@@ -20,6 +20,8 @@ type Props = {
   onClose: () => void
   /** Tapped Done at the last step: the visitor is now at the destination. */
   onArrive: () => void
+  /** Collapsed phone sheet: show only what matters now (the summary, or the current step). */
+  compact?: boolean
 }
 
 export function RoutePanel(p: Readonly<Props>) {
@@ -57,9 +59,11 @@ export function RoutePanel(p: Readonly<Props>) {
         </div>
       </div>
 
+      {p.compact && !p.routeError ? <CompactNow {...p} /> : null}
+
       {p.routeError ? (
         <div role="alert" className="mx-4 mt-3 rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">{p.routeError}</div>
-      ) : activeStep !== null ? null : (
+      ) : activeStep !== null || p.compact ? null : (
         <div className="mx-4 mt-3 flex items-center gap-4 rounded-lg bg-brand-tint px-4 py-3 text-brand-on-tint">
           <div>
             <div className="text-2xl leading-none font-bold">{formatWalk(p.totalDistance, venue.walkingSpeed)}</div>
@@ -73,7 +77,7 @@ export function RoutePanel(p: Readonly<Props>) {
         </div>
       )}
 
-      {activeStep !== null ? null : (
+      {activeStep !== null || p.compact ? null : (
       <div className="mx-4 mt-3">
         <SwitchRow label="Step-free route" checked={p.accessible} onToggle={() => p.onAccessibleChange(!p.accessible)}>
           Avoids stairs and escalators
@@ -82,7 +86,7 @@ export function RoutePanel(p: Readonly<Props>) {
       )}
 
       {/* Steps */}
-      <ol ref={listRef} className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2" aria-label="Directions">
+      <ol ref={listRef} hidden={p.compact} className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2" aria-label="Directions">
         {steps.map((s, i) => (
           <li key={i} data-step={i}>
             <button
@@ -132,6 +136,29 @@ export function RoutePanel(p: Readonly<Props>) {
           )}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** The collapsed sheet's content: the walk summary before starting, else the current step, large. */
+function CompactNow(p: Readonly<Props>) {
+  const step = p.activeStep === null ? undefined : p.steps[p.activeStep]
+  if (!step) {
+    return (
+      <p className="mx-4 mt-2 flex-1 text-[15px] text-text-secondary">
+        <span className="font-bold text-text-emphasis">{formatWalk(p.totalDistance, venue.walkingSpeed)}</span> walk · {formatDistance(p.totalDistance)} from {p.originLabel}
+      </p>
+    )
+  }
+  return (
+    <div className="mx-4 mt-2 flex flex-1 items-start gap-3" aria-live="polite">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-primary text-brand-on-primary">
+        <StepGlyph kind={step.kind} fromParking={p.fromParking} />
+      </span>
+      <span className="min-w-0 pt-0.5">
+        {step.distance > 0 ? <span className="block text-[13px] text-text-muted">Walk {formatDistance(step.distance)}, then</span> : null}
+        <span className="block text-[17px] leading-snug font-bold text-text-emphasis">{step.text}</span>
+      </span>
     </div>
   )
 }
