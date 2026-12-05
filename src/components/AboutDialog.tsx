@@ -35,14 +35,14 @@ export function AboutDialog({ onGuestServices, onClose }: Readonly<Props>) {
       onClose={onClose}
       className="m-auto max-h-[min(90dvh,44rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl bg-background p-0 text-text-primary shadow-lg backdrop:bg-[rgb(15_23_42/0.4)]"
     >
-      <header className="sticky top-0 flex items-start gap-3 bg-brand-primary px-5 pt-5 pb-4 text-brand-on-primary">
+      <header className="sticky top-0 flex items-center gap-3 bg-brand-primary px-5 py-4 text-brand-on-primary">
         <img src="/favicon.svg" alt="" className="size-10 rounded-lg ring-2 ring-white/30" />
         <div className="min-w-0 flex-1">
           <h2 id="about-title" className="text-xl leading-tight font-bold">
             {about.welcome}
           </h2>
         </div>
-        <IconButton ref={closeRef} label="Close" onClick={onClose} className="-mt-1 -mr-2 text-brand-on-primary hover:bg-white/10 hover:text-brand-on-primary">
+        <IconButton ref={closeRef} label="Close" onClick={onClose} className="-mr-2 text-brand-on-primary hover:bg-white/10 hover:text-brand-on-primary">
           <CloseIcon />
         </IconButton>
       </header>
