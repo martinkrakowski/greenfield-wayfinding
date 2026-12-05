@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMap } from '@mappedin/react-sdk'
 import type { Coordinate, Directions, Space } from '@mappedin/mappedin-js'
 import { hereCoordinate, type Here } from '../lib/here'
@@ -38,6 +38,13 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
   storesRef.current = stores
   const onSelectRef = useRef(onSelectStore)
   onSelectRef.current = onSelectStore
+
+  // Overview orientation: from the parking entrance, face the mall, so the entrance the visitor
+  // chose sits at the bottom of the screen, nearest them. At a store, north-up.
+  const overviewBearing = useMemo(() => {
+    if (here?.kind !== 'entrance' || stores.length === 0) return 0
+    return bearingBetween(here.door.center, centroid(stores.map((s) => (s.space as Space).center)))
+  }, [here, stores])
 
   // Dev only: expose the map for debugging in the console (not in production builds).
   useEffect(() => {
@@ -101,7 +108,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
   useEffect(() => {
     if (!directions) return
     if (activeStep === null || !steps[activeStep]) {
-      void mapView.Camera.focusOn(directions.coordinates, { screenOffsets: inset, duration: 600, bearing: 0, pitch: 0 })
+      void mapView.Camera.focusOn(directions.coordinates, { screenOffsets: inset, duration: 600, bearing: overviewBearing, pitch: 0 })
       return
     }
     const step = steps[activeStep]
@@ -114,7 +121,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: 40 })
     const marker = mapView.Markers.add(step.coordinate, stepDotHtml(activeStep + 1), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
-  }, [mapView, directions, steps, activeStep, inset])
+  }, [mapView, directions, steps, activeStep, inset, overviewBearing])
 
   // Let the map settle before the first camera move. Animating while it is still building tiles
   // and labels stutters and visibly snaps into place several times.
@@ -133,13 +140,20 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
       if (here?.kind === 'store') {
         void mapView.Camera.focusOn(here.store.space, { screenOffsets: inset, duration: 900, bearing: 0, pitch: 0, maxZoomLevel: 19.5 })
       } else {
-        void mapView.Camera.focusOn(stores.map((s) => s.space), { screenOffsets: inset, duration: 900, bearing: 0, pitch: 0 })
+        void mapView.Camera.focusOn(stores.map((s) => s.space), { screenOffsets: inset, duration: 900, bearing: overviewBearing, pitch: 0 })
       }
     }, IDLE_DEBOUNCE_MS)
     return () => clearTimeout(t)
-  }, [mapView, stores, directions, here, inset, settled])
+  }, [mapView, stores, directions, here, inset, settled, overviewBearing])
 
   return null
+}
+
+/** The average position of a set of coordinates (fine at the scale of one building). */
+function centroid(cs: Coordinate[]): Coordinate {
+  const lat = cs.reduce((a, c) => a + c.latitude, 0) / cs.length
+  const lon = cs.reduce((a, c) => a + c.longitude, 0) / cs.length
+  return { latitude: lat, longitude: lon } as Coordinate
 }
 
 /** Compass bearing in degrees (0 = north, clockwise) from a to b. */
