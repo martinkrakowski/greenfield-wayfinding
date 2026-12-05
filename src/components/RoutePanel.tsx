@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Step, StepKind } from '../lib/steps'
 import { formatDistance, formatWalk } from '../lib/steps'
 import type { Store } from '../lib/stores'
@@ -22,6 +22,10 @@ type Props = {
   onArrive: () => void
   /** Collapsed phone sheet: show only what matters now (the summary, or the current step). */
   compact?: boolean
+  /** "Open · closes 9 pm" or "Closed · Opens tomorrow at 10 am", under the store name. */
+  hoursLine?: { open: boolean; text: string }
+  /** Set while the store is closed and the visitor hasn't chosen to go anyway: no route yet. */
+  closedGate?: { opensText: string; onNavigateAnyway: () => void }
 }
 
 export function RoutePanel(p: Readonly<Props>) {
@@ -46,18 +50,13 @@ export function RoutePanel(p: Readonly<Props>) {
 
   const arrived = activeStep !== null && activeStep === steps.length - 1
 
+  const header = <PanelHeader store={store} hoursLine={p.hoursLine} onBack={p.onClose} />
+
+  if (p.closedGate) return <ClosedGate header={header} store={store} gate={p.closedGate} onBack={p.onClose} />
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Header: destination + summary */}
-      <div className="flex items-start gap-2 px-4">
-        <IconButton label="Back to directory" onClick={p.onClose} className="-ml-2">
-          <BackIcon />
-        </IconButton>
-        <div className="min-w-0 flex-1 pt-1.5">
-          <h2 className="truncate text-lg leading-tight font-semibold text-text-emphasis">{store.displayName}</h2>
-          <p className="text-sm text-text-muted">{store.category}</p>
-        </div>
-      </div>
+      {header}
 
       {p.compact && !p.routeError ? <CompactNow {...p} /> : null}
 
@@ -138,6 +137,51 @@ export function RoutePanel(p: Readonly<Props>) {
           )}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** Back button, store name, category and (when known) today's hours. */
+function PanelHeader({ store, hoursLine, onBack }: Readonly<{ store: Store; hoursLine?: { open: boolean; text: string }; onBack: () => void }>) {
+  return (
+    <div className="flex items-start gap-2 px-4">
+      <IconButton label="Back to directory" onClick={onBack} className="-ml-2">
+        <BackIcon />
+      </IconButton>
+      <div className="min-w-0 flex-1 pt-1.5">
+        <h2 className="truncate text-lg leading-tight font-semibold text-text-emphasis">{store.displayName}</h2>
+        <p className="text-sm text-text-muted">
+          {store.category}
+          {hoursLine ? (
+            <>
+              {' · '}
+              <span className={cn('font-medium', hoursLine.open ? 'text-success' : 'text-warning')}>{hoursLine.text}</span>
+            </>
+          ) : null}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Shown instead of directions when the store is closed: say so, offer to go anyway or look elsewhere. */
+function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNode; store: Store; gate: { opensText: string; onNavigateAnyway: () => void }; onBack: () => void }>) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {header}
+      <div role="status" className="mx-4 mt-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
+        <p className="text-[15px] font-semibold text-text-emphasis">{store.displayName} is closed right now</p>
+        {gate.opensText ? <p className="mt-1 text-[15px] text-text-secondary">{gate.opensText}.</p> : null}
+        <p className="mt-2 text-[13px] text-text-muted">You can still head there, for example to window-shop or meet someone.</p>
+      </div>
+      <div className="mt-auto flex flex-col gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row">
+        <Button size="lg" className="flex-1" onClick={gate.onNavigateAnyway}>
+          Navigate anyway
+        </Button>
+        <Button size="lg" variant="secondary" className="flex-1" onClick={onBack}>
+          Find another store
+        </Button>
+      </div>
     </div>
   )
 }
