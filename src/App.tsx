@@ -259,6 +259,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       <div
         role="group"
         aria-label="Map controls"
+        hidden={!isDesktop && sheet.snap === 'full'}
         className={cn('absolute right-4 z-10 flex flex-col overflow-hidden rounded-xl bg-background shadow-md', !isDesktop && !sheet.dragging && 'transition-[bottom] duration-300 ease-default')}
         style={{ bottom: isDesktop ? 16 : sheetPx + 16 }}
       >
