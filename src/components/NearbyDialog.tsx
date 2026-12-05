@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import type { Store } from '../lib/stores'
 import { formatWalk } from '../lib/steps'
 import { venue } from '../config/venue'
-import { Button, CarIcon, CloseIcon, IconButton, NextIcon, PinIcon, cn } from '../ui'
+import { Button, CarIcon, CloseIcon, IconButton, NextIcon, PinIcon } from '../ui'
+import { GroupDot } from './GroupDot'
 
 export type NearbyItem = { store: Store; distance: number }
 
@@ -15,12 +16,6 @@ type Props = {
   onGo: (store: Store) => void
   onBackToCar: () => void
   onClose: () => void
-}
-
-const GROUP_STYLE: Record<Store['group'], string> = {
-  Food: 'bg-cat-food/12 text-cat-food',
-  Shopping: 'bg-cat-shopping/12 text-cat-shopping',
-  Services: 'bg-cat-services/12 text-cat-services',
 }
 
 /**
@@ -79,13 +74,11 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
             ref={firstRef}
             type="button"
             onClick={() => onGo(restroom.store)}
-            className="mt-4 flex min-h-14 w-full items-center gap-3 rounded-lg border border-border-control px-3 py-2 text-left transition-colors hover:bg-surface-2"
+            className="mt-4 flex min-h-12 w-full items-center gap-3 rounded-lg border border-border-control px-3 py-2 text-left transition-colors hover:bg-surface-2"
           >
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-cat-services/12 text-lg">🚻</span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-text-primary">Nearest restroom</span>
-              <span className="block text-[13px] text-text-muted">{formatWalk(restroom.distance, venue.walkingSpeed)} walk from here</span>
-            </span>
+            <GroupDot group="Services" />
+            <span className="min-w-0 flex-1 text-base text-text-primary">Nearest restroom</span>
+            <span className="shrink-0 text-sm text-text-muted">{formatWalk(restroom.distance, venue.walkingSpeed)}</span>
             <NextIcon className="text-text-muted" />
           </button>
         ) : null}
@@ -100,17 +93,11 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
                     ref={!restroom && i === 0 ? firstRef : undefined}
                     type="button"
                     onClick={() => onGo(n.store)}
-                    className="flex min-h-14 w-full items-center gap-3 rounded-md px-1 py-2 text-left transition-colors hover:bg-surface-2"
+                    className="flex min-h-11 w-full items-center gap-3 rounded-md px-1 py-2 text-left transition-colors hover:bg-surface-2"
                   >
-                    <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-md text-sm font-bold', GROUP_STYLE[n.store.group])}>
-                      {n.store.displayName.replace(/^the\s+/i, '').slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold text-text-primary">{n.store.displayName}</span>
-                      <span className="block truncate text-[13px] text-text-muted">
-                        {n.store.category} · {formatWalk(n.distance, venue.walkingSpeed)}
-                      </span>
-                    </span>
+                    <GroupDot group={n.store.group} />
+                    <span className="min-w-0 flex-1 truncate text-base text-text-primary">{n.store.displayName}</span>
+                    <span className="shrink-0 text-sm text-text-muted">{formatWalk(n.distance, venue.walkingSpeed)}</span>
                     <NextIcon className="text-text-muted" />
                   </button>
                 </li>

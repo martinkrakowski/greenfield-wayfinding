@@ -28,3 +28,8 @@ export const TurnRightIcon = (p: IconProps) => <Svg {...p}><path d="M10 20v-7a4 
 export const StraightIcon = (p: IconProps) => <Svg {...p}><path d="M12 20V5" /><path d="m7 9 5-5 5 5" /></Svg>
 export const UTurnIcon = (p: IconProps) => <Svg {...p}><path d="M8 20V9a4 4 0 0 1 8 0v4" /><path d="m12 10 4 4 4-4" /></Svg>
 export const FlagIcon = (p: IconProps) => <Svg {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></Svg>
+
+export const ChevronUpIcon = (p: IconProps) => <Svg {...p}><path d="m6 15 6-6 6 6" /></Svg>
+export const PlusIcon = (p: IconProps) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+export const MinusIcon = (p: IconProps) => <Svg {...p}><path d="M5 12h14" /></Svg>
+export const RecenterIcon = (p: IconProps) => <Svg {...p}><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></Svg>

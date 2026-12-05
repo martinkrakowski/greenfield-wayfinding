@@ -1,9 +1,11 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { cn } from './cn'
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
   /** Required: an icon-only control has no text to name it. */
   readonly label: string
+  /** React 19: a ref is an ordinary prop, passed through to the <button>. */
+  readonly ref?: Ref<HTMLButtonElement>
 }
 
 /** Square icon control, from Campaign Foundry's `IconButton`, enlarged to 44px for touch. */
