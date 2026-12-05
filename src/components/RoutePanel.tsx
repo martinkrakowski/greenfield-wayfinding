@@ -22,7 +22,7 @@ type Props = {
   onArrive: () => void
 }
 
-export function RoutePanel(p: Props) {
+export function RoutePanel(p: Readonly<Props>) {
   const { store, steps, activeStep } = p
   const listRef = useRef<HTMLOListElement>(null)
 

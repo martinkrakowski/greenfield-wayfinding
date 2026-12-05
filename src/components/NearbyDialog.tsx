@@ -28,30 +28,32 @@ const GROUP_STYLE: Record<Store['group'], string> = {
  * next useful hop from there: the nearest restroom, and the closest other stores, which nudges
  * foot traffic past the anchors to smaller tenants (the customer's stated problem).
  */
-export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, onBackToCar, onClose }: Props) {
+export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, onBackToCar, onClose }: Readonly<Props>) {
   const firstRef = useRef<HTMLButtonElement>(null)
-  const returnFocus = useRef<Element | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
 
+  // A native modal <dialog>: the browser traps focus, closes on Esc, restores focus on close,
+  // and hides the page behind it from screen readers.
   useEffect(() => {
-    returnFocus.current = document.activeElement
+    const d = dialogRef.current
+    if (!d) return
+    if (!d.open) d.showModal()
     firstRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      ;(returnFocus.current as HTMLElement | null)?.focus?.()
-    }
-  }, [onClose])
+    return () => d.close()
+  }, [])
 
   return (
-    <div className="absolute inset-0 z-30 flex items-end justify-center md:items-center">
-      <button type="button" aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-scrim/30" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="nearby-title"
-        className="relative w-full rounded-t-xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg md:max-w-md md:rounded-xl"
-      >
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="nearby-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      // A click on the backdrop lands on the <dialog> element itself.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="m-0 mt-auto w-full max-w-none rounded-t-xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text-primary shadow-lg backdrop:bg-scrim/30 md:m-auto md:max-w-md md:rounded-xl"
+    >
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-brand-on-tint">
             <PinIcon />
@@ -122,7 +124,6 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
             Not now
           </Button>
         </div>
-      </div>
-    </div>
+    </dialog>
   )
 }

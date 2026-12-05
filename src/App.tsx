@@ -9,7 +9,7 @@ import { Directory } from './components/Directory'
 import { RoutePanel } from './components/RoutePanel'
 import { EntrancePicker } from './components/EntrancePicker'
 import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
-import { distanceBetween, hereTarget, loadParkedAt, nearestRestroom, parkingDestination, saveParkedAt, type Here } from './lib/here'
+import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
 import { Button, CarIcon, IconButton, PinIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
 import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
@@ -18,6 +18,7 @@ const PANEL_W = 400
 /** Bottom-sheet heights on phones, as a fraction of the viewport. The camera insets use the same values. */
 const SHEET_PEEK = 0.42
 const SHEET_OPEN = 0.62
+const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
 
 export default function App() {
   const { mapData, isLoading, error } = useMapData({
@@ -37,21 +38,13 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const doors = useMemo(() => new Map((mapData.getByType('door') as Door[]).map((d) => [d.id, d])), [mapData])
 
   // "Where I parked": remembered on this device, so it survives a reload and the walk back.
-  const [parkedId, setParkedId] = useState<string>(() => loadParkedAt(venue.parkingEntrances.map((e) => e.id)) ?? venue.parkingEntrances[0].id)
+  const [parkedId, setParkedId] = useState<string>(() => loadParkedAt(ENTRANCE_IDS) ?? venue.parkingEntrances[0].id)
   const parked = venue.parkingEntrances.find((e) => e.id === parkedId)!
   const parkedDoor = doors.get(parked.doorId)
 
   // Where the visitor is now: the parking entrance, or the store they last arrived at.
   const [arrivedAt, setArrivedAt] = useState<Store>()
-  const here = useMemo<Here | undefined>(
-    () =>
-      arrivedAt
-        ? { kind: 'store', label: arrivedAt.displayName, store: arrivedAt }
-        : parkedDoor
-          ? { kind: 'entrance', label: parked.label, door: parkedDoor }
-          : undefined,
-    [arrivedAt, parkedDoor, parked.label],
-  )
+  const here = useMemo(() => makeHere(arrivedAt, parked.label, parkedDoor), [arrivedAt, parked.label, parkedDoor])
   const origin = here ? hereTarget(here) : undefined
 
   const [selected, setSelected] = useState<Store>()
@@ -97,17 +90,10 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
 
   // "What's nearby" from where the visitor now is: the nearest restroom, and the closest other
   // stores, which points people past the anchors at smaller tenants (the customer's problem).
-  const nearbyFromHere = useMemo(() => {
-    if (!arrivedAt) return { nearby: [] as NearbyItem[], restroom: undefined }
-    const from = arrivedAt.space
-    const nearby = stores
-      .filter((s) => s.id !== arrivedAt.id && s.group !== 'Services')
-      .map((s) => ({ store: s, distance: distanceBetween(mapData, from, s.space) }))
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 4)
-    const restroom = nearestRestroom(mapData, from)
-    return { nearby, restroom }
-  }, [arrivedAt, stores, mapData])
+  const nearbyFromHere = useMemo(
+    () => (arrivedAt ? { nearby: nearbyStores(mapData, stores, arrivedAt), restroom: nearestRestroom(mapData, arrivedAt.space) } : { nearby: [] as NearbyItem[], restroom: undefined }),
+    [arrivedAt, stores, mapData],
+  )
 
   const select = useCallback((s: Store) => {
     setSelected(s)
@@ -142,7 +128,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   }, [])
   const changeParked = useCallback((id: string) => {
     setParkedId(id)
-    saveParkedAt(id)
+    saveParkedAt(id, ENTRANCE_IDS)
     setArrivedAt(undefined)
   }, [])
   const backToCar = useCallback(() => {

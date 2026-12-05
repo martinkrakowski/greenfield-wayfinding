@@ -57,6 +57,22 @@ export function nearestRestroom(mapData: MapData, from: Door | Space, template?:
   }
 }
 
+/** Where the visitor is: the store they arrived at, else their parking entrance (if it's on the map). */
+export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, parkedDoor: Door | undefined): Here | undefined {
+  if (arrivedAt) return { kind: 'store', label: arrivedAt.displayName, store: arrivedAt }
+  if (parkedDoor) return { kind: 'entrance', label: parkedLabel, door: parkedDoor }
+  return undefined
+}
+
+/** The closest other stores (not services) to where the visitor is, nearest first. */
+export function nearbyStores(mapData: MapData, stores: Store[], at: Store, count = 4): { store: Store; distance: number }[] {
+  return stores
+    .filter((s) => s.id !== at.id && s.group !== 'Services')
+    .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, count)
+}
+
 /** "Back to my car": the parked entrance as a route destination. */
 export function parkingDestination(label: string, detail: string, door: Door): Store {
   return { id: `parking-${door.id}`, name: label, displayName: label, category: detail, group: 'Services', description: '', space: door, kind: 'parking' }
@@ -65,7 +81,7 @@ export function parkingDestination(label: string, detail: string, door: Door): S
 const PARKED_KEY = 'greenfield.parkedAt'
 
 /** The parking entrance remembered on this device, if it is still a configured one. */
-export function loadParkedAt(valid: string[]): string | undefined {
+export function loadParkedAt(valid: readonly string[]): string | undefined {
   try {
     const v = localStorage.getItem(PARKED_KEY)
     return v && valid.includes(v) ? v : undefined
@@ -74,7 +90,9 @@ export function loadParkedAt(valid: string[]): string | undefined {
   }
 }
 
-export function saveParkedAt(id: string): void {
+/** Only a configured entrance ID is ever written, so storage can't be used to inject a value. */
+export function saveParkedAt(id: string, valid: readonly string[]): void {
+  if (!valid.includes(id)) return
   try {
     localStorage.setItem(PARKED_KEY, id)
   } catch {

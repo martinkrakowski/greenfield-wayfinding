@@ -21,7 +21,7 @@ type Props = {
 }
 
 /** Search + category chips + A–Z list. The list is the map's own tenant data. */
-export function Directory({ stores, onSelect, onSearchFocus, recent = [], onClearRecent }: Props) {
+export function Directory({ stores, onSelect, onSearchFocus, recent = [], onClearRecent }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
