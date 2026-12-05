@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react'
-import { demoNow } from './hours'
+import { useEffect, useMemo, useState } from 'react'
+import { shiftedNow } from './hours'
+import { urlClock, useSettings } from './settings'
 
-/** The current time for opening hours, refreshed each minute (honours the ?at= demo override). */
-export function useNow(): Date {
-  const [now, setNow] = useState(() => demoNow())
+export type ClockSource = 'url' | 'demo' | 'real'
+
+/**
+ * The time used for opening hours, and where it came from. A `?at=` URL parameter wins, then the
+ * demo clock from Demo settings, then real time (refreshed each minute).
+ */
+export function useNow(): { now: Date; source: ClockSource } {
+  const { settings } = useSettings()
+  const [tick, setTick] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => setNow(demoNow()), 60_000)
+    const t = setInterval(() => setTick((n) => n + 1), 60_000)
     return () => clearInterval(t)
   }, [])
-  return now
+  return useMemo(() => {
+    void tick
+    const url = urlClock()
+    if (url) return { now: shiftedNow(url.time, url.day), source: 'url' as const }
+    if (settings.clock === 'demo') return { now: shiftedNow(settings.time, settings.day), source: 'demo' as const }
+    return { now: new Date(), source: 'real' as const }
+  }, [tick, settings.clock, settings.time, settings.day])
 }

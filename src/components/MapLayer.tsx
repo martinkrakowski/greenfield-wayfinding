@@ -35,13 +35,15 @@ type Props = {
   recenterKey: number
   /** Filled with the map's zoom action so controls outside <MapView> can use it. */
   actionsRef: MutableRefObject<MapActions | null>
+  /** Tilt the camera (40°) while stepping through directions; off keeps it top-down. */
+  tilt3d: boolean
 }
 
 /**
  * Everything drawn on the map. Lives inside <MapView> so it can use the map instance;
  * React state stays in App and flows in as props.
  */
-export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset, recenterKey, actionsRef }: Readonly<Props>) {
+export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset, recenterKey, actionsRef, tilt3d }: Readonly<Props>) {
   const { mapView } = useMap()
   const storesRef = useRef(stores)
   storesRef.current = stores
@@ -144,10 +146,10 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     // turn appears on the matching side of the screen. The first step faces its way out.
     const heading = prev ? bearingBetween(prev.coordinate, step.coordinate) : next ? bearingBetween(step.coordinate, next.coordinate) : 0
     const targets: Coordinate[] = [prev?.coordinate, step.coordinate, next?.coordinate].filter((c): c is Coordinate => !!c)
-    void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: 40 })
+    void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: tilt3d ? 40 : 0 })
     const marker = mapView.Markers.add(step.coordinate, stepDotHtml(activeStep + 1), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
-  }, [mapView, directions, steps, activeStep, inset, overviewBearing, recenterKey])
+  }, [mapView, directions, steps, activeStep, inset, overviewBearing, recenterKey, tilt3d])
 
   // Let the map settle before the first camera move. Animating while it is still building tiles
   // and labels stutters and visibly snaps into place several times.

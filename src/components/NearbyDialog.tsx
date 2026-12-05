@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Store } from '../lib/stores'
 import { formatWalk } from '../lib/steps'
-import { venue } from '../config/venue'
+import { useWalkSpeed } from '../lib/settings'
 import { Button, CarIcon, CloseIcon, IconButton, NextIcon, PinIcon } from '../ui'
 import { GroupDot } from './GroupDot'
 
@@ -26,6 +26,7 @@ type Props = {
 // The ::backdrop colour is a literal (slate-900 at 40%): in some browsers ::backdrop doesn't
 // inherit custom properties, so the scrim token wouldn't apply.
 export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, onBackToCar, onClose }: Readonly<Props>) {
+  const walkSpeed = useWalkSpeed()
   const firstRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -78,7 +79,7 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
           >
             <GroupDot group="Services" />
             <span className="min-w-0 flex-1 text-base text-text-primary">Nearest restroom</span>
-            <span className="shrink-0 text-sm text-text-muted">{formatWalk(restroom.distance, venue.walkingSpeed)}</span>
+            <span className="shrink-0 text-sm text-text-muted">{formatWalk(restroom.distance, walkSpeed)}</span>
             <NextIcon className="text-text-muted" />
           </button>
         ) : null}
@@ -97,7 +98,7 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
                   >
                     <GroupDot group={n.store.group} />
                     <span className="min-w-0 flex-1 truncate text-base text-text-primary">{n.store.displayName}</span>
-                    <span className="shrink-0 text-sm text-text-muted">{formatWalk(n.distance, venue.walkingSpeed)}</span>
+                    <span className="shrink-0 text-sm text-text-muted">{formatWalk(n.distance, walkSpeed)}</span>
                     <NextIcon className="text-text-muted" />
                   </button>
                 </li>

@@ -55,16 +55,23 @@ export function opensLabel(s: OpenStatus): string {
 }
 
 /**
- * The time "now" for opening hours. A `?at=HH:MM` (and optional `&day=0-6`) URL parameter
- * overrides it, so the demo can show open and closed stores at any time of day.
+ * The instant at which the mall's clock reads `time` on `day` (default: today), nearest to `real`
+ * within the current week. Used for the demo clock and the `?at=` URL override.
  */
-export function demoNow(search: string = typeof location === 'undefined' ? '' : location.search): Date {
-  const p = new URLSearchParams(search)
-  const at = p.get('at')
-  if (!at || !/^\d{2}:\d{2}$/.test(at)) return new Date()
-  const real = new Date()
-  const { day, minutes } = mallClock(real)
-  const wantDay = p.get('day') !== null && /^[0-6]$/.test(p.get('day')!) ? Number(p.get('day')) : day
-  const deltaMin = (wantDay - day) * 1440 + (toMinutes(at) - minutes)
+export function shiftedNow(time: string, day?: number, real: Date = new Date()): Date {
+  const { day: today, minutes } = mallClock(real)
+  const wantDay = day ?? today
+  const deltaMin = (wantDay - today) * 1440 + (toMinutes(time) - minutes)
   return new Date(real.getTime() + deltaMin * 60_000)
 }
+
+/** "Mon 2:00 pm" for the demo-time badge. */
+export function clockLabel(now: Date): string {
+  const { day, minutes } = mallClock(now)
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0')
+  const mm = String(minutes % 60).padStart(2, '0')
+  const t = formatTime(`${hh}:${mm}`)
+  return `${DAY_NAMES[day].slice(0, 3)} ${t.includes(':') ? t : t.replace(' ', ':00 ')}`
+}
+
+export { DAY_NAMES }

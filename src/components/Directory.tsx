@@ -24,10 +24,14 @@ type Props = {
   banner?: ReactNode
   /** Time used for opening hours. */
   now: Date
+  /** Off (Demo settings): every store counts as open. */
+  hoursOn?: boolean
+  /** Pinned under the list: the demo-time badge and the Demo settings link. */
+  footer?: ReactNode
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -119,12 +123,13 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               <ul className="space-y-0.5">
                 {results.map((s) => (
                   <li key={s.id}>
-                    <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={!openStatus(s.displayName, now).open} onSelect={onSelect} />
+                    <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s.displayName, now).open} onSelect={onSelect} />
                   </li>
                 ))}
               </ul>
             )}
           </div>
+          {footer}
         </>
       )}
     </div>

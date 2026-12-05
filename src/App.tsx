@@ -12,14 +12,16 @@ import { ShoppedList, type ShoppedItem } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { AboutDialog } from './components/AboutDialog'
 import { about } from './config/about'
-import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
+import { clearParkedAt, hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
 import { Button, CarIcon, MinusIcon, PinIcon, PlusIcon, RecenterIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
 import { useSheet } from './lib/useSheet'
-import { useNow } from './lib/useNow'
-import { openStatus, opensLabel, type OpenStatus } from './lib/hours'
+import { useNow, type ClockSource } from './lib/useNow'
+import { clockLabel, openStatus, opensLabel, type OpenStatus } from './lib/hours'
 import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
+import { SettingsProvider, useSettings } from './lib/settings'
+import { SettingsDialog } from './components/SettingsDialog'
 
 const PANEL_W = 400
 /** Collapsed sheet height on phones: the grip, the search row and the "You're at" strip; the next step during a route. */
@@ -37,7 +39,11 @@ export default function App() {
 
   if (error) return <LoadError message={error.message} />
   if (isLoading || !mapData) return <Loading />
-  return <Wayfinder mapData={mapData} />
+  return (
+    <SettingsProvider>
+      <Wayfinder mapData={mapData} />
+    </SettingsProvider>
+  )
 }
 
 function Wayfinder({ mapData }: { mapData: MapData }) {
@@ -46,7 +52,10 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const doors = useMemo(() => new Map((mapData.getByType('door') as Door[]).map((d) => [d.id, d])), [mapData])
 
   // "Where I parked": remembered on this device, so it survives a reload and the walk back.
-  const [parkedId, setParkedId] = useState<string>(() => loadParkedAt(ENTRANCE_IDS) ?? venue.parkingEntrances[0].id)
+  // With nothing saved, the default entrance from Demo settings.
+  const { settings } = useSettings()
+  const [savedParkedId, setSavedParkedId] = useState<string | undefined>(() => loadParkedAt(ENTRANCE_IDS))
+  const parkedId = savedParkedId ?? settings.defaultEntrance
   const parked = venue.parkingEntrances.find((e) => e.id === parkedId)!
   const parkedDoor = doors.get(parked.doorId)
 
@@ -56,7 +65,14 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const origin = here ? hereTarget(here) : undefined
 
   const [selected, setSelected] = useState<Store>()
-  const [accessible, setAccessible] = useState(false)
+  const [accessible, setAccessible] = useState(settings.stepFree)
+  // "Step-free by default" changed in Demo settings: apply it now (React's adjust-on-change pattern).
+  const [stepFreeDefault, setStepFreeDefault] = useState(settings.stepFree)
+  if (stepFreeDefault !== settings.stepFree) {
+    setStepFreeDefault(settings.stepFree)
+    setAccessible(settings.stepFree)
+  }
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [nearbyOpen, setNearbyOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -78,9 +94,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
 
   // Route whenever destination, start or accessibility changes; each new route starts at the overview.
   // Opening hours: a closed store asks before routing ("Navigate anyway"); open ones show when they close.
-  const now = useNow()
+  const { now, source: clockSource } = useNow()
   const [goAnywayId, setGoAnywayId] = useState<string>()
-  const selectedStatus = selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
+  const selectedStatus = settings.respectHours && selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
   const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id
   const { directions, error: routeError } = useRoute(mapData, origin, closedGated ? undefined : selected, accessible)
   useEffect(() => setActiveStep(null), [directions])
@@ -152,10 +168,29 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     }
   }, [arrivedAt, selected, reset])
   const changeParked = useCallback((id: string) => {
-    setParkedId(id)
+    setSavedParkedId(id)
     saveParkedAt(id, ENTRANCE_IDS)
     setArrivedAt(undefined)
   }, [])
+  // Demo settings: visitor memory.
+  const clearParked = useCallback(() => {
+    clearParkedAt()
+    setSavedParkedId(undefined)
+    setArrivedAt(undefined)
+  }, [])
+  const simulateVisit = useCallback(() => {
+    const sample = ['north', ...ENTRANCE_IDS].find((id) => id !== settings.defaultEntrance) ?? ENTRANCE_IDS[0]
+    changeParked(sample)
+    const picks = ['Taco Tuesday', 'Gamespot', 'Soap Stop']
+      .map((n) => stores.find((s) => s.displayName === n))
+      .filter((s): s is Store => !!s)
+    let v = visits
+    const t = Date.now()
+    picks.forEach((s, i) => {
+      v = recordVisit(s.id, t - (picks.length - i) * 20 * 60_000)
+    })
+    setVisits(v)
+  }, [changeParked, settings.defaultEntrance, stores, visits])
   const backToCar = useCallback(() => {
     if (parkedDoor) select(parkingDestination(parked.label, parked.detail, parkedDoor))
   }, [parkedDoor, parked, select])
@@ -196,6 +231,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     panelBody = (
       <Directory
         now={now}
+        hoursOn={settings.respectHours}
+        footer={<DemoFooter now={now} source={clockSource} onOpen={() => setSettingsOpen(true)} />}
         stores={stores}
         onSelect={select}
         onSearchFocus={() => (isDesktop ? setCollapsed(false) : setSnap('full'))}
@@ -229,6 +266,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             inset={inset}
             recenterKey={recenterKey}
             actionsRef={mapActions}
+            tilt3d={settings.tilt3d}
           />
         </MapView>
       </div>
@@ -295,6 +333,17 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         />
       ) : null}
 
+      {settingsOpen ? (
+        <SettingsDialog
+          now={now}
+          source={clockSource}
+          onClearParked={clearParked}
+          onClearVisits={() => setVisits(clearVisits())}
+          onSimulate={simulateVisit}
+          onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
+
       {confirmReset ? (
         <ConfirmDialog
           title="Start over?"
@@ -336,6 +385,20 @@ function MapButton({ label, onClick, children }: Readonly<{ label: string; onCli
     >
       {children}
     </button>
+  )
+}
+
+/** Bottom of the main panel: says when the clock is not real time, and opens Demo settings. */
+function DemoFooter({ now, source, onOpen }: Readonly<{ now: Date; source: ClockSource; onOpen: () => void }>) {
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[13px]">
+      <span className="text-text-muted">
+        {source === 'real' ? 'Real time' : 'Demo time'} · <span className="font-medium text-text-secondary">{clockLabel(now)}</span>
+      </span>
+      <button type="button" onClick={onOpen} aria-haspopup="dialog" className="flex h-9 items-center rounded-md px-2 font-semibold text-brand-primary hover:bg-surface-2">
+        Demo settings
+      </button>
+    </div>
   )
 }
 
