@@ -12,6 +12,7 @@ import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
 import { distanceBetween, hereTarget, loadParkedAt, nearestRestroom, parkingDestination, saveParkedAt, type Here } from './lib/here'
 import { Button, CarIcon, IconButton, PinIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
+import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
 
 const PANEL_W = 400
 /** Bottom-sheet heights on phones, as a fraction of the viewport. The camera insets use the same values. */
@@ -60,6 +61,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [nearbyOpen, setNearbyOpen] = useState(false)
+  const [visits, setVisits] = useState<Visit[]>(() => loadVisits())
+  const recent = useMemo(() => visits.map((v) => stores.find((s) => s.id === v.id)).filter((s): s is Store => !!s), [visits, stores])
 
   // Route whenever destination, start or accessibility changes.
   useEffect(() => {
@@ -127,9 +130,10 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       return
     }
     setArrivedAt(selected)
+    if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
     setSelected(undefined)
     setNearbyOpen(true)
-  }, [selected])
+  }, [selected, stores])
   const reset = useCallback(() => {
     setArrivedAt(undefined)
     setSelected(undefined)
@@ -228,7 +232,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             onArrive={arrive}
           />
         ) : (
-          <Directory stores={stores} onSelect={select} onSearchFocus={() => setSheetOpen(true)} />
+          <Directory stores={stores} onSelect={select} onSearchFocus={() => setSheetOpen(true)} recent={recent} onClearRecent={() => setVisits(clearVisits())} />
         )}
       </section>
 
