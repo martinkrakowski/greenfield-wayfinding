@@ -342,7 +342,7 @@ function MapBrand() {
   return (
     <div
       className={cn(
-        'pointer-events-none absolute top-4 right-4 z-10 flex items-center gap-2 rounded-xl bg-background/90 py-1.5 pr-3 pl-1.5 shadow-md backdrop-blur-sm transition-[opacity,transform] duration-500 ease-default',
+        'pointer-events-none absolute top-4 right-4 z-10 flex items-center gap-2.5 rounded-xl bg-background/90 py-2.5 pr-4 pl-2.5 shadow-md backdrop-blur-sm transition-[opacity,transform] duration-500 ease-default',
         shown ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0',
       )}
     >
