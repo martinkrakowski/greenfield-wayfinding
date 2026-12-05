@@ -19,7 +19,7 @@ import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
 
 const PANEL_W = 400
 /** Collapsed sheet height on phones: the grip, the search row and the "You're at" strip; the next step during a route. */
-const PEEK_DIRECTORY_PX = 152
+const PEEK_DIRECTORY_PX = 196
 const PEEK_ROUTE_PX = 264
 const SNAP_LABEL = { peek: 'collapsed', half: 'half open', full: 'expanded' } as const
 const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
