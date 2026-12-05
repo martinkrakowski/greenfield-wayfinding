@@ -3,6 +3,11 @@ import { useCallback, useRef, useState, type MouseEvent, type PointerEvent } fro
 export type Snap = 'peek' | 'half' | 'full'
 
 const ORDER: Snap[] = ['peek', 'half', 'full']
+/**
+ * Space kept above the fully expanded sheet: the brand card sits 16 px from the top and is about
+ * 52 px tall, plus a 16 px gap, so the sheet never slides under it.
+ */
+const FULL_TOP_CLEARANCE_PX = 84
 /** Movement below this is a tap on the grip, not a drag. */
 const TAP_SLOP_PX = 6
 /** A flick faster than this (px/ms) snaps in its direction regardless of position. */
@@ -26,7 +31,7 @@ export function useSheet(viewportH: number, peekPx: number) {
         case 'half':
           return Math.round(viewportH * 0.55)
         default:
-          return Math.max(peekPx, viewportH - 56)
+          return Math.max(peekPx, viewportH - FULL_TOP_CLEARANCE_PX)
       }
     },
     [viewportH, peekPx],
