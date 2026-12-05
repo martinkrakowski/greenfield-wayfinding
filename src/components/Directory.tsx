@@ -15,13 +15,13 @@ type Props = {
   stores: Store[]
   onSelect: (store: Store) => void
   onSearchFocus?: () => void
-  /** Places visited earlier this visit, newest first. */
-  recent?: Store[]
-  onClearRecent?: () => void
+  /** How many places the visitor has arrived at this visit. */
+  shoppedCount?: number
+  onOpenShopped?: () => void
 }
 
 /** Search + category chips + A–Z list. The list is the map's own tenant data. */
-export function Directory({ stores, onSelect, onSearchFocus, recent = [], onClearRecent }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -53,6 +53,20 @@ export function Directory({ stores, onSelect, onSearchFocus, recent = [], onClea
           ) : null}
         </label>
 
+        {onOpenShopped ? (
+          <button
+            type="button"
+            onClick={onOpenShopped}
+            className="mt-2 flex h-11 w-full items-center gap-2 rounded-md border border-border px-3 text-left text-[15px] font-medium text-text-primary transition-colors hover:bg-surface-2"
+          >
+            <HistoryIcon size={18} className="text-brand-primary" />
+            <span className="flex-1">Where I’ve shopped</span>
+            {shoppedCount > 0 ? (
+              <span className="grid h-6 min-w-6 place-items-center rounded-full bg-brand-tint px-2 text-[13px] font-semibold text-brand-on-tint">{shoppedCount}</span>
+            ) : null}
+          </button>
+        ) : null}
+
         <div role="radiogroup" aria-label="Filter by category" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {GROUPS.map((g) => (
             <button
@@ -73,33 +87,6 @@ export function Directory({ stores, onSelect, onSearchFocus, recent = [], onClea
       </div>
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4" aria-live="polite">
-        {!query && group === 'All' && recent.length > 0 ? (
-          <section aria-labelledby="recent-title" className="mb-2 border-b border-border pb-2">
-            <div className="flex items-center justify-between px-2 pt-2 pb-1">
-              <Eyebrow as="h2">
-                <span id="recent-title">Visited today</span>
-              </Eyebrow>
-              {onClearRecent ? (
-                <button type="button" onClick={onClearRecent} className="h-8 rounded-md px-2 text-[13px] font-medium text-text-muted hover:text-text-emphasis">
-                  Clear
-                </button>
-              ) : null}
-            </div>
-            <ul>
-              {recent.map((s) => (
-                <li key={s.id}>
-                  <button type="button" onClick={() => onSelect(s)} className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-2">
-                    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-secondary">
-                      <HistoryIcon size={16} />
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-text-primary">{s.displayName}</span>
-                    <span className="shrink-0 text-[13px] text-text-muted">{s.category}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
         <Eyebrow as="h2" className="px-2 pt-2 pb-1">
           {query ? `${results.length} result${results.length === 1 ? '' : 's'}` : `${results.length} places · A–Z`}
         </Eyebrow>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { MapView, useMapData } from '@mappedin/react-sdk'
 import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { venue } from './config/venue'
@@ -9,16 +9,19 @@ import { Directory } from './components/Directory'
 import { RoutePanel } from './components/RoutePanel'
 import { EntrancePicker } from './components/EntrancePicker'
 import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
+import { ShoppedList, type ShoppedItem } from './components/ShoppedList'
 import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
 import { Button, CarIcon, IconButton, PinIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
+import { useSheet } from './lib/useSheet'
 import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
 
 const PANEL_W = 400
-/** Bottom-sheet heights on phones, as a fraction of the viewport. The camera insets use the same values. */
-const SHEET_PEEK = 0.42
-const SHEET_OPEN = 0.62
+/** Collapsed sheet height on phones: the search bar in the directory; the next step during a route. */
+const PEEK_DIRECTORY_PX = 216
+const PEEK_ROUTE_PX = 264
+const SNAP_LABEL = { peek: 'collapsed', half: 'half open', full: 'expanded' } as const
 const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
 
 export default function App() {
@@ -51,14 +54,29 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [selected, setSelected] = useState<Store>()
   const [accessible, setAccessible] = useState(false)
   const [activeStep, setActiveStep] = useState<number | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
   const [nearbyOpen, setNearbyOpen] = useState(false)
+  const sheet = useSheet(viewportH, selected ? PEEK_ROUTE_PX : PEEK_DIRECTORY_PX)
+  const { setSnap } = sheet
   const [visits, setVisits] = useState<Visit[]>(() => loadVisits())
-  const recent = useMemo(() => visits.map((v) => stores.find((s) => s.id === v.id)).filter((s): s is Store => !!s), [visits, stores])
+  const shopped = useMemo<ShoppedItem[]>(
+    () => visits.flatMap((v) => {
+      const store = stores.find((s) => s.id === v.id)
+      return store ? [{ store, at: v.at }] : []
+    }),
+    [visits, stores],
+  )
+  const [showShopped, setShowShopped] = useState(false)
 
   // Route whenever destination, start or accessibility changes; each new route starts at the overview.
   const { directions, error: routeError } = useRoute(mapData, origin, selected, accessible)
   useEffect(() => setActiveStep(null), [directions])
+
+  // Reaching the arrival step counts as a visit, so history isn't lost if Done is skipped.
+  useEffect(() => {
+    if (!selected || activeStep === null || activeStep !== steps.length - 1) return
+    if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- steps is derived from selected/directions
+  }, [activeStep, selected, stores])
 
   const steps = useMemo(() => {
     if (!directions || !selected || !here) return []
@@ -78,34 +96,36 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const select = useCallback((s: Store) => {
     setSelected(s)
     setNearbyOpen(false)
-    setSheetOpen(true)
+    setShowShopped(false)
+    setSnap('half')
     ;(document.activeElement as HTMLElement | null)?.blur()
-  }, [])
+  }, [setSnap])
   // Back out of a route without arriving: you are still where you were.
   const close = useCallback(() => {
     setSelected(undefined)
-    setSheetOpen(false)
-  }, [])
+    setSnap('peek')
+  }, [setSnap])
   // Arrived: you are now at the destination, so it becomes the starting point.
   const arrive = useCallback(() => {
     if (!selected) return
     if (selected.kind === 'parking') {
       setArrivedAt(undefined)
       setSelected(undefined)
-      setSheetOpen(false)
+      setSnap('peek')
       return
     }
     setArrivedAt(selected)
     if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
     setSelected(undefined)
+    setSnap('peek')
     setNearbyOpen(true)
-  }, [selected, stores])
+  }, [selected, stores, setSnap])
   const reset = useCallback(() => {
     setArrivedAt(undefined)
     setSelected(undefined)
     setNearbyOpen(false)
-    setSheetOpen(false)
-  }, [])
+    setSnap('peek')
+  }, [setSnap])
   const changeParked = useCallback((id: string) => {
     setParkedId(id)
     saveParkedAt(id, ENTRANCE_IDS)
@@ -117,12 +137,48 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
 
   // Keep the route framed inside the part of the map the panel doesn't cover. A new
   // object on every viewport change makes the camera refit on resize and rotation.
-  const sheetPx = Math.round(viewportH * (sheetOpen || selected ? SHEET_OPEN : SHEET_PEEK))
+  const sheetPx = sheet.snappedPx
   const inset = useMemo(
     () => (isDesktop ? { top: 80, right: 48, bottom: 48, left: PANEL_W + 64 } : { top: 72, right: 24, bottom: sheetPx + 24, left: 24 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- viewportW is a deliberate refit trigger
     [isDesktop, sheetPx, viewportW],
   )
+
+  let panelBody: ReactNode
+  if (selected) {
+    panelBody = (
+      <RoutePanel
+        store={selected}
+        originLabel={here?.label ?? parked.label}
+        fromParking={here?.kind !== 'store'}
+        steps={steps}
+        totalDistance={directions?.distance ?? 0}
+        activeStep={activeStep}
+        accessible={accessible}
+        routeError={routeError}
+        onAccessibleChange={setAccessible}
+        onStepChange={setActiveStep}
+        compact={!isDesktop && sheet.snap === 'peek'}
+        onClose={close}
+        onArrive={arrive}
+      />
+    )
+  } else if (showShopped) {
+    panelBody = <ShoppedList items={shopped} onSelect={select} onClear={() => setVisits(clearVisits())} onBack={() => setShowShopped(false)} />
+  } else {
+    panelBody = (
+      <Directory
+        stores={stores}
+        onSelect={select}
+        onSearchFocus={() => setSnap('full')}
+        shoppedCount={shopped.length}
+        onOpenShopped={() => {
+          setShowShopped(true)
+          setSnap('half')
+        }}
+      />
+    )
+  }
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface">
@@ -146,12 +202,21 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         aria-label="Wayfinding"
         className={cn(
           'absolute z-10 flex flex-col bg-background shadow-lg',
-          isDesktop ? 'top-4 bottom-4 left-4 rounded-xl' : 'inset-x-0 bottom-0 rounded-t-xl transition-[height] duration-300 ease-default',
+          isDesktop ? 'top-4 bottom-4 left-4 rounded-xl' : 'inset-x-0 bottom-0 overflow-hidden rounded-t-xl',
+          !isDesktop && !sheet.dragging && 'transition-[height] duration-300 ease-default',
         )}
-        style={isDesktop ? { width: PANEL_W } : { height: `${(sheetOpen || selected ? SHEET_OPEN : SHEET_PEEK) * 100}%` }}
+        style={isDesktop ? { width: PANEL_W } : { height: sheet.heightPx }}
       >
+        {/* Drag handle area: the grip and the header both move the sheet on phones. */}
+        <div {...(isDesktop ? {} : sheet.handlers)} className={cn('shrink-0', !isDesktop && 'touch-none select-none')}>
         {!isDesktop ? (
-          <button type="button" aria-label={sheetOpen ? 'Collapse panel' : 'Expand panel'} onClick={() => setSheetOpen((o) => !o)} className="flex h-6 w-full shrink-0 items-center justify-center">
+          <button
+            type="button"
+            data-grip
+            onClick={sheet.onGripClick}
+            aria-label={`Panel ${SNAP_LABEL[sheet.snap]}. Tap to resize`}
+            className="flex h-7 w-full cursor-grab items-center justify-center active:cursor-grabbing"
+          >
             <span className="h-1.5 w-10 rounded-full bg-border-hover" />
           </button>
         ) : null}
@@ -167,6 +232,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             ) : null}
           </div>
         </header>
+        </div>
 
         {arrivedAt && !selected ? (
           <div className="mx-4 mb-2 flex items-center gap-2 rounded-md bg-brand-tint px-3 py-2 text-[13px] text-brand-on-tint">
@@ -182,24 +248,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           </div>
         ) : null}
 
-        {selected ? (
-          <RoutePanel
-            store={selected}
-            originLabel={here?.label ?? parked.label}
-            fromParking={here?.kind !== 'store'}
-            steps={steps}
-            totalDistance={directions?.distance ?? 0}
-            activeStep={activeStep}
-            accessible={accessible}
-            routeError={routeError}
-            onAccessibleChange={setAccessible}
-            onStepChange={setActiveStep}
-            onClose={close}
-            onArrive={arrive}
-          />
-        ) : (
-          <Directory stores={stores} onSelect={select} onSearchFocus={() => setSheetOpen(true)} recent={recent} onClearRecent={() => setVisits(clearVisits())} />
-        )}
+        {panelBody}
       </section>
 
       {nearbyOpen && arrivedAt ? (
