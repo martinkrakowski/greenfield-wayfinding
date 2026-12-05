@@ -23,6 +23,28 @@ npm run dev                  # http://localhost:5173
 
 `npm run build` creates a static production build in `dist/`.
 
+## Deploy
+
+The app ships as a container and is deployed by GitOps. No step deploys from CI directly.
+
+1. **CI (this repo, GitHub-hosted runners).**
+   - `ci.yml` lints and builds every pull request.
+   - `build-image.yml` builds the image for amd64 and arm64 and scans it with Trivy.
+   - On `main`, it also pushes the image to `ghcr.io/martinkrakowski/greenfield-wayfinding` by digest, writes an SBOM and signs it keyless with cosign.
+2. **Promotion (platform repo).** A pull request to `martinkrakowski/platform` pins the new digest in `apps/staging/greenfield-wayfinding`, and later in `apps/production/greenfield-wayfinding`.
+3. **Flux** applies `platform`'s `main` to two k3s clusters:
+   - staging on solstice, which mirrors production
+   - production on Oracle Cloud (OCI)
+
+   Kyverno admits only images signed by this repo's `build-image.yml` on `main`.
+
+The container is unprivileged nginx on port 8080 with a read-only filesystem (`Dockerfile`, `deploy/`). To try it locally:
+
+```bash
+docker build -t greenfield-wayfinding .
+docker run --rm --read-only --tmpfs /tmp -p 8080:8080 greenfield-wayfinding
+```
+
 ## How it's built
 
 | Path | What it holds |
@@ -33,6 +55,8 @@ npm run dev                  # http://localhost:5173
 | `src/components/` | `MapLayer` (everything drawn on the map), `Directory`, `RoutePanel`, `EntrancePicker` |
 | `src/ui/` | A small UI kit ported from my Campaign Foundry design system and re-themed for Greenfield (tokens in `src/index.css`) |
 | `scripts/probe-*.mjs` | Development scripts that check the map data and route every entrance to every store |
+| `Dockerfile`, `deploy/` | The container: the Vite build served by unprivileged nginx |
+| `.github/workflows/` | CI (`ci.yml`) and the signed image build (`build-image.yml`) |
 
 Stack: Vite, React 19, TypeScript, Tailwind 4, `@mappedin/react-sdk` 6.33.
 

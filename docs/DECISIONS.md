@@ -19,8 +19,11 @@ Each decision, newest last: what was decided, why, and what was rejected.
 | D13 | 2026-12-04 | Include a **step-free toggle** and **"Also nearby"** on arrival | Step-free is one SDK option and matters to a mall operator. "Also nearby" addresses the stated anchor-traffic pain | Leaving both for later |
 | D14 | 2026-12-04 | **Git workflow:** no commits on `main` (the first 4 commits predate the rule and stay); readable feature branches merged by PR; nothing pushed until approved; no AI co-author lines | Every change gets reviewed | Committing to main |
 | D15 | 2026-12-04 | **PR format:** What, Proof, Hard to undo, Assumptions, Challenge this. No section left blank | Makes the risks explicit for review | — |
-| D16 | 2026-12-04 | **No GitHub repo, push or Vercel deploy yet** | The work stays private until it is ready to share | Deploying a preview link now |
+| D16 | 2026-12-04 | **Deploy with GitHub Actions to GHCR, then Flux to k3s**: staging on solstice, production on Oracle Cloud (OCI). No Vercel | The same GitOps platform as every other project: signed images, promotion by pull request, staging mirroring production | Vercel: a second hosting stack outside the platform's policies |
 | D17 | 2026-12-04 | **Record every decision in `docs/`**, and review doc changes before they are committed | Keeps the record of why things are the way they are | Decisions living only in chat or commit messages |
+| D18 | 2026-12-04 | **Public GitHub repo** `martinkrakowski/greenfield-wayfinding` | Reviewers can read the code and its history | A private repo shared with reviewers |
+| D19 | 2026-12-04 | **GitHub-hosted runners** for CI and image builds | The repo is public, so a fork's pull request must never run on a self-hosted machine. The solstice runners stay reserved for private repos | The platform template's self-hosted solstice runner |
+| D20 | 2026-12-04 | **The platform's static-site pattern**: unprivileged, read-only nginx; restricted Pod Security; default-deny networking; Traefik only; image pinned by digest and promoted by platform pull request | It matches the other static sites (hexagen-site, krakowski-cloud), so nothing new needs to be reviewed or operated | A bespoke deployment |
 
 ## Open questions for the customer
 
