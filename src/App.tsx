@@ -247,6 +247,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         {panelBody}
       </section>
 
+      <MapBrand />
+
       {/* Map controls: zoom (desktop), recentre, and start over. */}
       <div
         role="group"
@@ -322,6 +324,30 @@ function ArrivedBanner({ store, onBackToCar }: Readonly<{ store: Store; onBackTo
           <CarIcon size={14} /> Back to my car
         </button>
       ) : null}
+    </div>
+  )
+}
+
+/** Time after mount before the brand card fades in: after the map has settled and the first camera
+ *  move has begun (MapLayer waits 750 ms), so it doesn't compete with the loading animation. */
+const BRAND_DELAY_MS = 900
+
+/** "Greenfield Mall" in the map's top-right corner. Decorative and click-through, so it never blocks the map. */
+function MapBrand() {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setShown(true), BRAND_DELAY_MS)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <div
+      className={cn(
+        'pointer-events-none absolute top-4 right-4 z-10 flex items-center gap-2 rounded-xl bg-background/90 py-1.5 pr-3 pl-1.5 shadow-md backdrop-blur-sm transition-[opacity,transform] duration-500 ease-default',
+        shown ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0',
+      )}
+    >
+      <img src="/favicon.svg" alt="" className="size-7" />
+      <span className="text-[15px] font-bold tracking-tight text-text-emphasis">Greenfield Mall</span>
     </div>
   )
 }
