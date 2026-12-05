@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { CategoryGroup, Store } from '../lib/stores'
 import { searchStores } from '../lib/stores'
-import { CloseIcon, EmptyNote, Eyebrow, SearchIcon, cn } from '../ui'
+import { CloseIcon, EmptyNote, Eyebrow, HistoryIcon, SearchIcon, cn } from '../ui'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
@@ -15,10 +15,13 @@ type Props = {
   stores: Store[]
   onSelect: (store: Store) => void
   onSearchFocus?: () => void
+  /** Places visited earlier this visit, newest first. */
+  recent?: Store[]
+  onClearRecent?: () => void
 }
 
 /** Search + category chips + A–Z list. The list is the map's own tenant data. */
-export function Directory({ stores, onSelect, onSearchFocus }: Props) {
+export function Directory({ stores, onSelect, onSearchFocus, recent = [], onClearRecent }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -70,6 +73,33 @@ export function Directory({ stores, onSelect, onSearchFocus }: Props) {
       </div>
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4" aria-live="polite">
+        {!query && group === 'All' && recent.length > 0 ? (
+          <section aria-labelledby="recent-title" className="mb-2 border-b border-border pb-2">
+            <div className="flex items-center justify-between px-2 pt-2 pb-1">
+              <Eyebrow as="h2">
+                <span id="recent-title">Visited today</span>
+              </Eyebrow>
+              {onClearRecent ? (
+                <button type="button" onClick={onClearRecent} className="h-8 rounded-md px-2 text-[13px] font-medium text-text-muted hover:text-text-emphasis">
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <ul>
+              {recent.map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => onSelect(s)} className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-2">
+                    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-secondary">
+                      <HistoryIcon size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-text-primary">{s.displayName}</span>
+                    <span className="shrink-0 text-[13px] text-text-muted">{s.category}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <Eyebrow as="h2" className="px-2 pt-2 pb-1">
           {query ? `${results.length} result${results.length === 1 ? '' : 's'}` : `${results.length} places · A–Z`}
         </Eyebrow>

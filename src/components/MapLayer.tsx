@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useMap } from '@mappedin/react-sdk'
-import type { Coordinate, Directions, Door, Space } from '@mappedin/mappedin-js'
+import type { Coordinate, Directions, Space } from '@mappedin/mappedin-js'
+import { hereCoordinate, type Here } from '../lib/here'
 import type { Store } from '../lib/stores'
 import type { Step } from '../lib/steps'
 
@@ -12,8 +13,8 @@ const SELECTED = '#bfe3cc'
 
 type Props = {
   stores: Store[]
-  entranceDoor?: Door
-  entranceLabel: string
+  /** Where the visitor is: the parking entrance or the store they arrived at. */
+  here?: Here
   selected?: Store
   directions?: Directions
   steps: Step[]
@@ -27,7 +28,7 @@ type Props = {
  * Everything drawn on the map. Lives inside <MapView> so it can use the map instance;
  * React state stays in App and flows in as props.
  */
-export function MapLayer({ stores, entranceDoor, entranceLabel, selected, directions, steps, activeStep, onSelectStore, inset }: Props) {
+export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset }: Props) {
   const { mapView } = useMap()
   const storesRef = useRef(stores)
   storesRef.current = stores
@@ -57,19 +58,21 @@ export function MapLayer({ stores, entranceDoor, entranceLabel, selected, direct
     }
   }, [mapView, stores])
 
-  // "You are here" at the chosen parking entrance.
+  // "You are here": the parking entrance, or the store the visitor arrived at.
   useEffect(() => {
-    if (!entranceDoor) return
-    const marker = mapView.Markers.add(entranceDoor.center, youAreHereHtml(entranceLabel), { rank: 'always-visible', placement: 'center' })
+    if (!here) return
+    const marker = mapView.Markers.add(hereCoordinate(here), youAreHereHtml(here.label), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
-  }, [mapView, entranceDoor, entranceLabel])
+  }, [mapView, here])
 
-  // Selected store highlight.
+  // Highlight the destination store (and the store the visitor is at). Parking has no fill.
   useEffect(() => {
-    if (!selected) return
-    mapView.updateState(selected.space, { color: SELECTED })
-    return () => mapView.updateState(selected.space, { color: STORE_FILL })
-  }, [mapView, selected])
+    const spaces = [selected, here?.kind === 'store' ? here.store : undefined]
+      .filter((s): s is Store => !!s && s.kind !== 'parking')
+      .map((s) => s.space as Space)
+    spaces.forEach((sp) => mapView.updateState(sp, { color: SELECTED }))
+    return () => spaces.forEach((sp) => mapView.updateState(sp, { color: STORE_FILL }))
+  }, [mapView, selected, here])
 
   // Route: draw, then frame the whole route.
   useEffect(() => {
@@ -109,11 +112,16 @@ export function MapLayer({ stores, entranceDoor, entranceLabel, selected, direct
     return () => mapView.Markers.remove(marker)
   }, [mapView, directions, steps, activeStep, inset])
 
-  // Idle: frame the stores (the whole mall, not the surrounding streets), north-up.
+  // Idle: after arriving, stay on the store the visitor is at (that is where they are);
+  // otherwise frame the whole mall, not the surrounding streets. North-up either way.
   useEffect(() => {
     if (directions) return
+    if (here?.kind === 'store') {
+      void mapView.Camera.focusOn(here.store.space, { screenOffsets: inset, duration: 600, bearing: 0, pitch: 0, maxZoomLevel: 19.5 })
+      return
+    }
     void mapView.Camera.focusOn(stores.map((s) => s.space), { screenOffsets: inset, duration: 600, bearing: 0, pitch: 0 })
-  }, [mapView, stores, directions, inset])
+  }, [mapView, stores, directions, here, inset])
 
   return null
 }

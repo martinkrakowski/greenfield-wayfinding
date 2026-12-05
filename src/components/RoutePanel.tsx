@@ -3,11 +3,13 @@ import type { Step, StepKind } from '../lib/steps'
 import { formatDistance, formatWalk } from '../lib/steps'
 import type { Store } from '../lib/stores'
 import { venue } from '../config/venue'
-import { BackIcon, Button, CarIcon, FlagIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, cn } from '../ui'
+import { BackIcon, Button, CarIcon, FlagIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, WalkIcon, cn } from '../ui'
 
 type Props = {
   store: Store
-  entranceLabel: string
+  /** Where the route starts: the parking entrance, or the store the visitor arrived at. */
+  originLabel: string
+  fromParking: boolean
   steps: Step[]
   totalDistance: number
   activeStep: number | null
@@ -16,11 +18,11 @@ type Props = {
   onAccessibleChange: (v: boolean) => void
   onStepChange: (i: number | null) => void
   onClose: () => void
-  nearby: Store[]
-  onSelectNearby: (s: Store) => void
+  /** Tapped Done at the last step: the visitor is now at the destination. */
+  onArrive: () => void
 }
 
-export function RoutePanel(p: Props) {
+export function RoutePanel(p: Readonly<Props>) {
   const { store, steps, activeStep } = p
   const listRef = useRef<HTMLOListElement>(null)
 
@@ -64,7 +66,7 @@ export function RoutePanel(p: Props) {
             <div className="mt-1 text-[13px]">walk · {formatDistance(p.totalDistance)}</div>
           </div>
           <div className="min-w-0 flex-1 border-l border-brand-on-tint/20 pl-4 text-[13px] leading-snug">
-            From <span className="font-semibold">{p.entranceLabel}</span>
+            From <span className="font-semibold">{p.originLabel}</span>
             <br />
             {steps.length - 1} steps
           </div>
@@ -93,7 +95,7 @@ export function RoutePanel(p: Props) {
               )}
             >
               <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', activeStep === i ? 'bg-brand-primary text-brand-on-primary' : 'bg-surface-2 text-text-secondary')}>
-                <StepGlyph kind={s.kind} />
+                <StepGlyph kind={s.kind} fromParking={p.fromParking} />
               </span>
               <span className="min-w-0 flex-1 pt-0.5">
                 {s.distance > 0 ? <span className="block text-[13px] text-text-muted">Walk {formatDistance(s.distance)}, then</span> : null}
@@ -102,18 +104,6 @@ export function RoutePanel(p: Props) {
             </button>
           </li>
         ))}
-        {arrived && p.nearby.length > 0 ? (
-          <li className="mt-3 rounded-lg border border-border p-3">
-            <p className="text-[13px] font-semibold text-text-secondary">Also nearby</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {p.nearby.map((n) => (
-                <button key={n.id} type="button" onClick={() => p.onSelectNearby(n)} className="h-9 rounded-full border border-border bg-background px-3 text-sm text-text-primary hover:border-border-hover">
-                  {n.displayName}
-                </button>
-              ))}
-            </div>
-          </li>
-        ) : null}
       </ol>
 
       {/* Step controls */}
@@ -132,7 +122,7 @@ export function RoutePanel(p: Props) {
                 Step {activeStep + 1} of {steps.length}
               </div>
               {arrived ? (
-                <Button size="lg" onClick={p.onClose}>Done</Button>
+                <Button size="lg" onClick={p.onArrive}>Done</Button>
               ) : (
                 <Button size="lg" aria-label="Next step" onClick={() => p.onStepChange(activeStep + 1)} className="px-5">
                   Next <NextIcon />
@@ -146,9 +136,9 @@ export function RoutePanel(p: Props) {
   )
 }
 
-function StepGlyph({ kind }: { kind: StepKind }) {
+function StepGlyph({ kind, fromParking }: Readonly<{ kind: StepKind; fromParking: boolean }>) {
   switch (kind) {
-    case 'start': return <CarIcon size={18} />
+    case 'start': return fromParking ? <CarIcon size={18} /> : <WalkIcon size={18} />
     case 'left': return <TurnLeftIcon size={18} />
     case 'right': return <TurnRightIcon size={18} />
     case 'back': return <UTurnIcon size={18} />

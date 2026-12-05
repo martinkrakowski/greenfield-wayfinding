@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MapView, useMapData } from '@mappedin/react-sdk'
-import type { Directions, Door, MapData } from '@mappedin/mappedin-js'
+import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { venue } from './config/venue'
 import { buildDirectory, type Store } from './lib/stores'
 import { buildSteps } from './lib/steps'
@@ -8,13 +8,18 @@ import { MapLayer } from './components/MapLayer'
 import { Directory } from './components/Directory'
 import { RoutePanel } from './components/RoutePanel'
 import { EntrancePicker } from './components/EntrancePicker'
-import { Button, Skeleton, cn } from './ui'
+import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
+import { hereTarget, loadParkedAt, makeHere, nearbyStores, nearestRestroom, parkingDestination, saveParkedAt } from './lib/here'
+import { Button, CarIcon, IconButton, PinIcon, ResetIcon, Skeleton, cn } from './ui'
 import { useViewport } from './lib/useViewport'
+import { useRoute } from './lib/useRoute'
+import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
 
 const PANEL_W = 400
 /** Bottom-sheet heights on phones, as a fraction of the viewport. The camera insets use the same values. */
 const SHEET_PEEK = 0.42
 const SHEET_OPEN = 0.62
+const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
 
 export default function App() {
   const { mapData, isLoading, error } = useMapData({
@@ -33,66 +38,82 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const stores = useMemo(() => buildDirectory(mapData), [mapData])
   const doors = useMemo(() => new Map((mapData.getByType('door') as Door[]).map((d) => [d.id, d])), [mapData])
 
-  const [entranceId, setEntranceId] = useState<string>(venue.parkingEntrances[0].id)
-  const entrance = venue.parkingEntrances.find((e) => e.id === entranceId)!
-  const entranceDoor = doors.get(entrance.doorId)
+  // "Where I parked": remembered on this device, so it survives a reload and the walk back.
+  const [parkedId, setParkedId] = useState<string>(() => loadParkedAt(ENTRANCE_IDS) ?? venue.parkingEntrances[0].id)
+  const parked = venue.parkingEntrances.find((e) => e.id === parkedId)!
+  const parkedDoor = doors.get(parked.doorId)
+
+  // Where the visitor is now: the parking entrance, or the store they last arrived at.
+  const [arrivedAt, setArrivedAt] = useState<Store>()
+  const here = useMemo(() => makeHere(arrivedAt, parked.label, parkedDoor), [arrivedAt, parked.label, parkedDoor])
+  const origin = here ? hereTarget(here) : undefined
 
   const [selected, setSelected] = useState<Store>()
   const [accessible, setAccessible] = useState(false)
-  const [directions, setDirections] = useState<Directions>()
-  const [routeError, setRouteError] = useState<string>()
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [nearbyOpen, setNearbyOpen] = useState(false)
+  const [visits, setVisits] = useState<Visit[]>(() => loadVisits())
+  const recent = useMemo(() => visits.map((v) => stores.find((s) => s.id === v.id)).filter((s): s is Store => !!s), [visits, stores])
 
-  // Route whenever destination, start or accessibility changes.
-  useEffect(() => {
-    setActiveStep(null)
-    setDirections(undefined)
-    setRouteError(undefined)
-    if (!selected) return
-    if (!entranceDoor) {
-      setRouteError('This parking entrance is not on the map. Please choose another entrance.')
-      return
-    }
-    let stale = false
-    Promise.resolve(mapData.getDirections(entranceDoor, selected.space, { accessible }))
-      .then((d) => {
-        if (stale) return
-        if (d) setDirections(d)
-        else setRouteError(accessible ? 'No step-free route found from this entrance. Try another entrance or turn off step-free.' : 'We could not find a route to this store. Please ask at Guest Services.')
-      })
-      .catch(() => !stale && setRouteError('Something went wrong finding a route. Please try again.'))
-    return () => {
-      stale = true
-    }
-  }, [mapData, entranceDoor, selected, accessible])
+  // Route whenever destination, start or accessibility changes; each new route starts at the overview.
+  const { directions, error: routeError } = useRoute(mapData, origin, selected, accessible)
+  useEffect(() => setActiveStep(null), [directions])
 
-  const steps = useMemo(
-    () => (directions && selected ? buildSteps(directions, mapData, { startLabel: entrance.label, destination: selected.displayName, exclude: [selected.space] }) : []),
-    [directions, selected, mapData, entrance.label],
+  const steps = useMemo(() => {
+    if (!directions || !selected || !here) return []
+    const startText = here.kind === 'entrance' ? `Enter the mall from ${here.label}` : `Leave ${here.label}`
+    const arriveText = selected.kind === 'parking' ? `Exit to ${selected.displayName}` : `${selected.displayName} is ahead of you`
+    const exclude = [selected.space, here.kind === 'store' ? here.store.space : undefined].filter((x): x is Space => !!x && 'locationProfiles' in x)
+    return buildSteps(directions, mapData, { startText, arriveText, exclude })
+  }, [directions, selected, mapData, here])
+
+  // "What's nearby" from where the visitor now is: the nearest restroom, and the closest other
+  // stores, which points people past the anchors at smaller tenants (the customer's problem).
+  const nearbyFromHere = useMemo(
+    () => (arrivedAt ? { nearby: nearbyStores(mapData, stores, arrivedAt), restroom: nearestRestroom(mapData, arrivedAt.space) } : { nearby: [] as NearbyItem[], restroom: undefined }),
+    [arrivedAt, stores, mapData],
   )
-
-  // "Also nearby": the closest other stores to the destination. Points people past the
-  // anchor at smaller tenants (the customer's foot-traffic problem).
-  const nearby = useMemo(() => {
-    if (!selected) return []
-    return stores
-      .filter((s) => s.id !== selected.id && s.group !== 'Services')
-      .map((s) => ({ s, d: mapData.getDistance(selected.space, s.space) ?? Infinity }))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 3)
-      .map((x) => x.s)
-  }, [selected, stores, mapData])
 
   const select = useCallback((s: Store) => {
     setSelected(s)
+    setNearbyOpen(false)
     setSheetOpen(true)
     ;(document.activeElement as HTMLElement | null)?.blur()
   }, [])
+  // Back out of a route without arriving: you are still where you were.
   const close = useCallback(() => {
     setSelected(undefined)
     setSheetOpen(false)
   }, [])
+  // Arrived: you are now at the destination, so it becomes the starting point.
+  const arrive = useCallback(() => {
+    if (!selected) return
+    if (selected.kind === 'parking') {
+      setArrivedAt(undefined)
+      setSelected(undefined)
+      setSheetOpen(false)
+      return
+    }
+    setArrivedAt(selected)
+    if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
+    setSelected(undefined)
+    setNearbyOpen(true)
+  }, [selected, stores])
+  const reset = useCallback(() => {
+    setArrivedAt(undefined)
+    setSelected(undefined)
+    setNearbyOpen(false)
+    setSheetOpen(false)
+  }, [])
+  const changeParked = useCallback((id: string) => {
+    setParkedId(id)
+    saveParkedAt(id, ENTRANCE_IDS)
+    setArrivedAt(undefined)
+  }, [])
+  const backToCar = useCallback(() => {
+    if (parkedDoor) select(parkingDestination(parked.label, parked.detail, parkedDoor))
+  }, [parkedDoor, parked, select])
 
   // Keep the route framed inside the part of the map the panel doesn't cover. A new
   // object on every viewport change makes the camera refit on resize and rotation.
@@ -109,8 +130,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         <MapView mapData={mapData} options={{ outdoorView: { enabled: true } }} style={{ width: '100%', height: '100%' }}>
           <MapLayer
             stores={stores}
-            entranceDoor={entranceDoor}
-            entranceLabel={entrance.label}
+            here={here}
             selected={selected}
             directions={directions}
             steps={steps}
@@ -126,9 +146,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         aria-label="Wayfinding"
         className={cn(
           'absolute z-10 flex flex-col bg-background shadow-lg',
-          isDesktop
-            ? 'top-4 bottom-4 left-4 rounded-xl'
-            : cn('inset-x-0 bottom-0 rounded-t-xl transition-[height] duration-300 ease-default', ),
+          isDesktop ? 'top-4 bottom-4 left-4 rounded-xl' : 'inset-x-0 bottom-0 rounded-t-xl transition-[height] duration-300 ease-default',
         )}
         style={isDesktop ? { width: PANEL_W } : { height: `${(sheetOpen || selected ? SHEET_OPEN : SHEET_PEEK) * 100}%` }}
       >
@@ -138,15 +156,37 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           </button>
         ) : null}
 
-        <header className={cn('flex shrink-0 items-center justify-between gap-3 px-4', isDesktop ? 'pt-4 pb-3' : 'pb-3')}>
+        <header className={cn('flex shrink-0 items-center justify-between gap-2 px-4', isDesktop ? 'pt-4 pb-3' : 'pb-3')}>
           <Brand />
-          <EntrancePicker value={entranceId} onChange={setEntranceId} />
+          <div className="flex shrink-0 items-center gap-1">
+            <EntrancePicker value={parkedId} onChange={changeParked} />
+            {arrivedAt || selected ? (
+              <IconButton label="Reset to your parking entrance" onClick={reset}>
+                <ResetIcon />
+              </IconButton>
+            ) : null}
+          </div>
         </header>
+
+        {arrivedAt && !selected ? (
+          <div className="mx-4 mb-2 flex items-center gap-2 rounded-md bg-brand-tint px-3 py-2 text-[13px] text-brand-on-tint">
+            <PinIcon size={16} />
+            <span className="min-w-0 flex-1 truncate">
+              You’re at <span className="font-semibold">{arrivedAt.displayName}</span>
+            </span>
+            {parkedDoor ? (
+              <button type="button" onClick={backToCar} className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-background px-3 font-semibold text-brand-primary shadow-sm">
+                <CarIcon size={14} /> Back to my car
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {selected ? (
           <RoutePanel
             store={selected}
-            entranceLabel={entrance.label}
+            originLabel={here?.label ?? parked.label}
+            fromParking={here?.kind !== 'store'}
             steps={steps}
             totalDistance={directions?.distance ?? 0}
             activeStep={activeStep}
@@ -155,13 +195,24 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             onAccessibleChange={setAccessible}
             onStepChange={setActiveStep}
             onClose={close}
-            nearby={nearby}
-            onSelectNearby={select}
+            onArrive={arrive}
           />
         ) : (
-          <Directory stores={stores} onSelect={select} onSearchFocus={() => setSheetOpen(true)} />
+          <Directory stores={stores} onSelect={select} onSearchFocus={() => setSheetOpen(true)} recent={recent} onClearRecent={() => setVisits(clearVisits())} />
         )}
       </section>
+
+      {nearbyOpen && arrivedAt ? (
+        <NearbyDialog
+          hereLabel={arrivedAt.displayName}
+          restroom={nearbyFromHere.restroom}
+          nearby={nearbyFromHere.nearby}
+          parkedLabel={parkedDoor ? parked.label : undefined}
+          onGo={select}
+          onBackToCar={backToCar}
+          onClose={() => setNearbyOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }
