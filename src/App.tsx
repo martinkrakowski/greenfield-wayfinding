@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { MapView, useMapData } from '@mappedin/react-sdk'
 import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { venue } from './config/venue'
@@ -21,6 +21,7 @@ const PANEL_W = 400
 /** Collapsed sheet height on phones: the search bar in the directory; the next step during a route. */
 const PEEK_DIRECTORY_PX = 216
 const PEEK_ROUTE_PX = 264
+const SNAP_LABEL = { peek: 'collapsed', half: 'half open', full: 'expanded' } as const
 const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
 
 export default function App() {
@@ -143,6 +144,42 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     [isDesktop, sheetPx, viewportW],
   )
 
+  let panelBody: ReactNode
+  if (selected) {
+    panelBody = (
+      <RoutePanel
+        store={selected}
+        originLabel={here?.label ?? parked.label}
+        fromParking={here?.kind !== 'store'}
+        steps={steps}
+        totalDistance={directions?.distance ?? 0}
+        activeStep={activeStep}
+        accessible={accessible}
+        routeError={routeError}
+        onAccessibleChange={setAccessible}
+        onStepChange={setActiveStep}
+        compact={!isDesktop && sheet.snap === 'peek'}
+        onClose={close}
+        onArrive={arrive}
+      />
+    )
+  } else if (showShopped) {
+    panelBody = <ShoppedList items={shopped} onSelect={select} onClear={() => setVisits(clearVisits())} onBack={() => setShowShopped(false)} />
+  } else {
+    panelBody = (
+      <Directory
+        stores={stores}
+        onSelect={select}
+        onSearchFocus={() => setSnap('full')}
+        shoppedCount={shopped.length}
+        onOpenShopped={() => {
+          setShowShopped(true)
+          setSnap('half')
+        }}
+      />
+    )
+  }
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface">
       <div className="absolute inset-0">
@@ -177,7 +214,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             type="button"
             data-grip
             onClick={sheet.onGripClick}
-            aria-label={`Panel ${sheet.snap === 'full' ? 'expanded' : sheet.snap === 'half' ? 'half open' : 'collapsed'}. Tap to resize`}
+            aria-label={`Panel ${SNAP_LABEL[sheet.snap]}. Tap to resize`}
             className="flex h-7 w-full cursor-grab items-center justify-center active:cursor-grabbing"
           >
             <span className="h-1.5 w-10 rounded-full bg-border-hover" />
@@ -211,38 +248,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           </div>
         ) : null}
 
-        {selected ? (
-          <RoutePanel
-            store={selected}
-            originLabel={here?.label ?? parked.label}
-            fromParking={here?.kind !== 'store'}
-            steps={steps}
-            totalDistance={directions?.distance ?? 0}
-            activeStep={activeStep}
-            accessible={accessible}
-            routeError={routeError}
-            onAccessibleChange={setAccessible}
-            onStepChange={setActiveStep}
-            compact={!isDesktop && sheet.snap === 'peek'}
-            onClose={close}
-            onArrive={arrive}
-          />
-        ) : (
-          showShopped ? (
-            <ShoppedList items={shopped} onSelect={select} onClear={() => setVisits(clearVisits())} onBack={() => setShowShopped(false)} />
-          ) : (
-            <Directory
-              stores={stores}
-              onSelect={select}
-              onSearchFocus={() => setSnap('full')}
-              shoppedCount={shopped.length}
-              onOpenShopped={() => {
-                setShowShopped(true)
-                setSnap('half')
-              }}
-            />
-          )
-        )}
+        {panelBody}
       </section>
 
       {nearbyOpen && arrivedAt ? (

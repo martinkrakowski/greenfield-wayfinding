@@ -63,7 +63,9 @@ export function RoutePanel(p: Readonly<Props>) {
 
       {p.routeError ? (
         <div role="alert" className="mx-4 mt-3 rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">{p.routeError}</div>
-      ) : activeStep !== null || p.compact ? null : (
+      ) : null}
+
+      {p.routeError || activeStep !== null || p.compact ? null : (
         <div className="mx-4 mt-3 flex items-center gap-4 rounded-lg bg-brand-tint px-4 py-3 text-brand-on-tint">
           <div>
             <div className="text-2xl leading-none font-bold">{formatWalk(p.totalDistance, venue.walkingSpeed)}</div>

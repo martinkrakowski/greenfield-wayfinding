@@ -19,7 +19,16 @@ export function useSheet(viewportH: number, peekPx: number) {
   const drag = useRef<{ y: number; h: number; t: number; moved: boolean; onGrip: boolean } | null>(null)
 
   const heightOf = useCallback(
-    (s: Snap) => (s === 'peek' ? peekPx : s === 'half' ? Math.round(viewportH * 0.55) : Math.max(peekPx, viewportH - 56)),
+    (s: Snap) => {
+      switch (s) {
+        case 'peek':
+          return peekPx
+        case 'half':
+          return Math.round(viewportH * 0.55)
+        default:
+          return Math.max(peekPx, viewportH - 56)
+      }
+    },
     [viewportH, peekPx],
   )
   const snappedPx = heightOf(snap)
@@ -60,8 +69,7 @@ export function useSheet(viewportH: number, peekPx: number) {
       }
       const h = d.h - (e.clientY - d.y)
       const speed = (d.y - e.clientY) / Math.max(1, performance.now() - d.t)
-      const i = ORDER.findIndex((s) => s === nearest(h))
-      let target = ORDER[i]
+      let target = nearest(h)
       if (speed > FLICK_SPEED) target = ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(snapAtOrBelow(h)) + 1)]
       if (speed < -FLICK_SPEED) target = ORDER[Math.max(0, ORDER.indexOf(snapAtOrAbove(h)) - 1)]
       setSnap(target)
@@ -72,7 +80,7 @@ export function useSheet(viewportH: number, peekPx: number) {
   )
 
   function nearest(h: number): Snap {
-    return ORDER.reduce((a, b) => (Math.abs(heightOf(b) - h) < Math.abs(heightOf(a) - h) ? b : a))
+    return ORDER.reduce<Snap>((a, b) => (Math.abs(heightOf(b) - h) < Math.abs(heightOf(a) - h) ? b : a), ORDER[0])
   }
   function snapAtOrBelow(h: number): Snap {
     return [...ORDER].reverse().find((s) => heightOf(s) <= h) ?? 'peek'
