@@ -1,0 +1,108 @@
+# Build, scan, sign and publish one multi-arch image. Adapted from platform's
+# templates/build-image.yml; keep this file name, it is part of the signing identity that platform's
+# Kyverno policy `verify-ghcr-signatures` accepts (build-image.yml on refs/heads/main).
+#
+# Differences from the template, because this repository is PUBLIC:
+# - GitHub-hosted runners instead of the self-hosted solstice runner, so a fork's pull request can
+#   never run code on solstice.
+# - cosign, syft and Trivy come from their publishers' actions, pinned by commit, instead of
+#   being preinstalled on the runner.
+#
+# - Pull requests build both platforms and scan, read-only: no push, no signature. Fork pull
+#   requests get a read-only token and no secrets.
+# - Only `main` gets packages:write and id-token:write: it pushes by digest, scans the pushed image,
+#   writes an SBOM, signs keyless (GitHub OIDC) and attests the SBOM.
+# - Deploys never come from CI: promote the digest from the job summary with a pull request to
+#   martinkrakowski/platform.
+name: build-image
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: build-image-${{ github.ref }}
+  # Never cancel main: a cancel between push and sign would leave an unsigned image in GHCR.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+env:
+  IMAGE: ghcr.io/martinkrakowski/greenfield-wayfinding
+  CONTEXT: .
+  DOCKERFILE: Dockerfile
+  TRIVY_VERSION: v0.77.0
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567  # v0.3.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+      - name: Build both platforms (no push)
+        run: docker buildx build --platform linux/amd64,linux/arm64 -f "$DOCKERFILE" "$CONTEXT"
+      - name: Scan the amd64 image
+        run: |
+          docker buildx build --platform linux/amd64 --load -t "scan-$GITHUB_RUN_ID" -f "$DOCKERFILE" "$CONTEXT"
+          trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress "scan-$GITHUB_RUN_ID"
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567  # v0.3.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+      - name: Log in to GHCR with this job's own token
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push both platforms
+        run: |
+          docker buildx build --platform linux/amd64,linux/arm64 --push --provenance=mode=max \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:sha-${GITHUB_SHA::12}" --metadata-file "$RUNNER_TEMP/meta.json" \
+            -f "$DOCKERFILE" "$CONTEXT"
+          echo "DIGEST=$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/meta.json")" >> "$GITHUB_ENV"
+      - name: Scan the pushed image, both platforms
+        run: |
+          for p in linux/amd64 linux/arm64; do
+            trivy image --platform "$p" --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress "$IMAGE@$DIGEST"
+          done
+      - name: SBOM, signature and SBOM attestation (keyless, this workflow's identity)
+        run: |
+          syft "$IMAGE@$DIGEST" -o spdx-json > "$RUNNER_TEMP/sbom.spdx.json"
+          # Classic signature format, as platform's template, until Kyverno's verification of cosign 3
+          # bundles is proved.
+          cosign sign --yes --new-bundle-format=false --use-signing-config=false "$IMAGE@$DIGEST"
+          cosign attest --yes --new-bundle-format=false --use-signing-config=false --type spdxjson \
+            --predicate "$RUNNER_TEMP/sbom.spdx.json" "$IMAGE@$DIGEST"
+      - name: Record the digest for the promotion pull request
+        run: |
+          echo "Promote with a platform pull request: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io >/dev/null 2>&1 || true
