@@ -34,7 +34,13 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 | I2 | Turns name a nearby store when one is within 20 m | ⚠️ About half do, e.g. "Turn right at Mall Reception". Some turns are in open corridors with nothing nearby |
 | I3 | Distances read naturally (rounded to 5 m above 10 m) | ✅ |
 | I4 | In step mode the map turns to face the walking direction, so "left" appears on screen-left | ✅ Checked on steps 2 and 3 |
-| I5 | Back, Next and the arrow keys step through the route; "Done" returns to the directory | ✅ |
+| I5 | Back, Next and the arrow keys step through the route | ✅ |
+| I6 | "Done" keeps the visitor at the destination: "You are here" moves there, the map stays on it, and the next route starts from it ("Leave Lyn's Bakery") | ✅ |
+| I7 | "What's nearby" on arrival: nearest restroom, 4 closest stores with walk times, Back to my car, Not now, Esc and Close | ✅ Restroom from Lyn's Bakery: 1 min, 65 m, to the nearer of 2 washrooms |
+| I8 | "Back to my car" routes from the current store to the remembered parking entrance | ✅ From Dan's Thrift Shop to South Parking: 1 min, 85 m |
+| I9 | Reset returns to the parking entrance and the mall overview, keeping the parking bookmark | ✅ |
+| I10 | The parking entrance and "Visited today" survive a page reload; history entries expire after 12 hours | ✅ Reload checked; expiry checked in code, not over time |
+| I11 | The "What's nearby" dialog at phone width | 🔲 Not yet tested: the browser couldn't be set to phone width. Covered by the real-phone test |
 
 ## Layout and accessibility
 
@@ -67,6 +73,7 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 5. **Landmark quality depends on the map data.** Naming the nearest store isn't always the store you'd notice. Better: landmarks flagged by Greenfield (fountains, escalators, anchors).
 6. **Only one level.** This matches the brief's scope, but Greenfield's real properties are likely to have several floors.
 7. **No analytics.** We can't yet show Greenfield whether it reduces "can't find it" complaints or spreads foot traffic.
+8. **After "Done", the app assumes the visitor followed the route.** "You are here" moves to the destination when the visitor taps Done, not from real positioning. Someone who taps Done early, or wanders off, gets their next route from the wrong place. Reset and the parking picker are the way out.
 
 ## Before handing to the customer
 
