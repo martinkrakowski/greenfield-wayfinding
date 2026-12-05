@@ -1,4 +1,5 @@
-// Dev-only: for a map, list stores and candidate start points, then route start -> every store.
+// Dev-only: list stores and start points for a map, then route start -> every store.
+// Usage: node scripts/probe-routes.mjs <mapId> [startDoorId]
 import { getMapData } from '@mappedin/mappedin-js';
 const md = await getMapData({ key: 'mik_yeBk0Vf0nNJtpesfu560e07e5', secret: 'mis_2g9ST8ZcSFb5R9fPnsvYhrX3RyRwPtDGbMGweCYKEq385431022', mapId: process.argv[2] });
 const out = [];
@@ -8,7 +9,7 @@ const profiles = md.getByType('location-profile');
 out.push('profiles: ' + profiles.map(p => `${p.name}{${p.categories.map(c => c.name).join('/')}}${p.spaces?.length ? '' : '(nospace)'}`).join('; '));
 const ext = md.getByType('door').filter(d => d.isExterior);
 out.push('exterior doors: ' + ext.map(d => `${d.name || d.id}`).join(', '));
-const start = pois.find(p => /parking/i.test(p.name)) ?? ext[0];
+const start = (process.argv[3] && md.getById('door', process.argv[3])) ?? pois.find(p => /parking/i.test(p.name)) ?? ext[0];
 out.push('START = ' + (start.name || start.id));
 let ok = 0; const fail = []; const lens = [];
 for (const p of profiles) {

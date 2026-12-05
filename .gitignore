@@ -55,3 +55,6 @@ Thumbs.db
 # Local AI tooling settings (shared settings may be committed)
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Local PR bodies (written before pushing is allowed)
+docs/prs/
