@@ -8,6 +8,11 @@ import type { Step } from '../lib/steps'
 
 const BRAND = '#13703f'
 const ROUTE = '#1d6fe0'
+/** The part of the route already walked. */
+const WALKED = '#9aa5b1'
+/** Walking view: camera pitch (degrees) and how close it gets. */
+const WALK_PITCH = 68
+const WALK_ZOOM = 21.5
 const STORE_HOVER = '#d6e6dc'
 const SELECTED = '#6fc58f'
 /** Zoom change per tap of the + and − buttons. */
@@ -37,13 +42,17 @@ type Props = {
   actionsRef: MutableRefObject<MapActions | null>
   /** Tilt the camera (40°) while stepping through directions; off keeps it top-down. */
   tilt3d: boolean
+  /** Low, close "standing in the corridor" camera at each step. */
+  walkingView: boolean
+  /** Grey out the walked part of the route while stepping. */
+  showProgress: boolean
 }
 
 /**
  * Everything drawn on the map. Lives inside <MapView> so it can use the map instance;
  * React state stays in App and flows in as props.
  */
-export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset, recenterKey, actionsRef, tilt3d }: Readonly<Props>) {
+export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset, recenterKey, actionsRef, tilt3d, walkingView, showProgress }: Readonly<Props>) {
   const { mapView } = useMap()
   const storesRef = useRef(stores)
   storesRef.current = stores
@@ -146,10 +155,26 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     // turn appears on the matching side of the screen. The first step faces its way out.
     const heading = prev ? bearingBetween(prev.coordinate, step.coordinate) : next ? bearingBetween(step.coordinate, next.coordinate) : 0
     const targets: Coordinate[] = [prev?.coordinate, step.coordinate, next?.coordinate].filter((c): c is Coordinate => !!c)
-    void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: tilt3d ? 40 : 0 })
+    if (walkingView) {
+      // Stand a little before the step, facing it, so the turn is just ahead on screen.
+      void mapView.Camera.focusOn(step.coordinate, { screenOffsets: inset, duration: 900, minZoomLevel: WALK_ZOOM, maxZoomLevel: WALK_ZOOM, bearing: heading, pitch: WALK_PITCH })
+    } else {
+      void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: tilt3d ? 40 : 0 })
+    }
     const marker = mapView.Markers.add(step.coordinate, stepDotHtml(activeStep + 1), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
-  }, [mapView, directions, steps, activeStep, inset, overviewBearing, recenterKey, tilt3d])
+  }, [mapView, directions, steps, activeStep, inset, overviewBearing, recenterKey, tilt3d, walkingView])
+
+  // Route progress: grey from the start to the current step. Cleared when stepping ends.
+  useEffect(() => {
+    if (!directions || !showProgress || activeStep === null || activeStep === 0 || !steps[activeStep] || !steps[0]) return
+    try {
+      mapView.Navigation.highlightPathSection(steps[0].coordinate, steps[activeStep].coordinate, { color: WALKED, displayArrowsOnPath: false, animationDuration: 500 })
+    } catch {
+      return
+    }
+    return () => mapView.Navigation.clearHighlightedPathSection()
+  }, [mapView, directions, steps, activeStep, showProgress])
 
   // Let the map settle before the first camera move. Animating while it is still building tiles
   // and labels stutters and visibly snaps into place several times.

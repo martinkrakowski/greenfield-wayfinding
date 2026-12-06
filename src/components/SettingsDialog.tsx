@@ -131,6 +131,14 @@ export function SettingsDialog({ now, source, onClearParked, onClearVisits, onSi
             Off: a flat, top-down view for every step
           </SwitchRow>
           <Divider />
+          <SwitchRow label="Walking view" checked={s.walkingView} onToggle={() => update({ walkingView: !s.walkingView })}>
+            A low, close camera at each step, as if standing in the corridor
+          </SwitchRow>
+          <Divider />
+          <SwitchRow label="Show route progress" checked={s.showProgress} onToggle={() => update({ showProgress: !s.showProgress })}>
+            Greys out the part of the route already walked
+          </SwitchRow>
+          <Divider />
           <p className="text-[15px] font-medium text-text-primary">Walking speed</p>
           <p className="text-[13px] text-text-muted">Changes the walking-time estimates</p>
           <div role="radiogroup" aria-label="Walking speed" className="mt-2 grid grid-cols-3 gap-2">

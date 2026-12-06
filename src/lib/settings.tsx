@@ -25,6 +25,10 @@ export type DemoSettings = {
   stepFree: boolean
   /** Tilt the camera while stepping through directions. */
   tilt3d: boolean
+  /** Low, close camera at each step, as if standing in the corridor (overrides the 40° tilt). */
+  walkingView: boolean
+  /** Grey out the part of the route already walked while stepping through directions. */
+  showProgress: boolean
   walkPace: WalkPace
   /** Which planner "Plan my trip" uses first. 'device' never calls the server. */
   planner: TripPlanner
@@ -43,6 +47,8 @@ export const DEFAULT_SETTINGS: DemoSettings = {
   defaultEntrance: venue.parkingEntrances[0].id,
   stepFree: false,
   tilt3d: true,
+  walkingView: false,
+  showProgress: true,
   walkPace: 'average',
   planner: 'ai',
 }
@@ -69,6 +75,8 @@ export function loadSettings(): DemoSettings {
     defaultEntrance: typeof raw.defaultEntrance === 'string' && ENTRANCES.includes(raw.defaultEntrance) ? raw.defaultEntrance : d.defaultEntrance,
     stepFree: bool(raw.stepFree, d.stepFree),
     tilt3d: bool(raw.tilt3d, d.tilt3d),
+    walkingView: bool(raw.walkingView, d.walkingView),
+    showProgress: bool(raw.showProgress, d.showProgress),
     walkPace: raw.walkPace === 'slow' || raw.walkPace === 'fast' || raw.walkPace === 'average' ? raw.walkPace : d.walkPace,
     planner: raw.planner === 'ai' || raw.planner === 'device' ? raw.planner : d.planner,
   }
