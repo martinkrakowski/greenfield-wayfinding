@@ -108,7 +108,7 @@ const HAPPY_STOPS = [
 
 test('400 invalid for a missing, non-string, or blank text', async () => {
   await withServer({ fetchImpl: hang }, async ({ base, calls }) => {
-    for (const body of [{}, { text: 5 }, { text: '   ' }, { text: '​​' }, []]) {
+    for (const body of [{}, { text: 5 }, { text: '   ' }, { text: '\u200B\u200B' }, []]) {
       const r = await post(base, body);
       assert.equal(r.status, 400, JSON.stringify(body));
       assert.deepEqual(r.json, { code: 'invalid' });
@@ -387,4 +387,23 @@ test('a body over 4kb is a 400 invalid, not 413', async () => {
     assert.deepEqual(r.json, { code: 'invalid' });
     assert.equal(calls.length, 0);
   });
+});
+
+test('a fallback call counts against the daily budget', async () => {
+  // Budget 2: one request that needs the fallback spends both units, so the next is refused.
+  let n = 0;
+  const fetchImpl = () => (++n === 1 ? failResponse() : okResponse(['Go.\n', 'PLAN: gamespot=toys']));
+  await withServer({ config: baseConfig({ PLAN_DAILY_LIMIT: 2, PLAN_IP_DAILY_SHARE: 1 }), fetchImpl }, async ({ base }) => {
+    assert.equal((await post(base, { text: 'toys' })).status, 200);
+    const r = await post(base, { text: 'toys' });
+    assert.equal(r.status, 429);
+    assert.deepEqual(r.json, { code: 'over-budget' });
+  });
+});
+
+test('every invisible format character is stripped before the gate', () => {
+  const { normalizeUserInput } = require('../lib/prompt-gate');
+  // Soft hyphen, word joiner, Mongolian vowel separator, zero-width space, bidi override, a tag character.
+  assert.equal(normalizeUserInput('t\u00ADo\u2060y\u180Es\u200B \u202Efor\u{E0041} kids'), 'toys for kids');
+  assert.equal(normalizeUserInput('café'), 'café');
 });

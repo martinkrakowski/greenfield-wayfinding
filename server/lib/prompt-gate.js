@@ -3,9 +3,10 @@
 // Nothing here throws on bad input, and none of the text or IPs are ever logged.
 const net = require('net');
 
-// Zero-width and bidi-override characters, stripped before any other check so they
-// cannot hide gate-breaking tokens from the regexes below.
-const INVISIBLE_RE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+// Invisible characters, stripped before any other check so they cannot hide gate-breaking
+// tokens from the regexes below: every Unicode format character (Cf: zero-width, bidi
+// controls, soft hyphen, word joiners, the tag block U+E0000-E007F) and U+180E.
+const INVISIBLE_RE = /[\p{Cf}\u180E]/gu;
 
 const normalizeUserInput = (text) => {
   if (typeof text !== 'string') return '';
