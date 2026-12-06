@@ -8,6 +8,7 @@ import { venue } from '../config/venue'
  * removed or put behind a staff login, and the clock would always be real time.
  */
 export type WalkPace = 'slow' | 'average' | 'fast'
+export type TripPlanner = 'ai' | 'device'
 
 export type DemoSettings = {
   /** 'demo' pins the clock to `day` and `time` below; 'real' uses the mall's real local time. */
@@ -25,6 +26,8 @@ export type DemoSettings = {
   /** Tilt the camera while stepping through directions. */
   tilt3d: boolean
   walkPace: WalkPace
+  /** Which planner "Plan my trip" uses first. 'device' never calls the server. */
+  planner: TripPlanner
 }
 
 export const WALK_SPEED: Record<WalkPace, number> = { slow: 0.9, average: venue.walkingSpeed, fast: 1.5 }
@@ -41,6 +44,7 @@ export const DEFAULT_SETTINGS: DemoSettings = {
   stepFree: false,
   tilt3d: true,
   walkPace: 'average',
+  planner: 'ai',
 }
 
 const KEY = 'greenfield.demoSettings'
@@ -66,6 +70,7 @@ export function loadSettings(): DemoSettings {
     stepFree: bool(raw.stepFree, d.stepFree),
     tilt3d: bool(raw.tilt3d, d.tilt3d),
     walkPace: raw.walkPace === 'slow' || raw.walkPace === 'fast' || raw.walkPace === 'average' ? raw.walkPace : d.walkPace,
+    planner: raw.planner === 'ai' || raw.planner === 'device' ? raw.planner : d.planner,
   }
 }
 
