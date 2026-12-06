@@ -1,0 +1,35 @@
+// Plan API server: POST /api/plan (trip planner) and GET /api/health. Listens on PORT (default
+// 8081). createApp(deps) is exported so tests can drive the real app with an injected fetch.
+const express = require('express');
+const config = require('./lib/config');
+const { createPlanRouter, planAvailable } = require('./routes/plan');
+
+const createApp = (deps = {}) => {
+  const cfg = deps.config || config;
+  const app = express();
+  app.set('trust proxy', 1);
+
+  app.get('/api/health', (req, res) => {
+    res.json({ ok: true, ai: planAvailable(cfg) });
+  });
+  app.use('/api', createPlanRouter(deps));
+
+  // Contract answers only: a body-parser error (malformed or oversized JSON, including a 4kb+
+  // body) is 400 invalid; anything else is 503 unavailable. Never an HTML page.
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const bodyError = (typeof err.type === 'string' && err.type.startsWith('entity.')) || (err.status >= 400 && err.status < 500);
+    if (bodyError) return res.status(400).json({ code: 'invalid' });
+    return res.status(503).json({ code: 'unavailable' });
+  });
+  return app;
+};
+
+module.exports = { createApp };
+
+if (require.main === module) {
+  const port = config.PORT;
+  createApp().listen(port, () => {
+    console.log(JSON.stringify({ event: 'listening', port }));
+  });
+}

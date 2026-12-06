@@ -1,0 +1,18 @@
+{
+  "name": "greenfield-wayfinding-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plan API for the Greenfield Mall trip planner",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.5.0"
+  }
+}
