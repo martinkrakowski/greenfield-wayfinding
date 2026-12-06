@@ -5,7 +5,7 @@ const net = require('net');
 
 // Zero-width and bidi-override characters, stripped before any other check so they
 // cannot hide gate-breaking tokens from the regexes below.
-const INVISIBLE_RE = /[​-‏‪-‮⁦-⁩﻿]/g;
+const INVISIBLE_RE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 const normalizeUserInput = (text) => {
   if (typeof text !== 'string') return '';
