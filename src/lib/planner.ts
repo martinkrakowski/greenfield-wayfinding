@@ -5,9 +5,14 @@ import { searchStores, type Store } from './stores'
 /**
  * On-device trip planner: a plain-text request ("toys, lunch, then go home") becomes stops, with no
  * network and no model. Pure functions, so the same rules serve the Plan button and the Swap button.
+ *
+ * Order per clause: the whole clause is searched first (so "gift wrap" and "arts and crafts" match as
+ * items), then a " and " is split, then each word is tried alone, then the meal and gift keyword rules.
  */
 
-const HOME = /\b(go home|head home|back to (the|my) car|home|leave)\b/i
+/** Leaving phrases only: a bare "home" (as in "home decor") is not a destination. */
+const LEAVE = /\b((go|head|going|heading|went|get)\s+(back\s+)?home|back to (the|my) car|leave)\b/i
+const LEAVE_ALL = new RegExp(LEAVE.source, 'gi')
 const MEAL = /\b(lunch|dinner|breakfast|brunch|coffee|snacks?|eat|food|a bite)\b/i
 const GIFT = /\b(gifts?|presents?|something for (my |a |an |the )?(wife|husband|mom|mum|mother|dad|father|partner|friend|girlfriend|boyfriend|sister|brother))\b/i
 
@@ -16,67 +21,121 @@ const GIFT_PRIMARY = 'gifts'
 const GIFT_SECONDARY = ['jewelry', 'jewellery', 'beauty', 'candles']
 
 const FILLER = new Set([
-  'i', 'would', 'like', 'to', 'want', 'need', 'buy', 'get', 'grab', 'find', 'pick', 'up', 'some', 'a', 'an', 'the',
-  'for', 'my', 'kids', 'children', 'please', 'me',
+  'i', 'im', 'i\'m', 'i’m', 'would', 'like', 'to', 'want', 'need', 'buy', 'get', 'grab', 'find', 'pick', 'up', 'some', 'a', 'an',
+  'the', 'for', 'my', 'kids', 'children', 'please', 'me', 'and', 'before', 'after', 'then', 'looking', 'go', 'visit', 'shop', 'store',
 ])
 
 const NO_MATCH = 'I couldn’t match that to a store. Try naming what you need, like “toys” or “lunch”.'
 
 type Kind = 'meal' | 'gift' | 'search'
+type Found = { need: string; store: Store }
+type Ctx = { stores: Store[]; now: Date; respectHours: boolean; taken: Set<string> }
 
-/** Clauses in request order: split on commas, semicolons, "then", "and then" and "and". */
-function splitClauses(text: string): string[] {
+/** Clause boundaries: punctuation, line breaks and "then". "and" is handled separately, only when needed. */
+const BOUNDARY = /\s*(?:[.;,]|\r?\n|\bthen\b)\s*/i
+
+/** The words of a clause that are not filler, lower-cased. */
+function words(text: string): string[] {
   return text
-    .split(/\s*(?:[,;]|\band then\b|\bthen\b|\band\b)\s*/i)
-    .map((c) => c.trim())
-    .filter(Boolean)
-}
-
-/** Normalised text with filler words removed: "I would like to buy some toys for the kids" -> "toys". */
-function remainder(clause: string): string {
-  return clause
     .toLowerCase()
     .replace(/[^a-z0-9'’ -]+/g, ' ')
     .split(/\s+/)
     .filter((w) => w && !FILLER.has(w))
-    .join(' ')
 }
 
-/** Does the store sell an item containing this word? ("food" matches "chinese food"; "snack" matches "snacks".) */
-function sellsWord(s: Store, word: string): boolean {
-  return s.sells.some((item) => item.toLowerCase().includes(word))
+function isOpen(s: Store, ctx: Ctx): boolean {
+  return !ctx.respectHours || openStatus(s.displayName, ctx.now).open
 }
 
-/** Stores worth trying for a need, best first, before the open-now and not-yet-picked filters. */
-function candidatesFor(kind: Kind, need: string, stores: Store[]): Store[] {
-  if (kind === 'meal') {
-    const food = stores.filter((s) => s.group === 'Food')
-    const matching = food.filter((s) => sellsWord(s, need))
-    return [...matching, ...food.filter((s) => !matching.includes(s))]
-  }
-  if (kind === 'gift') {
-    const gifts = stores.filter((s) => s.sells.includes(GIFT_PRIMARY))
-    const others = stores.filter((s) => !gifts.includes(s) && s.sells.some((i) => GIFT_SECONDARY.includes(i)))
-    return [...gifts, ...others]
-  }
-  return searchStores(stores, need)
+function available(s: Store, ctx: Ctx): boolean {
+  return !ctx.taken.has(s.displayName) && isOpen(s, ctx)
 }
 
-function isOpen(s: Store, now: Date): boolean {
-  return openStatus(s.displayName, now).open
+/**
+ * Stores matching a query by name, category or what they sell (searchStores). Name and category hits
+ * come first; then stores with more items matching the query, so Gamespot's three toy items beat a
+ * store with one.
+ */
+function searchCandidates(query: string, stores: Store[]): Store[] {
+  const q = query.toLowerCase().trim()
+  if (!q) return []
+  const parts = q.split(/\s+/)
+  const itemScore = (s: Store) => s.sells.filter((item) => parts.every((w) => item.toLowerCase().includes(w))).length
+  const nameHit = (s: Store) => s.displayName.toLowerCase().includes(q) || `${s.category} ${s.group}`.toLowerCase().includes(q)
+  return searchStores(stores, q)
+    .map((s, i) => ({ s, i, tier: nameHit(s) ? 0 : 1, n: itemScore(s) }))
+    .sort((a, b) => a.tier - b.tier || b.n - a.n || a.i - b.i)
+    .map((x) => x.s)
+}
+
+/** Food stores, those selling the meal word first. */
+function mealCandidates(need: string, stores: Store[]): Store[] {
+  const food = stores.filter((s) => s.group === 'Food')
+  const matching = food.filter((s) => s.sells.some((item) => item.toLowerCase().includes(need)))
+  return [...matching, ...food.filter((s) => !matching.includes(s))]
+}
+
+/** Gift stores: those selling gifts first, then jewelry, beauty and candle stores. */
+function giftCandidates(stores: Store[]): Store[] {
+  const gifts = stores.filter((s) => s.sells.includes(GIFT_PRIMARY))
+  const others = stores.filter((s) => !gifts.includes(s) && s.sells.some((i) => GIFT_SECONDARY.includes(i)))
+  return [...gifts, ...others]
 }
 
 function mealNeed(word: string): string {
   return word.toLowerCase().replace(/^snacks$/, 'snack')
 }
 
-/** Which kind of need a clause names, or undefined when the clause names nothing usable. */
-function classify(clause: string): { kind: Kind; need: string } | undefined {
-  const meal = MEAL.exec(clause)
-  if (meal) return { kind: 'meal', need: mealNeed(meal[1] ?? meal[0]) }
-  if (GIFT.test(clause)) return { kind: 'gift', need: 'gift' }
-  const need = remainder(clause)
-  return need ? { kind: 'search', need } : undefined
+/** Step 1 of a clause: the whole remainder, searched as one query. */
+function resolveWhole(text: string, ctx: Ctx): Found | undefined {
+  const ws = words(text)
+  if (ws.length === 0) return undefined
+  const q = ws.join(' ')
+  const hit = searchCandidates(q, ctx.stores).find((s) => available(s, ctx))
+  return hit ? { need: q, store: hit } : undefined
+}
+
+/** A clause on its own: whole remainder, then each word alone, then the meal and gift keyword rules. */
+function resolveClause(text: string, ctx: Ctx): Found | undefined {
+  const whole = resolveWhole(text, ctx)
+  if (whole) return whole
+  for (const w of words(text)) {
+    const hit = searchCandidates(w, ctx.stores).find((s) => available(s, ctx))
+    if (hit) return { need: w, store: hit }
+  }
+  const meal = MEAL.exec(text)
+  if (meal) {
+    const need = mealNeed(meal[1] ?? meal[0] ?? '')
+    const hit = mealCandidates(need, ctx.stores).find((s) => available(s, ctx))
+    if (hit) return { need, store: hit }
+  }
+  if (GIFT.test(text)) {
+    const hit = giftCandidates(ctx.stores).find((s) => available(s, ctx))
+    if (hit) return { need: 'gift', store: hit }
+  }
+  return undefined
+}
+
+/**
+ * One segment between boundaries. The whole segment goes first; only if it finds nothing is it split
+ * on " and " and each part resolved in turn. Each store picked is marked taken straight away.
+ */
+function resolveSegment(text: string, ctx: Ctx): Found[] {
+  const pieces: Found[] = []
+  const accept = (f: Found | undefined) => {
+    if (!f) return
+    ctx.taken.add(f.store.displayName)
+    pieces.push(f)
+  }
+  const whole = resolveWhole(text, ctx)
+  if (whole) {
+    accept(whole)
+  } else if (/\s+and\s+/i.test(text)) {
+    for (const part of text.split(/\s+and\s+/i)) accept(resolveClause(part, ctx))
+  } else {
+    accept(resolveClause(text, ctx))
+  }
+  return pieces
 }
 
 function summarize(parts: { need: string; name: string }[], home: boolean): string {
@@ -91,28 +150,22 @@ function summarize(parts: { need: string; name: string }[], home: boolean): stri
  * `respectHours` is false; a store is never picked twice; at most MAX_STOPS stops.
  */
 export function planOnDevice(text: string, stores: Store[], now: Date, opts?: { respectHours?: boolean }): PlanResult {
-  const respectHours = opts?.respectHours !== false
+  const ctx: Ctx = { stores, now, respectHours: opts?.respectHours !== false, taken: new Set() }
   const stops: PlanStop[] = []
   const named: { need: string; name: string }[] = []
-  const taken = new Set<string>()
   let home = false
 
-  for (const clause of splitClauses(text)) {
-    if (HOME.test(clause)) {
+  for (let seg of text.split(BOUNDARY).map((c) => c.trim()).filter(Boolean)) {
+    if (LEAVE.test(seg)) {
       home = true
-      continue
+      seg = seg.replace(LEAVE_ALL, ' ')
     }
-    const found = classify(clause)
-    if (!found || stops.length >= MAX_STOPS) continue
-
-    const pick = candidatesFor(found.kind, found.need, stores).find(
-      (s) => !taken.has(s.displayName) && (!respectHours || isOpen(s, now)),
-    )
-    if (!pick) continue
-
-    taken.add(pick.displayName)
-    stops.push({ slug: storeSlug(pick.displayName), need: found.need })
-    named.push({ need: found.need, name: pick.displayName })
+    if (stops.length >= MAX_STOPS || words(seg).length === 0) continue
+    for (const f of resolveSegment(seg, ctx)) {
+      if (stops.length >= MAX_STOPS) break
+      stops.push({ slug: storeSlug(f.store.displayName), need: f.need })
+      named.push({ need: f.need, name: f.store.displayName })
+    }
   }
 
   return { stops, home, source: 'device', summary: summarize(named, home) }
@@ -124,7 +177,10 @@ export function planOnDevice(text: string, stores: Store[], now: Date, opts?: { 
  */
 export function alternativesFor(need: string, stores: Store[], now: Date, exclude: string[]): Store[] {
   const kind: Kind = need === 'gift' ? 'gift' : MEAL.test(need) ? 'meal' : 'search'
-  return candidatesFor(kind, need, stores)
-    .filter((s) => isOpen(s, now) && !exclude.includes(storeSlug(s.displayName)) && !exclude.includes(s.displayName))
+  const candidates =
+    kind === 'gift' ? giftCandidates(stores) : kind === 'meal' ? mealCandidates(mealNeed(need), stores) : searchCandidates(need, stores)
+  return candidates
+    .filter((s) => isOpen(s, { stores, now, respectHours: true, taken: new Set() }))
+    .filter((s) => !exclude.includes(storeSlug(s.displayName)) && !exclude.includes(s.displayName))
     .slice(0, 3)
 }
