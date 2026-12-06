@@ -83,6 +83,11 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
   }
 
   const canSubmit = text.trim().length > 0 && !busy
+  const status = busy
+    ? 'Planning…'
+    : proposal
+      ? (proposal.notice ?? `Plan ready, ${proposal.stops.length} ${proposal.stops.length === 1 ? 'stop' : 'stops'}`)
+      : ''
   const canStart = !!proposal && proposal.stops.length > 0 && !busy
 
   return (
@@ -96,8 +101,8 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
       // Native light dismiss, as in NearbyDialog.
       {...{ closedby: 'any' }}
       onClose={onClose}
-      style={{ maxHeight: 'calc(100dvh - var(--keyboard-inset, 0px) - 1rem)' }}
-      className="m-0 mt-auto flex w-full max-w-none flex-col overflow-hidden rounded-t-xl bg-background p-0 text-text-primary shadow-lg backdrop:bg-[rgb(15_23_42/0.4)] md:m-auto md:max-w-md md:rounded-xl"
+      style={{ maxHeight: 'calc(100dvh - var(--keyboard-inset, 0px) - 1rem)', marginBottom: 'var(--keyboard-inset, 0px)' }}
+      className="m-0 mt-auto open:flex w-full max-w-none flex-col overflow-hidden rounded-t-xl bg-background p-0 text-text-primary shadow-lg backdrop:bg-[rgb(15_23_42/0.4)] md:m-auto md:max-w-md md:rounded-xl"
     >
       <header className="flex items-center gap-3 border-b border-border px-4 py-3">
         <h2 id="plan-title" className="min-w-0 flex-1 text-lg leading-tight font-bold text-text-emphasis">
@@ -120,7 +125,7 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Tell me what you need, in your own words"
-            className="block w-full resize-none rounded-md border border-border-control bg-background px-3 py-2 text-[15px] text-text-primary placeholder:text-text-muted"
+            className="block w-full resize-none rounded-md border border-border-control bg-background px-3 py-2 text-base text-text-primary placeholder:text-text-muted"
           />
           <div className="mt-2 flex items-center gap-3">
             <span className="min-w-0 flex-1 text-[12px] text-text-muted">
@@ -148,14 +153,15 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
           </div>
         </div>
 
-        <div role="status" aria-live="polite">
-          {busy ? (
-            <div className="rounded-lg bg-surface-2 px-3 py-2.5">
-              <p className="text-[13px] font-semibold text-text-muted">Planning…</p>
-              {streamed ? <p className="mt-1 text-[15px] whitespace-pre-line text-text-secondary">{streamed}</p> : null}
-            </div>
-          ) : null}
-        </div>
+        {/* Only a short status is announced; the streamed prose sits outside the live region. */}
+        <p role="status" aria-live="polite" className="text-[13px] font-semibold text-text-muted empty:hidden">
+          {status}
+        </p>
+        {busy && streamed ? (
+          <div className="rounded-lg bg-surface-2 px-3 py-2.5">
+            <p className="text-[15px] whitespace-pre-line text-text-secondary">{streamed}</p>
+          </div>
+        ) : null}
 
         {proposal && !busy ? (
           <section aria-label="Proposed trip" className="space-y-3">
@@ -182,14 +188,16 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
                     <button
                       type="button"
                       onClick={() => onSwap(i)}
-                      className="h-9 shrink-0 rounded-md border border-border-control px-2.5 text-[13px] font-medium text-text-secondary hover:bg-surface-2"
+                      aria-label={`Swap ${stop.name}`}
+                      className="min-h-11 shrink-0 rounded-md border border-border-control px-2.5 text-[13px] font-medium text-text-secondary hover:bg-surface-2"
                     >
                       Swap
                     </button>
                     <button
                       type="button"
                       onClick={() => onRemove(i)}
-                      className="h-9 shrink-0 rounded-md px-2.5 text-[13px] font-medium text-error hover:bg-surface-2"
+                      aria-label={`Remove ${stop.name}`}
+                      className="min-h-11 shrink-0 rounded-md px-2.5 text-[13px] font-medium text-error hover:bg-surface-2"
                     >
                       Remove
                     </button>

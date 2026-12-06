@@ -132,6 +132,7 @@ export async function requestPlan(
 
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { code?: unknown } | null
+      if (timedOut) return { error: 'timeout' }
       return { error: isPlanErrorCode(body?.code) ? body.code : 'unavailable' }
     }
     if (!response.body) return { error: 'upstream' }
@@ -145,7 +146,11 @@ export async function requestPlan(
         if (done) break
         for (const event of parser.push(decoder.decode(value, { stream: true }))) {
           if (event.type === 'delta') {
-            onDelta(event.text)
+            try {
+              onDelta(event.text)
+            } catch {
+              /* a throwing caller must not change the outcome of the stream */
+            }
           } else if (event.type === 'done') {
             void reader.cancel().catch(() => undefined)
             return event.plan
