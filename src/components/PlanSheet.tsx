@@ -86,7 +86,7 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
   const status = busy
     ? 'Planning…'
     : proposal
-      ? (proposal.notice ?? `Plan ready, ${proposal.stops.length} ${proposal.stops.length === 1 ? 'stop' : 'stops'}`)
+      ? `Plan ready, ${proposal.stops.length} ${proposal.stops.length === 1 ? 'stop' : 'stops'}`
       : ''
   const canStart = !!proposal && proposal.stops.length > 0 && !busy
 

@@ -175,12 +175,12 @@ export function planOnDevice(text: string, stores: Store[], now: Date, opts?: { 
  * Up to three other open stores for the same need, for the Swap button. `exclude` takes store slugs
  * or display names; excluded stores are left out.
  */
-export function alternativesFor(need: string, stores: Store[], now: Date, exclude: string[]): Store[] {
+export function alternativesFor(need: string, stores: Store[], now: Date, exclude: string[], respectHours = true): Store[] {
   const kind: Kind = need === 'gift' ? 'gift' : MEAL.test(need) ? 'meal' : 'search'
   const candidates =
     kind === 'gift' ? giftCandidates(stores) : kind === 'meal' ? mealCandidates(mealNeed(need), stores) : searchCandidates(need, stores)
   return candidates
-    .filter((s) => isOpen(s, { stores, now, respectHours: true, taken: new Set() }))
+    .filter((s) => isOpen(s, { stores, now, respectHours, taken: new Set() }))
     .filter((s) => !exclude.includes(storeSlug(s.displayName)) && !exclude.includes(s.displayName))
     .slice(0, 3)
 }

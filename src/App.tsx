@@ -25,6 +25,8 @@ import type { Trip } from './lib/plan'
 import { SettingsProvider, useSettings } from './lib/settings'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TripsList } from './components/TripsList'
+import { PlanSheet } from './components/PlanSheet'
+import { usePlanner } from './lib/usePlanner'
 
 const PANEL_W = 400
 /** Collapsed sheet height on phones: the grip, the search row and the "You're at" strip; the next step during a route. */
@@ -174,6 +176,13 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     pick(first)
     return true
   }, [activeTrip, finishTrip, persistTrip, pick, stores])
+
+  // "Plan my trip": the AI planner (or on-device), its proposal, and Accept -> a trip.
+  const planner = usePlanner({ stores, now, useAi: settings.planner === 'ai', respectHours: settings.respectHours })
+  const acceptPlan = useCallback(() => {
+    const trip = planner.toTrip()
+    if (trip && startTrip(trip)) planner.close()
+  }, [planner, startTrip])
   // Back out of a route without arriving: you are still where you were. A trip stays active.
   const close = useCallback(() => {
     setSelected(undefined)
@@ -338,6 +347,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           setSnap('half')
         }}
         tripsCount={trips.length}
+        onOpenPlanner={planner.openSheet}
         onOpenTrips={() => {
           setShowTrips(true)
           setShowShopped(false)
@@ -437,6 +447,19 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             select(guestServices)
           } : undefined}
           onClose={() => setAboutOpen(false)}
+        />
+      ) : null}
+
+      {planner.open ? (
+        <PlanSheet
+          busy={planner.busy}
+          streamed={planner.streamed}
+          proposal={planner.proposal(parked.label)}
+          onSubmit={(t) => void planner.submit(t)}
+          onSwap={planner.swap}
+          onRemove={planner.remove}
+          onAccept={acceptPlan}
+          onClose={planner.close}
         />
       ) : null}
 
