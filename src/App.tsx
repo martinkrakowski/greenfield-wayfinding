@@ -396,6 +396,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             recenterKey={recenterKey}
             actionsRef={mapActions}
             tilt3d={settings.tilt3d}
+            walkingView={settings.walkingView}
+            showProgress={settings.showProgress}
           />
         </MapView>
       </div>
