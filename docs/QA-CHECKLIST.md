@@ -69,6 +69,18 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 | T2 | Map fails to load (offline, bad key) | ⚠️ Error screen with Retry is built, but the offline case hasn't been triggered |
 | T3 | Search with no results | ✅ Message plus a "Show all stores" action |
 
+## Trip planner
+
+| # | Check | Result |
+|---|---|---|
+| P1 | AI plan from a natural request (staging) | ✅ "Toys, then lunch, then my car" → Gamespot, Bob's Burger Club, home |
+| P2 | Swap and Remove update the stops and the summary | ✅ |
+| P3 | Trip legs advance, and one visit is recorded per stop | ✅ |
+| P4 | API down or no key → on-device plan with a notice | ✅ |
+| P5 | An off-topic or injection request gets no plan | ✅ |
+| P6 | Closed stores are left out of plans and swaps | ✅ |
+| P7 | The keyboard doesn't cover the sheet on iOS | ⚠️ Built (keyboard inset), not tried on a real iPhone |
+
 ## Known gaps (what would break in production)
 
 1. **Bundle size is 1.0 MB gzipped.** Almost all of it is the 3D map engine. On a weak signal in a parking garage the first load will be slow. Fixes: a lighter loading screen, caching with a service worker, and checking whether Mappedin offers a lighter 2D mode for phones.
@@ -79,6 +91,9 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 6. **Only one level.** This matches the brief's scope, but Greenfield's real properties are likely to have several floors.
 7. **No analytics.** We can't yet show Greenfield whether it reduces "can't find it" complaints or spreads foot traffic.
 8. **After "Done", the app assumes the visitor followed the route.** "You are here" moves to the destination when the visitor taps Done, not from real positioning. Someone who taps Done early, or wanders off, gets their next route from the wrong place. Reset and the parking picker are the way out.
+
+9. **The AI plan depends on one provider (OpenRouter).** An outage drops it to the on-device planner, which works but is less flexible.
+10. **The planner's rate limit and budget are per pod and in memory,** so they reset on restart. A real deployment needs a shared store.
 
 ## Before handing to the customer
 
