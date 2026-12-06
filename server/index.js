@@ -29,7 +29,11 @@ module.exports = { createApp };
 
 if (require.main === module) {
   const port = config.PORT;
-  createApp().listen(port, () => {
+  const server = createApp().listen(port, () => {
     console.log(JSON.stringify({ event: 'listening', port }));
   });
+  // A client that sends headers and then stalls the body is cut off after 10 s (Node's default is
+  // 300 s). Streaming replies are unaffected: this bounds receiving the request, not the response.
+  server.requestTimeout = 10_000;
+  server.headersTimeout = 10_000;
 }

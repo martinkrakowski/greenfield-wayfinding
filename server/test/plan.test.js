@@ -388,3 +388,22 @@ test('a body over 4kb is a 400 invalid, not 413', async () => {
     assert.equal(calls.length, 0);
   });
 });
+
+test('a fallback call counts against the daily budget', async () => {
+  // Budget 2: one request that needs the fallback spends both units, so the next is refused.
+  let n = 0;
+  const fetchImpl = () => (++n === 1 ? failResponse() : okResponse(['Go.\n', 'PLAN: gamespot=toys']));
+  await withServer({ config: baseConfig({ PLAN_DAILY_LIMIT: 2, PLAN_IP_DAILY_SHARE: 1 }), fetchImpl }, async ({ base }) => {
+    assert.equal((await post(base, { text: 'toys' })).status, 200);
+    const r = await post(base, { text: 'toys' });
+    assert.equal(r.status, 429);
+    assert.deepEqual(r.json, { code: 'over-budget' });
+  });
+});
+
+test('every invisible format character is stripped before the gate', () => {
+  const { normalizeUserInput } = require('../lib/prompt-gate');
+  // Soft hyphen, word joiner, Mongolian vowel separator, zero-width space, bidi override, a tag character.
+  assert.equal(normalizeUserInput('t­o⁠y᠎s​ ‮for\u{E0041} kids'), 'toys for kids');
+  assert.equal(normalizeUserInput('café'), 'café');
+});

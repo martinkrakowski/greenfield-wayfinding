@@ -356,6 +356,9 @@ const createPlanRouter = (deps = {}) => {
       // Retry once on the fallback only if the primary failed before any prose was sent.
       if (outcome.failed && !sentProse && !controller.signal.aborted) {
         model = cfg.PLAN_MODEL_FALLBACK;
+        // The fallback is a second paid call, so it counts against the global budget too.
+        const today = new Date(clock()).toISOString().slice(0, 10);
+        budget.set(today, (budget.get(today) || 0) + 1);
         outcome = await attempt(model);
       }
       if (outcome.failed) {
