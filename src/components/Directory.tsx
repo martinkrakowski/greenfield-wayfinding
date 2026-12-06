@@ -18,6 +18,8 @@ type Props = {
   /** How many accepted trips are kept on this device. */
   tripsCount?: number
   onOpenTrips?: () => void
+  /** Opens "Plan my trip". */
+  onOpenPlanner?: () => void
   parkedId: string
   onParkedChange: (id: string) => void
   /** Desktop only: the panel shrinks to the search row. */
@@ -34,7 +36,7 @@ type Props = {
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -67,6 +69,11 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
             </button>
           ) : null}
         </label>
+        {onOpenPlanner ? (
+          <IconButton label="Plan my trip" onClick={onOpenPlanner} className="text-xl text-brand-primary hover:text-brand-primary">
+            <span aria-hidden="true">✨</span>
+          </IconButton>
+        ) : null}
         {onOpenShopped ? (
           <div className="relative shrink-0">
             <IconButton label="Where I’ve shopped" onClick={onOpenShopped}>

@@ -29,15 +29,23 @@ defaults:
   run:
     shell: bash
 env:
-  IMAGE: ghcr.io/martinkrakowski/greenfield-wayfinding
-  CONTEXT: .
-  DOCKERFILE: Dockerfile
   TRIVY_VERSION: v0.77.0
 jobs:
   check:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      # Two images from one workflow (its file name is the signing identity): the site and the plan API.
+      matrix:
+        include:
+          - {name: web, image: ghcr.io/martinkrakowski/greenfield-wayfinding, context: ., dockerfile: Dockerfile}
+          - {name: api, image: ghcr.io/martinkrakowski/greenfield-wayfinding-api, context: server, dockerfile: server/Dockerfile}
+    env:
+      IMAGE: ${{ matrix.image }}
+      CONTEXT: ${{ matrix.context }}
+      DOCKERFILE: ${{ matrix.dockerfile }}
     permissions:
       contents: read
     steps:
@@ -60,6 +68,17 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Two images from one workflow (its file name is the signing identity): the site and the plan API.
+      matrix:
+        include:
+          - {name: web, image: ghcr.io/martinkrakowski/greenfield-wayfinding, context: ., dockerfile: Dockerfile}
+          - {name: api, image: ghcr.io/martinkrakowski/greenfield-wayfinding-api, context: server, dockerfile: server/Dockerfile}
+    env:
+      IMAGE: ${{ matrix.image }}
+      CONTEXT: ${{ matrix.context }}
+      DOCKERFILE: ${{ matrix.dockerfile }}
     permissions:
       contents: read
       packages: write
@@ -102,7 +121,7 @@ jobs:
             --predicate "$RUNNER_TEMP/sbom.spdx.json" "$IMAGE@$DIGEST"
       - name: Record the digest for the promotion pull request
         run: |
-          echo "Promote with a platform pull request: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Promote (${{ matrix.name }}) with a platform pull request: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Log out
         if: always()
         run: docker logout ghcr.io >/dev/null 2>&1 || true
