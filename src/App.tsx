@@ -121,7 +121,11 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const selectedStatus = settings.respectHours && selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
   // A closed store, trip stop or not, asks first ("Navigate anyway"); the trip stays active through the gate.
   const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id
-  const { directions, error: routeError } = useRoute(mapData, origin, closedGated ? undefined : selected, accessible)
+  // Picking the store the visitor is standing in: say so rather than route it to itself (no steps).
+  const alreadyHere = !!selected && !!arrivedAt && selected.id === arrivedAt.id
+  const route = useRoute(mapData, origin, closedGated || alreadyHere ? undefined : selected, accessible)
+  const directions = route.directions
+  const routeError = alreadyHere ? `You’re already at ${selected.displayName}.` : route.error
   useEffect(() => setActiveStep(null), [directions])
 
   // Reaching the arrival step counts as a visit, so history isn't lost if Done is skipped.
@@ -167,15 +171,28 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
    * Start a trip: route to its first stop not yet done, and save it. Returns false, changing
    * nothing, when no stop resolves to a store on the map.
    */
-  const startTrip = useCallback((trip: Trip): boolean => {
+  const startTrip = useCallback((planned: Trip): boolean => {
+    const resolves = planned.stops.some((s) => !s.done && stores.some((x) => x.id === s.id))
+    if (!resolves) return false
+    if (activeTrip && activeTrip.id !== planned.id) finishTrip(activeTrip, 'abandoned')
+    // A stop where the visitor already is counts as done: routing a store to itself has no steps.
+    const trip: Trip = { ...planned, stops: planned.stops.map((s) => (s.id === arrivedAt?.id ? { ...s, done: true } : s)) }
     const first = trip.stops.filter((s) => !s.done).map((s) => stores.find((x) => x.id === s.id)).find((x): x is Store => !!x)
-    if (!first) return false
-    if (activeTrip && activeTrip.id !== trip.id) finishTrip(activeTrip, 'abandoned')
-    setActiveTrip(trip)
-    persistTrip(trip)
-    pick(first)
+    if (first) {
+      setActiveTrip(trip)
+      persistTrip(trip)
+      pick(first)
+      return true
+    }
+    if (trip.home && parkedDoor) {
+      setActiveTrip(trip)
+      persistTrip(trip)
+      pick(parkingDestination(parked.label, parked.detail, parkedDoor))
+      return true
+    }
+    finishTrip(trip, 'done')
     return true
-  }, [activeTrip, finishTrip, persistTrip, pick, stores])
+  }, [activeTrip, arrivedAt, finishTrip, persistTrip, pick, stores, parkedDoor, parked])
 
   // "Plan my trip": the AI planner (or on-device), its proposal, and Accept -> a trip.
   const planner = usePlanner({ stores, now, useAi: settings.planner === 'ai', respectHours: settings.respectHours })
