@@ -20,8 +20,11 @@ import { useSheet } from './lib/useSheet'
 import { useNow, type ClockSource } from './lib/useNow'
 import { clockLabel, openStatus, opensLabel, type OpenStatus } from './lib/hours'
 import { clearVisits, loadVisits, recordVisit, type Visit } from './lib/history'
+import { clearTrips, loadTrips, saveTrip } from './lib/trips'
+import type { Trip } from './lib/plan'
 import { SettingsProvider, useSettings } from './lib/settings'
 import { SettingsDialog } from './components/SettingsDialog'
+import { TripsList } from './components/TripsList'
 
 const PANEL_W = 400
 /** Collapsed sheet height on phones: the grip, the search row and the "You're at" strip; the next step during a route. */
@@ -29,6 +32,12 @@ const PEEK_DIRECTORY_PX = 196
 const PEEK_ROUTE_PX = 264
 const SNAP_LABEL = { peek: 'collapsed', half: 'half open', full: 'expanded' } as const
 const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
+
+/** Is this store the stop a trip is waiting for, or the car it ends at? Anything else abandons the trip. */
+function isTripTarget(trip: Trip, s: Store): boolean {
+  if (s.kind === 'parking') return trip.home
+  return trip.stops.some((x) => !x.done && x.id === s.id)
+}
 
 export default function App() {
   const { mapData, isLoading, error } = useMapData({
@@ -91,13 +100,25 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     [visits, stores],
   )
   const [showShopped, setShowShopped] = useState(false)
+  // "My planned trips": accepted trips on this device, and the one being walked now.
+  const [trips, setTrips] = useState<Trip[]>(() => loadTrips())
+  const [showTrips, setShowTrips] = useState(false)
+  const [activeTrip, setActiveTrip] = useState<Trip>()
+  const persistTrip = useCallback((trip: Trip) => setTrips(saveTrip(trip)), [])
+  /** Save a trip with its final status (done or abandoned) and stop walking it. */
+  const finishTrip = useCallback((trip: Trip, status: Trip['status']) => {
+    persistTrip({ ...trip, status })
+    setActiveTrip(undefined)
+  }, [persistTrip])
 
   // Route whenever destination, start or accessibility changes; each new route starts at the overview.
   // Opening hours: a closed store asks before routing ("Navigate anyway"); open ones show when they close.
   const { now, source: clockSource } = useNow()
   const [goAnywayId, setGoAnywayId] = useState<string>()
   const selectedStatus = settings.respectHours && selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
-  const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id
+  // The planner already skipped closed stores, so a trip's stops go without the closed gate.
+  const onTripStop = !!activeTrip && !!selected && activeTrip.stops.some((s) => s.id === selected.id)
+  const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id && !onTripStop
   const { directions, error: routeError } = useRoute(mapData, origin, closedGated ? undefined : selected, accessible)
   useEffect(() => setActiveStep(null), [directions])
 
@@ -123,15 +144,38 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     [arrivedAt, stores, mapData],
   )
 
-  const select = useCallback((s: Store) => {
+  /** Show a store as the current route, without trip rules. */
+  const pick = useCallback((s: Store) => {
     setSelected(s)
     setCollapsed(false)
     setNearbyOpen(false)
     setShowShopped(false)
+    setShowTrips(false)
     setSnap('half')
     ;(document.activeElement as HTMLElement | null)?.blur()
   }, [setSnap])
-  // Back out of a route without arriving: you are still where you were.
+  // A manual pick that isn't the trip's current stop (or its car) abandons the trip.
+  const select = useCallback((s: Store) => {
+    if (activeTrip && !isTripTarget(activeTrip, s)) finishTrip(activeTrip, 'abandoned')
+    pick(s)
+  }, [activeTrip, finishTrip, pick])
+  /** Start a trip: save it, and route to its first stop not yet done. */
+  const startTrip = useCallback((trip: Trip) => {
+    if (activeTrip && activeTrip.id !== trip.id) finishTrip(activeTrip, 'abandoned')
+    setActiveTrip(trip)
+    persistTrip(trip)
+    const first = trip.stops.filter((s) => !s.done).map((s) => stores.find((x) => x.id === s.id)).find((x): x is Store => !!x)
+    if (!first) return
+    setActiveStep(null)
+    pick(first)
+  }, [activeTrip, finishTrip, persistTrip, pick, stores])
+  // TEMPORARY dev hook (trip engine lane): start a trip from the console, e.g.
+  // __startTrip({ id: 'dev-1', at: Date.now(), text: 'test', source: 'device', home: false, status: 'active', stops: [{ id: '<store id>', need: 'x', done: false }] })
+  // Remove once the planner lane passes startTrip to the proposal UI.
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __startTrip?: (t: Trip) => void }).__startTrip = startTrip
+  }, [startTrip])
+  // Back out of a route without arriving: you are still where you were. A trip stays active.
   const close = useCallback(() => {
     setSelected(undefined)
     setSnap('peek')
@@ -140,6 +184,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const arrive = useCallback(() => {
     if (!selected) return
     if (selected.kind === 'parking') {
+      if (activeTrip) finishTrip(activeTrip, 'done')
       setArrivedAt(undefined)
       setSelected(undefined)
       setSnap('peek')
@@ -147,16 +192,53 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     }
     setArrivedAt(selected)
     if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
+    if (activeTrip) {
+      // On a trip: this stop is done; route on to the next one (or home), never the Nearby dialog.
+      const stops = activeTrip.stops.map((s) => (s.id === selected.id ? { ...s, done: true } : s))
+      const trip: Trip = { ...activeTrip, stops }
+      const next = stops.filter((s) => !s.done).map((s) => stores.find((x) => x.id === s.id)).find((x): x is Store => !!x)
+      if (next) {
+        setActiveTrip(trip)
+        persistTrip(trip)
+        // Clear the step first so the arrival-step visit effect can't fire for the previous leg.
+        setActiveStep(null)
+        pick(next)
+        return
+      }
+      if (trip.home && parkedDoor) {
+        setActiveTrip(trip)
+        persistTrip(trip)
+        setActiveStep(null)
+        pick(parkingDestination(parked.label, parked.detail, parkedDoor))
+        return
+      }
+      finishTrip(trip, 'done')
+      setSelected(undefined)
+      setSnap('peek')
+      return
+    }
     setSelected(undefined)
     setSnap('peek')
     setNearbyOpen(true)
-  }, [selected, stores, setSnap])
+  }, [selected, stores, activeTrip, finishTrip, persistTrip, pick, parkedDoor, parked, setSnap])
   const reset = useCallback(() => {
+    if (activeTrip) finishTrip(activeTrip, 'abandoned')
     setArrivedAt(undefined)
     setSelected(undefined)
     setNearbyOpen(false)
     setSnap('peek')
-  }, [setSnap])
+  }, [activeTrip, finishTrip, setSnap])
+  /** Where the active trip stands, for the route panel's strip. */
+  const tripStrip = useMemo(() => {
+    if (!activeTrip) return undefined
+    const total = activeTrip.stops.length
+    const pending = activeTrip.stops.filter((s) => !s.done)
+    if (pending.length === 0) return { index: total, total, next: 'Then back to your car' }
+    const index = total - pending.length + 1
+    const following = pending.slice(1).map((s) => stores.find((x) => x.id === s.id)).find((x): x is Store => !!x)
+    const next = following ? `Next: ${following.displayName}` : activeTrip.home ? 'Then back to your car' : 'Last stop'
+    return { index, total, next }
+  }, [activeTrip, stores])
   // Guest services from the About dialog: the directory place with that name, if the map has it.
   const guestServices = useMemo(() => stores.find((s) => s.displayName === about.guestServices.placeName), [stores])
 
@@ -223,10 +305,21 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         closedGate={closedGated && selectedStatus ? { opensText: opensLabel(selectedStatus), onNavigateAnyway: () => setGoAnywayId(selected.id) } : undefined}
         onClose={close}
         onArrive={arrive}
+        tripStrip={tripStrip}
       />
     )
   } else if (showShopped) {
     panelBody = <ShoppedList items={shopped} onSelect={select} onClear={() => setVisits(clearVisits())} onBack={() => setShowShopped(false)} />
+  } else if (showTrips) {
+    panelBody = (
+      <TripsList
+        trips={trips}
+        stores={stores}
+        onReplan={(trip) => startTrip({ ...trip, id: newTripId(), at: Date.now(), status: 'active', stops: trip.stops.map((s) => ({ ...s, done: false })) })}
+        onClear={() => setTrips(clearTrips())}
+        onBack={() => setShowTrips(false)}
+      />
+    )
   } else {
     panelBody = (
       <Directory
@@ -239,6 +332,14 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         shoppedCount={shopped.length}
         onOpenShopped={() => {
           setShowShopped(true)
+          setShowTrips(false)
+          setCollapsed(false)
+          setSnap('half')
+        }}
+        tripsCount={trips.length}
+        onOpenTrips={() => {
+          setShowTrips(true)
+          setShowShopped(false)
           setCollapsed(false)
           setSnap('half')
         }}
@@ -377,6 +478,11 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       ) : null}
     </div>
   )
+}
+
+/** A fresh id for a re-planned trip; ids must match the trips store's pattern. */
+function newTripId(): string {
+  return `trip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 function MapButton({ label, onClick, children }: Readonly<{ label: string; onClick: () => void; children: ReactNode }>) {
