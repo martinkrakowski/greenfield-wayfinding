@@ -1,7 +1,8 @@
 // Dev-only: list stores and start points for a map, then route start -> every store.
+// Run: node --env-file=.env.local scripts/probe-routes.mjs (reads the Mappedin key and secret from .env.local).
 // Usage: node scripts/probe-routes.mjs <mapId> [startDoorId]
 import { getMapData } from '@mappedin/mappedin-js';
-const md = await getMapData({ key: 'mik_yeBk0Vf0nNJtpesfu560e07e5', secret: 'mis_2g9ST8ZcSFb5R9fPnsvYhrX3RyRwPtDGbMGweCYKEq385431022', mapId: process.argv[2] });
+const md = await getMapData({ key: process.env.VITE_MAPPEDIN_KEY, secret: process.env.VITE_MAPPEDIN_SECRET, mapId: process.argv[2] });
 const out = [];
 const pois = md.getByType('point-of-interest');
 out.push('POIs: ' + pois.map(p => p.name).join(', '));
