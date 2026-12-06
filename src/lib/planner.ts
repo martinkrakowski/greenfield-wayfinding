@@ -11,7 +11,7 @@ import { searchStores, type Store } from './stores'
  */
 
 /** Leaving phrases only: a bare "home" (as in "home decor") is not a destination. */
-const LEAVE = /\b((go|head|going|heading|went|get)\s+(back\s+)?home|(back\s+)?to (the|my) car|(the|my) car(?=\s*$)|leave)\b/i
+const LEAVE = /\b((go|head|going|heading|went|get)\s+(back\s+)?home|(back\s+)?to (the|my) car|^\s*(the|my) car\s*$|leave)\b/i
 const LEAVE_ALL = new RegExp(LEAVE.source, 'gi')
 const MEAL = /\b(lunch|dinner|breakfast|brunch|coffee|snacks?|eat|food|a bite)\b/i
 const GIFT = /\b(gifts?|presents?|something for (my |a |an |the )?(wife|husband|mom|mum|mother|dad|father|partner|friend|girlfriend|boyfriend|sister|brother))\b/i
