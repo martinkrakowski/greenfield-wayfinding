@@ -63,66 +63,88 @@ ${catalogueText()}`;
 
 const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+// Characters that may sit in front of a directive (markdown emphasis, list and heading marks, spaces).
+const MARKER_CHAR = /[*_\-#>`\s]/;
+// A held tail that could still grow into a directive: marker characters, then a prefix of "plan:".
+const HOLD_RE = /^[*_\-#>`\s]*(?:p(?:l(?:a(?:n)?)?)?)?$/i;
+
 /**
- * Holds back any text on a line that starts with `PLAN:` (after optional spaces), so the
- * directive never reaches the client as prose. Other lines pass through as they arrive.
- * Text is decided per line, so a line is held only while it could still be a PLAN line.
+ * Every `PLAN:` directive in `text`, case-insensitive, anywhere in the reply, provided the
+ * letter before it is not part of a word. `start` is where the directive's marker run begins
+ * (so the markers go with it), `bodyAt` is where its body begins. `before` is the character
+ * just before `text` in the reply, for the word-boundary check.
+ */
+const directives = (text, before = '') => {
+  const found = [];
+  const re = /plan:/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const at = m.index;
+    const prev = at > 0 ? text[at - 1] : before;
+    if (/[A-Za-z0-9]/.test(prev)) continue;
+    let start = at;
+    while (start > 0 && MARKER_CHAR.test(text[start - 1])) start -= 1;
+    found.push({ start, bodyAt: at + 5 });
+  }
+  return found;
+};
+
+/**
+ * Streams prose and holds back the directive. From the first `PLAN:` (any position, any case,
+ * optionally wrapped in markdown marks) to the end of the reply nothing is sent. A tail that
+ * could still become the start of one is held until the next text decides it.
  */
 const createProseFilter = () => {
-  let mode = 'undecided'; // 'undecided' at a line start, 'prose' once released, 'plan' while suppressed
   let held = '';
+  let lastOut = '';
+  let suppressed = false;
   return {
-    push(text) {
-      let out = '';
-      for (const ch of text) {
-        if (mode === 'plan') {
-          if (ch === '\n') mode = 'undecided';
-          continue;
-        }
-        if (mode === 'prose') {
-          out += ch;
-          if (ch === '\n') mode = 'undecided';
-          continue;
-        }
-        if (ch === '\n') {
-          // A line that ended while still undecided cannot be a PLAN line, so it is prose.
-          out += held + ch;
-          held = '';
-          continue;
-        }
-        held += ch;
-        const trimmed = held.trimStart();
-        if (trimmed.startsWith('PLAN:')) {
-          mode = 'plan';
-          held = '';
-        } else if (!'PLAN:'.startsWith(trimmed)) {
-          mode = 'prose';
-          out += held;
-          held = '';
+    push(chunk) {
+      if (suppressed) return '';
+      const buf = held + chunk;
+      held = '';
+      const hit = directives(buf, lastOut)[0];
+      if (hit) {
+        suppressed = true;
+        return buf.slice(0, hit.start);
+      }
+      let cut = buf.length;
+      for (let s = Math.max(0, buf.length - 16); s <= buf.length; s += 1) {
+        if (HOLD_RE.test(buf.slice(s))) {
+          cut = s;
+          break;
         }
       }
+      const out = buf.slice(0, cut);
+      held = buf.slice(cut);
+      if (out) lastOut = out[out.length - 1];
       return out;
     },
     flush() {
-      const out = mode === 'undecided' ? held : '';
+      if (suppressed) return '';
+      const out = held;
       held = '';
       return out;
     },
   };
 };
 
-/** The last `PLAN:` line, filtered to known slugs, de-duplicated and capped. Null when there is no such line. */
+/**
+ * The last `PLAN:` directive in the reply, found anywhere in the text. Its body runs to the end
+ * of that line; markdown marks are removed; known slugs only, de-duplicated and capped. HOME is
+ * a word on its own, so trailing punctuation does not matter. Null when there is no directive.
+ */
 const parsePlan = (text) => {
-  const matches = [...text.matchAll(/^[ \t]*PLAN:(.*)$/gm)];
-  if (matches.length === 0) return null;
-  const body = matches[matches.length - 1][1];
+  const found = directives(text);
+  if (found.length === 0) return null;
+  const body = text.slice(found[found.length - 1].bodyAt).split('\n')[0].replace(/[*_`]/g, '');
   const stops = [];
   const seen = new Set();
   let home = false;
   for (const piece of body.split(';')) {
     const item = piece.trim();
     if (!item) continue;
-    if (item.toUpperCase() === 'HOME') {
+    if (item.replace(/[^A-Za-z]/g, '').toUpperCase() === 'HOME') {
       home = true;
       continue;
     }
@@ -162,8 +184,9 @@ const createPlanRouter = (deps = {}) => {
     });
 
   const refuse = (res, status, code) => {
+    res.status(status); // set first so the log line carries the real status
     logOutcome(res, { code });
-    return res.status(status).json({ code });
+    return res.json({ code });
   };
 
   const stamp = (req, res, next) => {

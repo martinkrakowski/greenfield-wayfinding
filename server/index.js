@@ -8,20 +8,19 @@ const createApp = (deps = {}) => {
   const cfg = deps.config || config;
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '4kb' }));
 
   app.get('/api/health', (req, res) => {
     res.json({ ok: true, ai: planAvailable(cfg) });
   });
   app.use('/api', createPlanRouter(deps));
 
-  // Malformed or oversized JSON is a client error with the contract's code, never an HTML page.
+  // Contract answers only: a body-parser error (malformed or oversized JSON, including a 4kb+
+  // body) is 400 invalid; anything else is 503 unavailable. Never an HTML page.
   app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
-    if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
-      return res.status(err.status || 400).json({ code: 'invalid' });
-    }
-    return res.status(500).json({ code: 'unavailable' });
+    const bodyError = (typeof err.type === 'string' && err.type.startsWith('entity.')) || (err.status >= 400 && err.status < 500);
+    if (bodyError) return res.status(400).json({ code: 'invalid' });
+    return res.status(503).json({ code: 'unavailable' });
   });
   return app;
 };

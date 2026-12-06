@@ -214,7 +214,7 @@ test('happy path: prose deltas, PLAN line never leaked, done with filtered, dedu
 
     const deltas = r.events.filter((e) => e.type === 'delta');
     const prose = deltas.map((e) => e.text).join('');
-    assert.equal(prose, 'Try Gamespot for toys. Then lunch.\n');
+    assert.equal(prose, 'Try Gamespot for toys. Then lunch.'); // the newline before the directive goes with it
     assert.ok(!r.text.includes('PLAN'), 'the directive is never sent as prose');
 
     const done = r.events.filter((e) => e.type === 'done');
@@ -308,7 +308,82 @@ test('parsePlan keeps the last PLAN line, drops unknown and duplicate slugs, and
 test('prose filter holds a PLAN line split across chunks and releases normal lines', () => {
   const filter = createProseFilter();
   const out = ['  Sure', '!\nPL', 'AN: gamespot', '=toys\n', 'Thanks'].map((c) => filter.push(c)).join('') + filter.flush();
-  assert.equal(out, '  Sure!\nThanks');
+  assert.equal(out, '  Sure!', 'everything from the directive on is held back');
+  const plain = createProseFilter();
+  assert.equal(['Hello', ' there.\n', 'Bye'].map((c) => plain.push(c)).join('') + plain.flush(), 'Hello there.\nBye');
   const short = createProseFilter();
   assert.equal(short.push('PLA') + short.flush(), 'PLA');
+});
+
+test('PLAN: anywhere in the reply, any case, with markdown marks, is held back and still parsed', async () => {
+  const forms = [
+    ['Have fun! PL', 'AN: gamespot=toys; HOME'],
+    ['Ok. **PL', 'AN:** gamespot=toys; HOME'],
+    ['Sure.\n- PL', 'AN: gamespot=toys; HOME'],
+    ['Right. Plan: gamespot=toys', '; HOME'],
+  ];
+  let current = 0;
+  await withServer({ fetchImpl: () => okResponse(forms[current]) }, async ({ base }) => {
+    for (let i = 0; i < forms.length; i += 1) {
+      current = i;
+      const r = await post(base, { text: 'toys' });
+      const prose = r.events.filter((e) => e.type === 'delta').map((e) => e.text).join('');
+      assert.ok(!/plan:/i.test(prose), `no directive in prose for ${JSON.stringify(forms[i])}: ${JSON.stringify(prose)}`);
+      assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'gamespot', need: 'toys' }], home: true } }, String(i));
+    }
+  });
+});
+
+test('parsePlan finds a directive mid-line, strips markdown, and ignores words that only end in plan', () => {
+  assert.deepEqual(parsePlan('Have fun! PLAN: gamespot=toys; HOME'), { stops: [{ slug: 'gamespot', need: 'toys' }], home: true });
+  assert.deepEqual(parsePlan('**PLAN:** gamespot=toys**; drug-store=pharmacy'), {
+    stops: [{ slug: 'gamespot', need: 'toys' }, { slug: 'drug-store', need: 'pharmacy' }],
+    home: false,
+  });
+  assert.equal(parsePlan('My airplan: gamespot=toys'), null);
+});
+
+test('whitespace before PLAN: is consistent: a vertical-tab-indented directive does not leak and is parsed', async () => {
+  await withServer({ fetchImpl: () => okResponse(['Hi there.\n\u000b  PLAN: gamespot=toys']) }, async ({ base }) => {
+    const r = await post(base, { text: 'toys' });
+    const prose = r.events.filter((e) => e.type === 'delta').map((e) => e.text).join('');
+    assert.equal(prose, 'Hi there.');
+    assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'gamespot', need: 'toys' }], home: false } });
+  });
+  assert.deepEqual(parsePlan('Hi.\n\u000b PLAN: gamespot=toys').stops, [{ slug: 'gamespot', need: 'toys' }]);
+});
+
+test('HOME with trailing punctuation still means home', () => {
+  for (const tail of ['HOME.', 'home!', 'Home,', '**HOME**']) {
+    assert.equal(parsePlan(`PLAN: gamespot=toys; ${tail}`).home, true, tail);
+  }
+  assert.equal(parsePlan('PLAN: gamespot=toys; homework').home, false);
+});
+
+test('refusals log the status they answer with', async () => {
+  await withServer({ config: baseConfig({ OPENROUTER_API_KEY: undefined }), fetchImpl: hang }, async ({ base, logs }) => {
+    await post(base, { text: 'toys' });
+    assert.equal(logs.at(-1).status, 503);
+    assert.equal(logs.at(-1).code, 'unavailable');
+  });
+  await withServer({ fetchImpl: hang }, async ({ base, logs }) => {
+    await post(base, { text: '' });
+    assert.equal(logs.at(-1).status, 400);
+  });
+  await withServer({ fetchImpl: () => okResponse(['Hi. ', 'PLAN: gamespot=toys']) }, async ({ base, logs }) => {
+    for (let i = 0; i < 10; i += 1) await post(base, { text: 'toys' });
+    assert.equal(logs.at(-1).status, 200);
+    await post(base, { text: 'toys' });
+    assert.equal(logs.at(-1).status, 429);
+    assert.equal(logs.at(-1).code, 'rate-limited');
+  });
+});
+
+test('a body over 4kb is a 400 invalid, not 413', async () => {
+  await withServer({ fetchImpl: hang }, async ({ base, calls }) => {
+    const r = await post(base, { text: 'a'.repeat(5000) });
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.json, { code: 'invalid' });
+    assert.equal(calls.length, 0);
+  });
 });
