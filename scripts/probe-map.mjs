@@ -1,7 +1,8 @@
 // Dev-only: dump what the demo map contains (stores, categories, entrances, floors).
+// Run: node --env-file=.env.local scripts/probe-map.mjs (reads the Mappedin key and secret from .env.local).
 import { getMapData } from '@mappedin/mappedin-js';
 const mapId = process.argv[2] ?? '660c0c6e7c0c4fe5b4cc484c';
-const md = await getMapData({ key: 'mik_yeBk0Vf0nNJtpesfu560e07e5', secret: 'mis_2g9ST8ZcSFb5R9fPnsvYhrX3RyRwPtDGbMGweCYKEq385431022', mapId });
+const md = await getMapData({ key: process.env.VITE_MAPPEDIN_KEY, secret: process.env.VITE_MAPPEDIN_SECRET, mapId });
 const floors = md.getByType('floor');
 console.log('floors', floors.map(f => `${f.name}(${f.elevation})`));
 const profiles = md.getByType('location-profile');

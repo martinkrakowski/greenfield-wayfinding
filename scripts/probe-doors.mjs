@@ -1,6 +1,7 @@
 // Dev-only: locate exterior doors (compass position + nearest named store) to choose parking entrances.
+// Run: node --env-file=.env.local scripts/probe-doors.mjs (reads the Mappedin key and secret from .env.local).
 import { getMapData } from '@mappedin/mappedin-js';
-const md = await getMapData({ key: 'mik_yeBk0Vf0nNJtpesfu560e07e5', secret: 'mis_2g9ST8ZcSFb5R9fPnsvYhrX3RyRwPtDGbMGweCYKEq385431022', mapId: '660c0c6e7c0c4fe5b4cc484c' });
+const md = await getMapData({ key: process.env.VITE_MAPPEDIN_KEY, secret: process.env.VITE_MAPPEDIN_SECRET, mapId: '660c0c6e7c0c4fe5b4cc484c' });
 const named = md.getByType('space').filter(s => s.name);
 const doors = md.getByType('door').filter(d => d.isExterior);
 const cs = doors.map(d => d.center);
