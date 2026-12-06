@@ -101,8 +101,8 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
       // Native light dismiss, as in NearbyDialog.
       {...{ closedby: 'any' }}
       onClose={onClose}
-      style={{ maxHeight: 'calc(100dvh - var(--keyboard-inset, 0px) - 1rem)', marginBottom: 'var(--keyboard-inset, 0px)' }}
-      className="m-0 mt-auto open:flex w-full max-w-none flex-col overflow-hidden rounded-t-xl bg-background p-0 text-text-primary shadow-lg backdrop:bg-[rgb(15_23_42/0.4)] md:m-auto md:max-w-md md:rounded-xl"
+      style={{ maxHeight: 'calc(100dvh - var(--keyboard-inset, 0px) - 1rem)' }}
+      className="m-auto max-md:mx-0 max-md:mb-[var(--keyboard-inset,0px)] max-md:mt-auto open:flex w-full max-w-none flex-col overflow-hidden rounded-t-xl bg-background p-0 text-text-primary shadow-lg backdrop:bg-[rgb(15_23_42/0.4)] md:max-w-md md:rounded-xl"
     >
       <header className="flex items-center gap-3 border-b border-border px-4 py-3">
         <h2 id="plan-title" className="min-w-0 flex-1 text-lg leading-tight font-bold text-text-emphasis">
