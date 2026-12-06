@@ -125,7 +125,7 @@ export function RoutePanel(p: Readonly<Props>) {
       {!p.routeError ? (
         <div className="flex items-center gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {activeStep === null ? (
-            <Button size="lg" className="flex-1" onClick={() => p.onStepChange(0)}>
+            <Button size="lg" className="flex-1" disabled={steps.length === 0} onClick={() => p.onStepChange(0)}>
               Start directions
             </Button>
           ) : (
