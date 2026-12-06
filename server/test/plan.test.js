@@ -229,7 +229,8 @@ test('happy path: prose deltas, PLAN line never leaked, done with filtered, dedu
     assert.equal(upstream.body.temperature, 0);
     assert.equal(upstream.body.max_tokens, 220);
     assert.match(upstream.body.messages[0].content, /gamespot: Gamespot\. Sells: /);
-    assert.match(upstream.body.messages[0].content, /PLAN: slug=need; slug=need; HOME/);
+    assert.match(upstream.body.messages[0].content, /PLAN: gamespot=toys; bobs-burger-club=lunch; HOME/);
+    assert.doesNotMatch(upstream.body.messages[0].content, /PLAN: slug=/);
     assert.equal(upstream.body.messages[1].content, 'I want toys and then lunch');
     assert.equal(upstream.opts.headers.Authorization, `Bearer ${KEY}`);
 
