@@ -136,6 +136,13 @@ export function SettingsDialog({ now, source, onClearParked, onClearVisits, onSi
           <div role="radiogroup" aria-label="Walking speed" className="mt-2 grid grid-cols-3 gap-2">
             {PACES.map((p) => <Choice key={p.id} checked={s.walkPace === p.id} onClick={() => update({ walkPace: p.id })}>{p.label}</Choice>)}
           </div>
+          <Divider />
+          <p className="text-[15px] font-medium text-text-primary">Trip planner</p>
+          <p className="text-[13px] text-text-muted">On device works offline; AI uses a language model and falls back to on device.</p>
+          <div role="radiogroup" aria-label="Trip planner" className="mt-2 grid grid-cols-2 gap-2">
+            <Choice checked={s.planner === 'ai'} onClick={() => update({ planner: 'ai' })}>AI</Choice>
+            <Choice checked={s.planner === 'device'} onClick={() => update({ planner: 'device' })}>On device</Choice>
+          </div>
         </Section>
 
         <Section id="set-sample" title="Sample visit" description="Fill in a parking spot and three recent stores, to show “Back to my car” and “Where I’ve shopped”.">
