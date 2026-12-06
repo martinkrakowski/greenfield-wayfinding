@@ -26,6 +26,8 @@ type Props = {
   hoursLine?: { open: boolean; text: string }
   /** Set while the store is closed and the visitor hasn't chosen to go anyway: no route yet. */
   closedGate?: { opensText: string; onNavigateAnyway: () => void }
+  /** Active trip: "Stop 2 of 4", and `next` the rest of the line ("Next: Taco Tuesday", "Last stop", "Then back to your car"). */
+  tripStrip?: { index: number; total: number; next?: string }
 }
 
 export function RoutePanel(p: Readonly<Props>) {
@@ -58,6 +60,13 @@ export function RoutePanel(p: Readonly<Props>) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {header}
+
+      {p.tripStrip ? (
+        <div className="mx-4 mt-2 rounded-md bg-brand-tint px-3 py-1.5 text-[13px] font-medium text-brand-on-tint">
+          Stop {p.tripStrip.index} of {p.tripStrip.total}
+          {p.tripStrip.next ? <> · {p.tripStrip.next}</> : null}
+        </div>
+      ) : null}
 
       {p.compact && !p.routeError ? <CompactNow {...p} /> : null}
 

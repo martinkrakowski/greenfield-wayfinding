@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { CategoryGroup, Store } from '../lib/stores'
 import { itemOnlyMatch, searchStores } from '../lib/stores'
 import { openStatus } from '../lib/hours'
-import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, IconButton, SearchIcon, cn } from '../ui'
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, IconButton, SearchIcon, WalkIcon, cn } from '../ui'
 import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
 
@@ -15,6 +15,11 @@ type Props = {
   /** How many places the visitor has arrived at this visit. */
   shoppedCount?: number
   onOpenShopped?: () => void
+  /** How many accepted trips are kept on this device. */
+  tripsCount?: number
+  onOpenTrips?: () => void
+  /** Opens "Plan my trip". */
+  onOpenPlanner?: () => void
   parkedId: string
   onParkedChange: (id: string) => void
   /** Desktop only: the panel shrinks to the search row. */
@@ -31,7 +36,7 @@ type Props = {
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -64,6 +69,11 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
             </button>
           ) : null}
         </label>
+        {onOpenPlanner ? (
+          <IconButton label="Plan my trip" onClick={onOpenPlanner} className="text-xl text-brand-primary hover:text-brand-primary">
+            <span aria-hidden="true">✨</span>
+          </IconButton>
+        ) : null}
         {onOpenShopped ? (
           <div className="relative shrink-0">
             <IconButton label="Where I’ve shopped" onClick={onOpenShopped}>
@@ -72,6 +82,18 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
             {shoppedCount > 0 ? (
               <span aria-hidden="true" className="pointer-events-none absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[10px] leading-none font-bold text-brand-on-primary">
                 {shoppedCount}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {onOpenTrips ? (
+          <div className="relative shrink-0">
+            <IconButton label="My planned trips" onClick={onOpenTrips}>
+              <WalkIcon />
+            </IconButton>
+            {tripsCount > 0 ? (
+              <span aria-hidden="true" className="pointer-events-none absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[10px] leading-none font-bold text-brand-on-primary">
+                {tripsCount}
               </span>
             ) : null}
           </div>

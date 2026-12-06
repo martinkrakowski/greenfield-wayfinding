@@ -1,0 +1,313 @@
+[
+  {
+    "slug": "bead-boutique",
+    "name": "Bead Boutique",
+    "sells": [
+      "jewelry",
+      "jewellery",
+      "necklaces",
+      "bracelets",
+      "earrings",
+      "beads",
+      "gifts",
+      "rings"
+    ]
+  },
+  {
+    "slug": "bobs-burger-club",
+    "name": "Bob's Burger Club",
+    "sells": [
+      "burgers",
+      "fries",
+      "milkshakes",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ]
+  },
+  {
+    "slug": "confectionary-goods",
+    "name": "Confectionary Goods",
+    "sells": [
+      "candy",
+      "chocolate",
+      "sweets",
+      "gummies",
+      "treats",
+      "gifts",
+      "party favours"
+    ]
+  },
+  {
+    "slug": "dans-thrift-shop",
+    "name": "Dan's Thrift Shop",
+    "sells": [
+      "second-hand clothing",
+      "vintage",
+      "jackets",
+      "books",
+      "records",
+      "used clothes"
+    ]
+  },
+  {
+    "slug": "discount-shop",
+    "name": "Discount Shop",
+    "sells": [
+      "household goods",
+      "party supplies",
+      "cleaning supplies",
+      "snacks",
+      "toys",
+      "seasonal decor",
+      "batteries"
+    ]
+  },
+  {
+    "slug": "drug-store",
+    "name": "Drug Store",
+    "sells": [
+      "pharmacy",
+      "prescriptions",
+      "vitamins",
+      "first aid",
+      "sunscreen",
+      "toiletries",
+      "baby supplies",
+      "magazines",
+      "greeting cards"
+    ]
+  },
+  {
+    "slug": "electronics-lab",
+    "name": "Electronics Lab",
+    "sells": [
+      "cameras",
+      "photography",
+      "lenses",
+      "phone accessories",
+      "chargers",
+      "headphones",
+      "batteries",
+      "memory cards"
+    ]
+  },
+  {
+    "slug": "fill-your-closets",
+    "name": "Fill Your Closets",
+    "sells": [
+      "clothing",
+      "jeans",
+      "t-shirts",
+      "jackets",
+      "shoes",
+      "unisex fashion",
+      "hats"
+    ]
+  },
+  {
+    "slug": "gamespot",
+    "name": "Gamespot",
+    "sells": [
+      "video games",
+      "consoles",
+      "board games",
+      "children’s toys",
+      "kids toys",
+      "toys",
+      "collectibles",
+      "trading cards"
+    ]
+  },
+  {
+    "slug": "grocery-store",
+    "name": "Grocery Store",
+    "sells": [
+      "groceries",
+      "produce",
+      "bread",
+      "milk",
+      "flowers",
+      "magazines",
+      "snacks",
+      "drinks",
+      "baby food"
+    ]
+  },
+  {
+    "slug": "lyns-bakery",
+    "name": "Lyn's Bakery",
+    "sells": [
+      "bread",
+      "pastries",
+      "cakes",
+      "birthday cakes",
+      "coffee",
+      "croissants",
+      "breakfast"
+    ]
+  },
+  {
+    "slug": "mall-office",
+    "name": "Mall Office",
+    "sells": [
+      "leasing",
+      "management",
+      "lost and found"
+    ]
+  },
+  {
+    "slug": "mall-reception",
+    "name": "Mall Reception",
+    "sells": [
+      "gift cards",
+      "information",
+      "stroller rental",
+      "wheelchair loan",
+      "lost and found",
+      "phone charging"
+    ]
+  },
+  {
+    "slug": "mediterranean-tonite",
+    "name": "Mediterranean Tonite",
+    "sells": [
+      "shawarma",
+      "falafel",
+      "hummus",
+      "salads",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ]
+  },
+  {
+    "slug": "pancake-stack",
+    "name": "Pancake Stack",
+    "sells": [
+      "pancakes",
+      "waffles",
+      "breakfast",
+      "brunch",
+      "coffee"
+    ]
+  },
+  {
+    "slug": "paper-and-stationary",
+    "name": "Paper and Stationary",
+    "sells": [
+      "stationery",
+      "notebooks",
+      "pens",
+      "greeting cards",
+      "magazines",
+      "books",
+      "gift wrap",
+      "art supplies",
+      "school supplies"
+    ]
+  },
+  {
+    "slug": "rons-construction-depot",
+    "name": "Ron's Construction Depot",
+    "sells": [
+      "tools",
+      "hardware",
+      "paint",
+      "lumber",
+      "garden supplies",
+      "light bulbs",
+      "batteries"
+    ]
+  },
+  {
+    "slug": "soap-stop",
+    "name": "Soap Stop",
+    "sells": [
+      "soap",
+      "bath bombs",
+      "skincare",
+      "lotion",
+      "candles",
+      "gifts",
+      "beauty"
+    ]
+  },
+  {
+    "slug": "sun-restaurant",
+    "name": "Sun Restaurant",
+    "sells": [
+      "chinese food",
+      "dumplings",
+      "noodles",
+      "rice",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ]
+  },
+  {
+    "slug": "taco-tuesday",
+    "name": "Taco Tuesday",
+    "sells": [
+      "tacos",
+      "burritos",
+      "nachos",
+      "mexican food",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ]
+  },
+  {
+    "slug": "the-calzone-zone",
+    "name": "The Calzone Zone",
+    "sells": [
+      "calzones",
+      "pizza",
+      "italian food",
+      "salads",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ]
+  },
+  {
+    "slug": "the-korean-bbq-corner",
+    "name": "The Korean BBQ Corner",
+    "sells": [
+      "korean bbq",
+      "bibimbap",
+      "kimchi",
+      "rice bowls",
+      "lunch",
+      "dinner"
+    ]
+  },
+  {
+    "slug": "vanessas-craft-store",
+    "name": "Vanessa's Craft Store",
+    "sells": [
+      "arts and crafts",
+      "yarn",
+      "knitting",
+      "paint",
+      "art supplies",
+      "children’s crafts",
+      "kids crafts",
+      "scrapbooking",
+      "fabric"
+    ]
+  },
+  {
+    "slug": "washroom",
+    "name": "Washroom",
+    "sells": [
+      "restroom",
+      "toilet",
+      "bathroom",
+      "family room",
+      "baby changing"
+    ]
+  }
+]
