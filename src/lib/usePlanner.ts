@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MAX_STOPS, storeSlug, type PlanStop, type Trip } from './plan'
 import { alternativesFor, planOnDevice } from './planner'
 import { requestPlan } from './plan-sse'
@@ -14,6 +14,13 @@ const NOTICE: Record<string, string> = {
   'rate-limited': 'Lots of requests right now, so this was planned on your device.',
   timeout: 'The AI planner took too long, so this was planned on your device.',
 }
+/** The proposal's one-line summary after the shopper edits it (the AI's prose no longer matches). */
+function describe(stops: { store: Store; need: string }[], home: boolean): string {
+  if (stops.length === 0) return home ? 'Just back to your car.' : 'No stops left. Try a new request.'
+  const items = stops.map((s) => `${s.need} at ${s.store.displayName}`).join(', ')
+  return `${stops.length} stop${stops.length === 1 ? '' : 's'}: ${items}${home ? ', then back to your car' : ''}.`
+}
+
 const FALLBACK_NOTICE = 'The AI planner isn’t available, so this was planned on your device.'
 
 /**
@@ -27,6 +34,8 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
   const [streamed, setStreamed] = useState('')
   const [draft, setDraft] = useState<Draft>()
   const abortRef = useRef<AbortController | null>(null)
+  // Leaving the page (or unmounting) cancels a plan still in flight.
+  useEffect(() => () => abortRef.current?.abort(), [])
 
   const isOpenNow = useCallback((s: Store) => !respectHours || openStatus(s.displayName, now).open, [respectHours, now])
 
@@ -60,6 +69,7 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
       setDraft(undefined)
       setStreamed('')
       if (!useAi) {
+        setBusy(false)
         setDraft(planLocally(text))
         return
       }
@@ -78,8 +88,8 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
         return
       }
       const resolved = resolve(result.stops)
-      // The AI named nothing usable (unknown or closed stores): fall back rather than show an empty plan.
-      if (resolved.length === 0 && !result.home) {
+      // The AI named stores but none is usable (unknown or closed): fall back rather than show an empty plan.
+      if (resolved.length === 0 && result.stops.length > 0) {
         setDraft(planLocally(text, FALLBACK_NOTICE))
         return
       }
@@ -94,16 +104,24 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
         if (!d) return d
         const stop = d.stops[i]
         const exclude = d.stops.map((s) => s.store.displayName)
-        const alt = alternativesFor(stop.need, stores, now, exclude)[0]
-        if (!alt) return d
+        const alt = alternativesFor(stop.need, stores, now, exclude, respectHours)[0]
+        if (!alt) return { ...d, notice: `No other open store for ${stop.need}.` }
         const stops = d.stops.map((s, j) => (j === i ? { store: alt, need: s.need } : s))
-        return { ...d, stops }
+        return { ...d, stops, summary: describe(stops, d.home), notice: undefined }
       })
     },
-    [stores, now],
+    [stores, now, respectHours],
   )
 
-  const remove = useCallback((i: number) => setDraft((d) => (d ? { ...d, stops: d.stops.filter((_, j) => j !== i) } : d)), [])
+  const remove = useCallback(
+    (i: number) =>
+      setDraft((d) => {
+        if (!d) return d
+        const stops = d.stops.filter((_, j) => j !== i)
+        return { ...d, stops, summary: describe(stops, d.home), notice: undefined }
+      }),
+    [],
+  )
 
   const openSheet = useCallback(() => setOpen(true), [])
   const close = useCallback(() => {
