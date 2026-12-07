@@ -284,6 +284,14 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setSavedParkedId(undefined)
     setArrivedAt(undefined)
   }, [])
+  // "Default parking entrance" changed in Demo settings (or Restore demo defaults): start from it now.
+  // Without this, a parking spot remembered earlier keeps overriding the new default, on screen and after reload.
+  const defaultEntranceRef = useRef(settings.defaultEntrance)
+  useEffect(() => {
+    if (defaultEntranceRef.current === settings.defaultEntrance) return
+    defaultEntranceRef.current = settings.defaultEntrance
+    clearParked()
+  }, [settings.defaultEntrance, clearParked])
   const simulateVisit = useCallback(() => {
     const sample = ['north', ...ENTRANCE_IDS].find((id) => id !== settings.defaultEntrance) ?? ENTRANCE_IDS[0]
     changeParked(sample)
