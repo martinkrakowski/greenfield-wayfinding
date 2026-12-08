@@ -3,7 +3,17 @@ import type { Step, StepKind } from '../lib/steps'
 import { formatDistance, formatWalk } from '../lib/steps'
 import type { Store } from '../lib/stores'
 import { useWalkSpeed } from '../lib/settings'
+import { GroupDot } from './GroupDot'
+import { PromoLine, SponsoredTag } from './Promo'
 import { BackIcon, Button, CarIcon, FlagIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, WalkIcon, cn } from '../ui'
+
+/** The closed-store prompt: when it opens, and open stores of the same kind to go to instead. */
+export type ClosedGateInfo = {
+  opensText: string
+  onNavigateAnyway: () => void
+  alternatives: { store: Store; featured?: boolean }[]
+  onPickAlternative: (s: Store) => void
+}
 
 type Props = {
   store: Store
@@ -25,7 +35,7 @@ type Props = {
   /** "Open · closes 9 pm" or "Closed · Opens tomorrow at 10 am", under the store name. */
   hoursLine?: { open: boolean; text: string }
   /** Set while the store is closed and the visitor hasn't chosen to go anyway: no route yet. */
-  closedGate?: { opensText: string; onNavigateAnyway: () => void }
+  closedGate?: ClosedGateInfo
   /** Active trip: "Stop 2 of 4", and `next` the rest of the line ("Next: Taco Tuesday", "Last stop", "Then back to your car"). */
   tripStrip?: { index: number; total: number; next?: string }
 }
@@ -175,7 +185,7 @@ function PanelHeader({ store, hoursLine, onBack }: Readonly<{ store: Store; hour
 }
 
 /** Shown instead of directions when the store is closed: say so, offer to go anyway or look elsewhere. */
-function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNode; store: Store; gate: { opensText: string; onNavigateAnyway: () => void }; onBack: () => void }>) {
+function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNode; store: Store; gate: ClosedGateInfo; onBack: () => void }>) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {header}
@@ -184,6 +194,33 @@ function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNod
         {gate.opensText ? <p className="mt-1 text-[15px] text-text-secondary">{gate.opensText}.</p> : null}
         <p className="mt-2 text-[13px] text-text-muted">You can still head there, for example to window-shop or meet someone.</p>
       </div>
+      {gate.alternatives.length > 0 ? (
+        <div className="mx-2 mt-4 min-h-0 overflow-y-auto">
+          <p className="mb-1 px-2 text-[11px] font-semibold tracking-eyebrow text-text-muted uppercase">Open now instead</p>
+          <ul>
+            {gate.alternatives.map((a) => (
+              <li key={a.store.id}>
+                <button
+                  type="button"
+                  onClick={() => gate.onPickAlternative(a.store)}
+                  className={cn('flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2', a.featured && 'bg-brand-tint/40')}
+                >
+                  <GroupDot group={a.store.group} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-base text-text-primary">{a.store.displayName}</span>
+                      {a.featured ? <SponsoredTag /> : null}
+                    </span>
+                    <PromoLine storeName={a.store.displayName} />
+                  </span>
+                  <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{a.store.category}</span>
+                  <NextIcon className="text-text-muted" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="mt-auto flex flex-col gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row">
         <Button size="lg" className="flex-1" onClick={gate.onNavigateAnyway}>
           Navigate anyway

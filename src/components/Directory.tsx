@@ -5,6 +5,8 @@ import { openStatus } from '../lib/hours'
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, IconButton, SearchIcon, WalkIcon, cn } from '../ui'
 import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
+import { PromoLine, SponsoredTag } from './Promo'
+import { DIRECTORY_SPONSOR } from '../config/promotions'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
@@ -44,6 +46,15 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
     const matched = searchStores(stores, query)
     return group === 'All' ? matched : matched.filter((s) => s.group === group)
   }, [stores, query, group])
+
+  // The one sponsored slot: only on the unfiltered list (or its own category), and only while open.
+  const sponsor = useMemo(() => {
+    if (query) return undefined
+    const s = stores.find((x) => x.displayName === DIRECTORY_SPONSOR)
+    if (!s || (group !== 'All' && s.group !== group)) return undefined
+    if (hoursOn && !openStatus(s.displayName, now).open) return undefined
+    return s
+  }, [stores, query, group, hoursOn, now])
 
   const count = results.length === 1 ? '1 place' : `${results.length} places`
 
@@ -142,6 +153,8 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
                 </button>
               </EmptyNote>
             ) : (
+              <>
+              {sponsor ? <SponsoredRow store={sponsor} onSelect={onSelect} /> : null}
               <ul className="space-y-0.5">
                 {results.map((s) => (
                   <li key={s.id}>
@@ -149,6 +162,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </div>
           {footer}
@@ -172,6 +186,27 @@ function StoreRow({ store, item, closed, onSelect }: Readonly<{ store: Store; it
       ) : (
         <span className="max-w-[40%] shrink-0 truncate text-sm text-text-muted">{store.category}</span>
       )}
+    </button>
+  )
+}
+
+/** The paid slot above the A–Z list: a subtle tint, a Sponsored tag and the tenant's current promo. */
+function SponsoredRow({ store, onSelect }: Readonly<{ store: Store; onSelect: (s: Store) => void }>) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(store)}
+      className="mb-1 flex min-h-12 w-full items-center gap-3 rounded-md border border-brand-primary/15 bg-brand-tint/40 px-2 py-2 text-left transition-colors hover:bg-brand-tint/60"
+    >
+      <GroupDot group={store.group} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="truncate text-base text-text-primary">{store.displayName}</span>
+          <SponsoredTag />
+        </span>
+        <PromoLine storeName={store.displayName} />
+      </span>
+      <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{store.category}</span>
     </button>
   )
 }
