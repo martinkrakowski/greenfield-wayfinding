@@ -83,6 +83,20 @@ export function nearbyStores(mapData: MapData, stores: Store[], at: Store, count
   return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
 }
 
+/**
+ * Open stores to suggest when the destination is closed: the same kind of store (Shopping or Food),
+ * nearest to the closed one first. One open sponsored tenant of that kind is pinned first.
+ */
+export function alternativesTo(mapData: MapData, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3): NearbyStore[] {
+  const sorted = stores
+    .filter((s) => s.id !== closed.id && s.group === closed.group && s.group !== 'Services' && isOpen(s))
+    .map((s) => ({ store: s, distance: distanceBetween(mapData, closed.space, s.space) }))
+    .sort((a, b) => a.distance - b.distance)
+  const featured = sorted.find((n) => promoFor(n.store.displayName)?.sponsored)
+  if (!featured) return sorted.slice(0, count)
+  return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
+}
+
 /** "Back to my car": the parked entrance as a route destination. */
 export function parkingDestination(label: string, detail: string, door: Door): Store {
   return { id: `parking-${door.id}`, name: label, displayName: label, category: detail, group: 'Services', description: '', sells: [], space: door, kind: 'parking' }

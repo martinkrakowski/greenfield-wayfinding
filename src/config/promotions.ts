@@ -15,6 +15,9 @@ export const promotions: Readonly<Record<string, TenantPromo>> = {
   'Confectionary Goods': { promo: { kind: 'offer', text: 'Free sample at the counter' } },
 }
 
+/** The directory's one sponsored slot, above the A–Z list (sold by leasing; one tenant at a time). */
+export const DIRECTORY_SPONSOR = 'Soap Stop'
+
 /** A sponsored tenant is featured only when it is genuinely close: placement can't override the walk. */
 export const FEATURED_RADIUS_M = 60
 

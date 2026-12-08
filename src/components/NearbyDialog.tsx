@@ -4,7 +4,7 @@ import { formatWalk } from '../lib/steps'
 import { useWalkSpeed } from '../lib/settings'
 import { Button, CarIcon, CloseIcon, IconButton, NextIcon, PinIcon } from '../ui'
 import { GroupDot } from './GroupDot'
-import { promoFor } from '../config/promotions'
+import { PromoLine, SponsoredTag } from './Promo'
 
 export type NearbyItem = { store: Store; distance: number; featured?: boolean }
 
@@ -147,21 +147,13 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
 
 /** A nearby store's name, with a Sponsored tag for a paid placement and its current offer or event. */
 function NearbyLabel({ item }: Readonly<{ item: NearbyItem }>) {
-  const promo = promoFor(item.store.displayName)?.promo
   return (
     <span className="min-w-0 flex-1">
       <span className="flex items-center gap-2">
         <span className="truncate text-base text-text-primary">{item.store.displayName}</span>
-        {item.featured ? (
-          <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">Sponsored</span>
-        ) : null}
+        {item.featured ? <SponsoredTag /> : null}
       </span>
-      {promo ? (
-        <span className="block truncate text-[13px] text-brand-on-tint">
-          {promo.kind === 'event' ? 'Event: ' : 'Offer: '}
-          {promo.text}
-        </span>
-      ) : null}
+      <PromoLine storeName={item.store.displayName} />
     </span>
   )
 }

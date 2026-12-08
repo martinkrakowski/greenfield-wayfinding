@@ -12,7 +12,7 @@ import { ShoppedList } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { AboutDialog } from './components/AboutDialog'
 import { about } from './config/about'
-import { hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
+import { alternativesTo, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
 import { useSheet } from './lib/useSheet'
@@ -120,6 +120,12 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const nearbyFromHere = useMemo(
     () => (arrivedAt ? { nearby: nearbyStores(mapData, stores, arrivedAt), restroom: nearestRestroom(mapData, arrivedAt.space) } : { nearby: [] as NearbyItem[], restroom: undefined }),
     [arrivedAt, stores, mapData],
+  )
+
+  // A closed destination: open stores of the same kind near it, a sponsored one pinned first.
+  const closedAlternatives = useMemo(
+    () => (closedGated && selected ? alternativesTo(mapData, stores, selected, (s) => openStatus(s.displayName, now).open) : []),
+    [closedGated, selected, mapData, stores, now],
   )
 
   /** Show a store as the current route, without trip rules. */
@@ -280,7 +286,16 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         onStepChange={setActiveStep}
         compact={!isDesktop && sheet.snap === 'peek'}
         hoursLine={hoursLineFor(selectedStatus)}
-        closedGate={closedGated && selectedStatus ? { opensText: opensLabel(selectedStatus), onNavigateAnyway: () => setGoAnywayId(selected.id) } : undefined}
+        closedGate={
+          closedGated && selectedStatus
+            ? {
+                opensText: opensLabel(selectedStatus),
+                onNavigateAnyway: () => setGoAnywayId(selected.id),
+                alternatives: closedAlternatives,
+                onPickAlternative: select,
+              }
+            : undefined
+        }
         onClose={close}
         onArrive={arrive}
         tripStrip={tripStrip}
