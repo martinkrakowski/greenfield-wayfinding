@@ -75,3 +75,10 @@ export function clockLabel(now: Date): string {
 }
 
 export { DAY_NAMES }
+
+/** The open/closed line shown under a store's name on its route panel. */
+export function hoursLineFor(s: OpenStatus | undefined): { open: boolean; text: string } | undefined {
+  if (!s) return undefined
+  if (s.open) return { open: true, text: `Open · closes ${s.closes}` }
+  return { open: false, text: s.opens ? `Closed · ${opensLabel(s).replace(/^Opens/, 'opens')}` : 'Closed' }
+}
