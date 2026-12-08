@@ -1,5 +1,6 @@
 import type { Coordinate, Directions, MapData, Space, TDirectionInstruction } from '@mappedin/mappedin-js'
-import { cleanName } from './stores'
+import type { Here } from './here'
+import { cleanName, type Store } from './stores'
 
 export type StepKind = 'start' | 'left' | 'right' | 'slight-left' | 'slight-right' | 'back' | 'straight' | 'arrive'
 
@@ -94,4 +95,13 @@ export function formatDistance(m: number): string {
 export function formatWalk(m: number, speed: number): string {
   const min = Math.max(1, Math.round(m / speed / 60))
   return `${min} min`
+}
+
+/** The steps of a route from `here` to `selected`, with the start and arrival lines worded for each. */
+export function routeSteps(directions: Directions | undefined, selected: Store | undefined, here: Here | undefined, mapData: MapData): Step[] {
+  if (!directions || !selected || !here) return []
+  const startText = here.kind === 'entrance' ? `Enter the mall from ${here.label}` : `Leave ${here.label}`
+  const arriveText = selected.kind === 'parking' ? `Exit to ${selected.displayName}` : `${selected.displayName} is ahead of you`
+  const exclude = [selected.space, here.kind === 'store' ? here.store.space : undefined].filter((x): x is Space => !!x && 'locationProfiles' in x)
+  return buildSteps(directions, mapData, { startText, arriveText, exclude })
 }
