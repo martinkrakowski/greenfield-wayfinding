@@ -191,32 +191,32 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setArrivedAt(selected)
     if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
     if (activeTrip) {
-      // On a trip: this stop is done; route on to the next one (or home), never the Nearby dialog.
+      // On a trip: this stop is done. Show the "Stop done" card with what's nearby; its Continue
+      // routes on to the next stop (or home), so every stop surfaces the tenants around it.
       const stops = activeTrip.stops.map((s) => (s.id === selected.id ? { ...s, done: true } : s))
       const trip: Trip = { ...activeTrip, stops }
-      const next = firstPendingStore(stops, stores)
-      if (next) {
-        setActiveTrip(trip)
-        persistTrip(trip)
-        // pick() clears the step first, so the arrival-step visit effect can't fire for the previous leg.
-        pick(next)
-        return
-      }
-      if (trip.home && parkedDoor) {
-        setActiveTrip(trip)
-        persistTrip(trip)
-        pick(parkingDestination(parked.label, parked.detail, parkedDoor))
-        return
-      }
-      finishTrip(trip, 'done')
-      setSelected(undefined)
-      setSnap('peek')
-      return
+      setActiveTrip(trip)
+      persistTrip(trip)
     }
     setSelected(undefined)
     setSnap('peek')
     setNearbyOpen(true)
-  }, [selected, stores, activeTrip, finishTrip, persistTrip, pick, parkedDoor, parked, setSnap, setActiveTrip, setVisits])
+  }, [selected, stores, activeTrip, finishTrip, persistTrip, setSnap, setActiveTrip, setVisits])
+  /** The "Stop done" card's Continue: on to the next stop, then the car if the trip ends there, else finish. */
+  const continueTrip = useCallback(() => {
+    setNearbyOpen(false)
+    if (!activeTrip) return
+    const next = firstPendingStore(activeTrip.stops, stores)
+    if (next) return pick(next)
+    if (activeTrip.home && parkedDoor) return pick(parkingDestination(parked.label, parked.detail, parkedDoor))
+    finishTrip(activeTrip, 'done')
+  }, [activeTrip, stores, pick, parkedDoor, parked, finishTrip])
+  const tripProgress = useMemo(() => {
+    if (!activeTrip) return undefined
+    const next = firstPendingStore(activeTrip.stops, stores)
+    const continueLabel = next ? `Continue to ${next.displayName}` : activeTrip.home && parkedDoor ? 'Head back to my car' : 'Finish trip'
+    return { done: activeTrip.stops.filter((s) => s.done).length, total: activeTrip.stops.length, continueLabel, onContinue: continueTrip }
+  }, [activeTrip, stores, parkedDoor, continueTrip])
   const reset = useCallback(() => {
     if (activeTrip) finishTrip(activeTrip, 'abandoned')
     setArrivedAt(undefined)
@@ -426,9 +426,11 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           restroom={nearbyFromHere.restroom}
           nearby={nearbyFromHere.nearby}
           parkedLabel={parkedDoor ? parked.label : undefined}
-          onGo={select}
+          // On a trip, a nearby store is a detour: the trip stays active and its card returns on arrival.
+          onGo={tripProgress ? pick : select}
           onBackToCar={backToCar}
           onClose={() => setNearbyOpen(false)}
+          trip={tripProgress}
         />
       ) : null}
     </div>
