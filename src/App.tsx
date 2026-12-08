@@ -214,7 +214,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const tripProgress = useMemo(() => {
     if (!activeTrip) return undefined
     const next = firstPendingStore(activeTrip.stops, stores)
-    const continueLabel = next ? `Continue to ${next.displayName}` : activeTrip.home && parkedDoor ? 'Head back to my car' : 'Finish trip'
+    let continueLabel = 'Finish trip'
+    if (next) continueLabel = `Continue to ${next.displayName}`
+    else if (activeTrip.home && parkedDoor) continueLabel = 'Head back to my car'
     return { done: activeTrip.stops.filter((s) => s.done).length, total: activeTrip.stops.length, continueLabel, onContinue: continueTrip }
   }, [activeTrip, stores, parkedDoor, continueTrip])
   const reset = useCallback(() => {
