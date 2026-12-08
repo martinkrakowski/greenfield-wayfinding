@@ -11,6 +11,8 @@ import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
 import { ShoppedList } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { AboutDialog } from './components/AboutDialog'
+import { DealsDialog } from './components/DealsDialog'
+import { listings } from './config/promotions'
 import { about } from './config/about'
 import { alternativesTo, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
 import { useViewport } from './lib/useViewport'
@@ -82,6 +84,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [nearbyOpen, setNearbyOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [dealsOpen, setDealsOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [recenterKey, setRecenterKey] = useState(0)
   const mapActions = useRef<MapActions | null>(null)
@@ -376,7 +379,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         {panelBody}
       </PanelShell>
 
-      <MapBrand onOpen={() => setAboutOpen(true)} />
+      <MapBrand onOpen={() => setAboutOpen(true)} onOpenDeals={() => setDealsOpen(true)} dealsCount={listings.length} />
 
       <MapControls
         isDesktop={isDesktop}
@@ -387,6 +390,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         onRecenter={() => setRecenterKey((k) => k + 1)}
         onStartOver={startOver}
       />
+
+      {dealsOpen ? <DealsDialog stores={stores} now={now} hoursOn={settings.respectHours} onGo={select} onClose={() => setDealsOpen(false)} /> : null}
 
       {aboutOpen ? (
         <AboutDialog
