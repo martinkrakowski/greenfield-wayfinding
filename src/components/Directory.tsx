@@ -7,6 +7,7 @@ import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
 import { PromoLine, SponsoredTag } from './Promo'
 import { DIRECTORY_SPONSOR } from '../config/promotions'
+import { trafficTier } from '../config/traffic'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
@@ -54,6 +55,18 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
     if (!s || (group !== 'All' && s.group !== group)) return undefined
     if (hoursOn && !openStatus(s.displayName, now).open) return undefined
     return s
+  }, [stores, query, group, hoursOn, now])
+
+  // Discover: the quiet tenants the mall wants to send people to, open now, in the current category.
+  // The order rotates daily so each gets its turn at the front of the strip.
+  const discover = useMemo(() => {
+    if (query) return []
+    const quiet = stores.filter(
+      (s) => trafficTier(s.displayName) === 'low' && (group === 'All' || s.group === group) && (!hoursOn || openStatus(s.displayName, now).open),
+    )
+    if (quiet.length === 0) return []
+    const shift = Math.floor(now.getTime() / 86_400_000) % quiet.length
+    return [...quiet.slice(shift), ...quiet.slice(0, shift)]
   }, [stores, query, group, hoursOn, now])
 
   const count = results.length === 1 ? '1 place' : `${results.length} places`
@@ -154,6 +167,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               </EmptyNote>
             ) : (
               <>
+              {discover.length > 0 ? <DiscoverStrip stores={discover} onSelect={onSelect} /> : null}
               {sponsor ? <SponsoredRow store={sponsor} onSelect={onSelect} /> : null}
               <ul className="space-y-0.5">
                 {results.map((s) => (
@@ -208,5 +222,41 @@ function SponsoredRow({ store, onSelect }: Readonly<{ store: Store; onSelect: (s
       </span>
       <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{store.category}</span>
     </button>
+  )
+}
+
+/**
+ * "Discover": a swipeable strip of quieter local shops above the list. It is the app's main lever on
+ * the mall's problem (traffic piling up at the anchors), so it sits where every visitor starts.
+ * Shoppers see "local shops", never "low traffic".
+ */
+function DiscoverStrip({ stores, onSelect }: Readonly<{ stores: Store[]; onSelect: (s: Store) => void }>) {
+  return (
+    <section aria-labelledby="discover-title" className="mb-2">
+      <div className="flex items-baseline justify-between px-2 pt-1">
+        <h3 id="discover-title" className="text-[11px] font-semibold tracking-eyebrow text-text-muted uppercase">
+          Discover
+        </h3>
+        <span className="text-[12px] text-text-muted">Local shops worth the walk</span>
+      </div>
+      <ul className="mt-1.5 flex snap-x gap-2 overflow-x-auto px-2 pb-1 [scrollbar-width:none]">
+        {stores.map((s) => (
+          <li key={s.id} className="snap-start">
+            <button
+              type="button"
+              onClick={() => onSelect(s)}
+              className="flex h-full w-40 flex-col gap-0.5 rounded-lg border border-border bg-surface-2/60 p-2.5 text-left transition-colors hover:border-brand-primary/30 hover:bg-brand-tint/40"
+            >
+              <span className="flex items-center gap-2">
+                <GroupDot group={s.group} />
+                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-text-emphasis">{s.displayName}</span>
+              </span>
+              <span className="truncate text-[12px] text-text-muted">{s.category}</span>
+              <PromoLine storeName={s.displayName} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
