@@ -1,3 +1,4 @@
+import { TIER_PENALTY_M, trafficTier } from '../config/traffic'
 import { FEATURED_RADIUS_M, promoFor } from '../config/promotions'
 import type { Coordinate, Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
 import type { Store } from './stores'
@@ -67,6 +68,8 @@ export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, park
 }
 
 /** The closest other stores (not services) to where the visitor is, nearest first. */
+const weighted = (n: { store: Store; distance: number }) => n.distance + TIER_PENALTY_M[trafficTier(n.store.displayName)]
+
 export type NearbyStore = { store: Store; distance: number; featured?: boolean }
 
 /**
@@ -77,7 +80,8 @@ export function nearbyStores(mapData: MapData, stores: Store[], at: Store, count
   const sorted = stores
     .filter((s) => s.id !== at.id && s.group !== 'Services')
     .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
-    .sort((a, b) => a.distance - b.distance)
+    // Quieter stores rank ahead of busier ones a few steps closer (see TIER_PENALTY_M).
+    .sort((a, b) => weighted(a) - weighted(b))
   const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && promoFor(n.store.displayName)?.sponsored)
   if (!featured) return sorted.slice(0, count)
   return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
@@ -91,7 +95,7 @@ export function alternativesTo(mapData: MapData, stores: Store[], closed: Store,
   const sorted = stores
     .filter((s) => s.id !== closed.id && s.group === closed.group && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, closed.space, s.space) }))
-    .sort((a, b) => a.distance - b.distance)
+    .sort((a, b) => weighted(a) - weighted(b))
   const featured = sorted.find((n) => promoFor(n.store.displayName)?.sponsored)
   if (!featured) return sorted.slice(0, count)
   return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)

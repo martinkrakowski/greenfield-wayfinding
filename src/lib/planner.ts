@@ -1,5 +1,6 @@
 import { MAX_STOPS, storeSlug, type PlanResult, type PlanStop } from './plan'
 import { openStatus } from './hours'
+import { trafficRank } from '../config/traffic'
 import { searchStores, type Store } from './stores'
 
 /**
@@ -54,7 +55,7 @@ function available(s: Store, ctx: Ctx): boolean {
 /**
  * Stores matching a query by name, category or what they sell (searchStores). Name and category hits
  * come first; then stores with more items matching the query, so Gamespot's three toy items beat a
- * store with one.
+ * store with one; then, among equal fits, quieter stores (config/traffic).
  */
 function searchCandidates(query: string, stores: Store[]): Store[] {
   const q = query.toLowerCase().trim()
@@ -64,7 +65,7 @@ function searchCandidates(query: string, stores: Store[]): Store[] {
   const nameHit = (s: Store) => s.displayName.toLowerCase().includes(q) || `${s.category} ${s.group}`.toLowerCase().includes(q)
   return searchStores(stores, q)
     .map((s, i) => ({ s, i, tier: nameHit(s) ? 0 : 1, n: itemScore(s) }))
-    .sort((a, b) => a.tier - b.tier || b.n - a.n || a.i - b.i)
+    .sort((a, b) => a.tier - b.tier || b.n - a.n || trafficRank(a.s.displayName) - trafficRank(b.s.displayName) || a.i - b.i)
     .map((x) => x.s)
 }
 
@@ -72,7 +73,9 @@ function searchCandidates(query: string, stores: Store[]): Store[] {
 function mealCandidates(need: string, stores: Store[]): Store[] {
   const food = stores.filter((s) => s.group === 'Food')
   const matching = food.filter((s) => s.sells.some((item) => item.toLowerCase().includes(need)))
-  return [...matching, ...food.filter((s) => !matching.includes(s))]
+  // Among equally good fits, the quieter place first: it's the visit that helps the mall most.
+  const quiet = (a: Store, b: Store) => trafficRank(a.displayName) - trafficRank(b.displayName)
+  return [...[...matching].sort(quiet), ...food.filter((s) => !matching.includes(s)).sort(quiet)]
 }
 
 /** Gift stores: those selling gifts first, then jewelry, beauty and candle stores. */

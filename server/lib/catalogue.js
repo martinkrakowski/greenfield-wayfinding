@@ -12,8 +12,8 @@ const storeSlug = (displayName) =>
 
 const SLUGS = new Set(CATALOGUE.map((store) => store.slug));
 
-/** The catalogue as lines for the system prompt: slug, name, what it sells. */
+/** The catalogue as lines for the system prompt: slug, name, what it sells, and [quiet] for low-traffic tenants. */
 const catalogueText = () =>
-  CATALOGUE.map((store) => `- ${store.slug}: ${store.name}. Sells: ${store.sells.join(', ')}.`).join('\n');
+  CATALOGUE.map((store) => `- ${store.slug}: ${store.name}${store.traffic === 'low' ? ' [quiet]' : ''}. Sells: ${store.sells.join(', ')}.`).join('\n');
 
 module.exports = { CATALOGUE, SLUGS, storeSlug, catalogueText };

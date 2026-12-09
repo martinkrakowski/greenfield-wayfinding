@@ -11,7 +11,8 @@
       "beads",
       "gifts",
       "rings"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "bobs-burger-club",
@@ -23,7 +24,8 @@
       "lunch",
       "dinner",
       "vegetarian"
-    ]
+    ],
+    "traffic": "high"
   },
   {
     "slug": "confectionary-goods",
@@ -36,7 +38,8 @@
       "treats",
       "gifts",
       "party favours"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "dans-thrift-shop",
@@ -48,7 +51,8 @@
       "books",
       "records",
       "used clothes"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "discount-shop",
@@ -61,7 +65,8 @@
       "toys",
       "seasonal decor",
       "batteries"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "drug-store",
@@ -76,7 +81,8 @@
       "baby supplies",
       "magazines",
       "greeting cards"
-    ]
+    ],
+    "traffic": "high"
   },
   {
     "slug": "electronics-lab",
@@ -90,7 +96,8 @@
       "headphones",
       "batteries",
       "memory cards"
-    ]
+    ],
+    "traffic": "high"
   },
   {
     "slug": "fill-your-closets",
@@ -103,7 +110,8 @@
       "shoes",
       "unisex fashion",
       "hats"
-    ]
+    ],
+    "traffic": "high"
   },
   {
     "slug": "gamespot",
@@ -117,7 +125,8 @@
       "toys",
       "collectibles",
       "trading cards"
-    ]
+    ],
+    "traffic": "high"
   },
   {
     "slug": "grocery-store",
@@ -132,7 +141,8 @@
       "snacks",
       "drinks",
       "baby food"
-    ]
+    ],
+    "traffic": "high"
   },
   {
     "slug": "lyns-bakery",
@@ -145,7 +155,8 @@
       "coffee",
       "croissants",
       "breakfast"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "mall-office",
@@ -154,7 +165,8 @@
       "leasing",
       "management",
       "lost and found"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "mall-reception",
@@ -166,7 +178,8 @@
       "wheelchair loan",
       "lost and found",
       "phone charging"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "mediterranean-tonite",
@@ -179,7 +192,8 @@
       "lunch",
       "dinner",
       "vegetarian"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "pancake-stack",
@@ -190,7 +204,8 @@
       "breakfast",
       "brunch",
       "coffee"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "paper-and-stationary",
@@ -205,7 +220,8 @@
       "gift wrap",
       "art supplies",
       "school supplies"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "rons-construction-depot",
@@ -218,7 +234,8 @@
       "garden supplies",
       "light bulbs",
       "batteries"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "soap-stop",
@@ -231,7 +248,8 @@
       "candles",
       "gifts",
       "beauty"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "sun-restaurant",
@@ -244,7 +262,8 @@
       "lunch",
       "dinner",
       "vegetarian"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "taco-tuesday",
@@ -257,7 +276,8 @@
       "lunch",
       "dinner",
       "vegetarian"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "the-calzone-zone",
@@ -270,7 +290,8 @@
       "lunch",
       "dinner",
       "vegetarian"
-    ]
+    ],
+    "traffic": "medium"
   },
   {
     "slug": "the-korean-bbq-corner",
@@ -282,7 +303,8 @@
       "rice bowls",
       "lunch",
       "dinner"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "vanessas-craft-store",
@@ -297,7 +319,8 @@
       "kids crafts",
       "scrapbooking",
       "fabric"
-    ]
+    ],
+    "traffic": "low"
   },
   {
     "slug": "washroom",
@@ -308,6 +331,7 @@
       "bathroom",
       "family room",
       "baby changing"
-    ]
+    ],
+    "traffic": "medium"
   }
 ]
