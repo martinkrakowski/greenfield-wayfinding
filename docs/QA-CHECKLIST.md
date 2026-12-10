@@ -81,6 +81,11 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 | P6 | Closed stores are left out of plans and swaps | ✅ |
 | P7 | The keyboard doesn't cover the sheet on iOS | ⚠️ Built (keyboard inset), not tried on a real iPhone |
 
+## MapLibre canvas (`VITE_VENUE=commons`)
+
+- Hover highlights every space, not only stores, and labels appear from zoom 17 (not 18): the vendored SDK snapshot (S1) forwards neither a store-only hover nor `labelMinZoom` from its React view. Both wait on a newer SDK.
+- The 3D theme of the SDK is not in the vendored snapshot; the map is flat.
+
 ## Known gaps (what would break in production)
 
 1. **Bundle size is 1.0 MB gzipped.** Almost all of it is the 3D map engine. On a weak signal in a parking garage the first load will be slow. Fixes: a lighter loading screen, caching with a service worker, and checking whether Mappedin offers a lighter 2D mode for phones.

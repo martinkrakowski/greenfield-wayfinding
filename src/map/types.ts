@@ -104,6 +104,10 @@ export type MapCanvasProps = {
   walkingView: boolean
   /** Grey out the walked part of the route while stepping. */
   showProgress: boolean
+  /** The level the map shows (controlled by the app). A one-level venue gets its only level. */
+  levelId: string
+  /** The visitor changed the level on the map itself. */
+  onLevelChange: (levelId: string) => void
 }
 
 export type VenueRuntime = { source: VenueSource; MapCanvas: ComponentType<MapCanvasProps> }
