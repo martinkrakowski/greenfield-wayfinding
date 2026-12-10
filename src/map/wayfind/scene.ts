@@ -1,5 +1,5 @@
-import { bearingDeg, localize, type Maneuver, type Space, type Venue } from '@wayfind-sdk/core'
-import type { VenueTheme } from '@wayfind-sdk/maplibre'
+import { bearingDeg, localize, type LngLat, type Maneuver, type Space, type Venue } from '@wayfind-sdk/core'
+import { fitPoints, type Padding, type VenueTheme, type Viewport } from '@wayfind-sdk/maplibre'
 import { displayNameOf } from '../../venues/commons/derive'
 import type { Here } from '../../lib/here'
 import type { RawStep, WalkRoute } from '../types'
@@ -105,4 +105,29 @@ export function overviewBearing(venue: Venue, here: Here | undefined, levelId: s
   if (!from) return 0
   const [west, south, east, north] = venue.bounds(levelId)
   return bearingDeg(from.position, [(west + east) / 2, (south + north) / 2])
+}
+
+/** A turn of the map below this many zoom levels of gain is not worth leaving the entrance-facing bearing for. */
+export const TURN_MIN_ZOOM_GAIN = 0.4
+const QUARTER_TURN = 90
+const FULL_TURN = 360
+
+/** The level's outline corners, which is all a fit needs. */
+function cornersOf(venue: Venue, levelId: string): LngLat[] {
+  const [west, south, east, north] = venue.bounds(levelId)
+  return [[west, south], [east, south], [east, north], [west, north]]
+}
+
+/**
+ * The bearing that fits the level biggest in the visible area: `bearing`, or a quarter turn either way when that
+ * zooms in by at least `TURN_MIN_ZOOM_GAIN`. A wide mall in a tall window (a phone, or a narrow panel beside the map)
+ * then runs along the long side instead of leaving the rest of the area empty.
+ */
+export function fittingBearing(venue: Venue, levelId: string, bearing: number, view: { viewport: Viewport; padding: Padding; pitch: number }): number {
+  const points = cornersOf(venue, levelId)
+  const zoomAt = (deg: number): number => fitPoints(points, { ...view, bearing: deg }).zoom
+  const left = { deg: (bearing - QUARTER_TURN + FULL_TURN) % FULL_TURN, zoom: zoomAt(bearing - QUARTER_TURN) }
+  const right = { deg: (bearing + QUARTER_TURN + FULL_TURN) % FULL_TURN, zoom: zoomAt(bearing + QUARTER_TURN) }
+  const best = right.zoom > left.zoom ? right : left
+  return best.zoom - zoomAt(bearing) >= TURN_MIN_ZOOM_GAIN ? best.deg : bearing
 }
