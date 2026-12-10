@@ -1,3 +1,5 @@
+import { INTENTS } from '../config/intents'
+import { clearMetrics, readMetrics } from '../lib/metrics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { venue } from '../config/venue'
 import { tenants } from '../config/tenants'
@@ -163,6 +165,10 @@ export function SettingsDialog({ now, source, onClearParked, onClearVisits, onSi
           </details>
         </Section>
 
+        <Section id="set-insights" title="Visit insights" description="Counted on this device only. In production these go to the mall’s analytics, and the number to watch is the share of visits that reach a quieter store.">
+          <Insights />
+        </Section>
+
         <section aria-labelledby="set-danger">
           <h3 id="set-danger" className="mb-2 px-1 text-[13px] font-semibold tracking-eyebrow text-error uppercase">Danger zone</h3>
           <div className="divide-y divide-error/20 overflow-hidden rounded-lg border border-error/40 bg-background">
@@ -276,3 +282,49 @@ function StoreTable({ day }: Readonly<{ day: number }>) {
   )
 }
 
+
+/** "What visitors came for": the mock analytics view, from this device's counts. */
+function Insights() {
+  const [m, setM] = useState(readMetrics)
+  const chosen = INTENTS.map((i) => ({ i, n: m.intents[i.id] ?? 0 }))
+  const top = Math.max(1, ...chosen.map((c) => c.n))
+  const share = m.arrivals ? Math.round((m.quietArrivals / m.arrivals) * 100) : 0
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="mb-1.5 text-[13px] font-semibold text-text-emphasis">What visitors came for</p>
+        <ul className="space-y-1">
+          {chosen.map(({ i, n }) => (
+            <li key={i.id} className="flex items-center gap-2 text-[13px]">
+              <span className="w-28 shrink-0 truncate text-text-secondary">
+                <span aria-hidden="true">{i.emoji}</span> {i.label}
+              </span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+                <span className="block h-full rounded-full bg-brand-primary" style={{ width: `${(n / top) * 100}%` }} />
+              </span>
+              <span className="w-6 text-right text-text-muted tabular-nums">{n}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        <Stat label="Quiet-store visits" value={`${share}%`} detail={`${m.quietArrivals} of ${m.arrivals}`} />
+        <Stat label="Discover taps" value={String(m.discoverTaps)} />
+        <Stat label="Loops started" value={String(m.loopsStarted)} />
+      </dl>
+      <button type="button" className="text-[13px] font-semibold text-brand-primary" onClick={() => { clearMetrics(); setM(readMetrics()) }}>
+        Reset counts
+      </button>
+    </div>
+  )
+}
+
+function Stat({ label, value, detail }: Readonly<{ label: string; value: string; detail?: string }>) {
+  return (
+    <div className="rounded-md bg-surface-2 px-2 py-2">
+      <dt className="text-[11px] text-text-muted">{label}</dt>
+      <dd className="text-lg font-bold text-text-emphasis tabular-nums">{value}</dd>
+      {detail ? <dd className="text-[11px] text-text-muted">{detail}</dd> : null}
+    </div>
+  )
+}

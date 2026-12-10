@@ -10,6 +10,7 @@ import { DIRECTORY_SPONSOR } from '../config/promotions'
 import { trafficRank, trafficTier } from '../config/traffic'
 import type { Intent, IntentId } from '../config/intents'
 import { IntentChips } from './IntentChips'
+import { countDiscoverTap } from '../lib/metrics'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
@@ -257,7 +258,10 @@ function DiscoverStrip({ stores, hint, onSelect }: Readonly<{ stores: Store[]; h
           <li key={s.id} className="snap-start">
             <button
               type="button"
-              onClick={() => onSelect(s)}
+              onClick={() => {
+                countDiscoverTap()
+                onSelect(s)
+              }}
               className="flex h-full w-40 flex-col gap-0.5 rounded-lg border border-border bg-surface-2/60 p-2.5 text-left transition-colors hover:border-brand-primary/30 hover:bg-brand-tint/40"
             >
               <span className="flex items-center gap-2">
