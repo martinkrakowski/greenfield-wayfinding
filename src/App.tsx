@@ -16,6 +16,8 @@ import { useIntent } from './hooks/useIntent'
 import { buildLoop } from './lib/loop'
 import { countArrival, countLoopStart } from './lib/metrics'
 import { trafficTier } from './config/traffic'
+import { canAddStop, withDetourStop } from './lib/onTheWay'
+import { useOnTheWay } from './lib/useOnTheWay'
 import { LoopCard } from './components/LoopCard'
 import { listings } from './config/promotions'
 import { about } from './config/about'
@@ -212,6 +214,19 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     })
   }, [browseLoop, parkedDoor, startTrip])
 
+  // "On your way": one open, high-need store a short detour off this route, offered on the overview.
+  const onTheWayExclude = useMemo(() => new Set([...(arrivedAt ? [arrivedAt.id] : []), ...(activeTrip?.stops.map((s) => s.id) ?? [])]), [arrivedAt, activeTrip])
+  const isOpenNow = useCallback((s: Store) => !settings.respectHours || openStatus(s.displayName, now).open, [settings.respectHours, now])
+  const onTheWayDest = directions && selected && stores.some((s) => s.id === selected.id) ? selected : undefined
+  const onTheWay = useOnTheWay(mapData, stores, origin, onTheWayDest, isOpenNow, accessible, onTheWayExclude)
+  const addOnTheWay = useCallback(() => {
+    if (!onTheWay || !onTheWayDest || !canAddStop(activeTrip)) return
+    const trip = withDetourStop(activeTrip, onTheWay.store, onTheWayDest, { id: newTripId(), at: Date.now(), home: !!parkedDoor })
+    setActiveTrip(trip)
+    persistTrip(trip)
+    pick(onTheWay.store)
+  }, [onTheWay, onTheWayDest, activeTrip, parkedDoor, setActiveTrip, persistTrip, pick])
+
   // "Plan my trip": the AI planner (or on-device), its proposal, and Accept -> a trip.
   const planner = usePlanner({ stores, now, useAi: settings.planner === 'ai', respectHours: settings.respectHours })
   const acceptPlan = useCallback(() => {
@@ -353,6 +368,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         onClose={close}
         onArrive={arrive}
         tripStrip={tripStrip}
+        onTheWay={onTheWay && canAddStop(activeTrip) ? { name: onTheWay.store.displayName, detour: onTheWay.detour, onAdd: addOnTheWay } : undefined}
       />
     )
   } else if (showShopped) {
