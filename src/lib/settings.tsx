@@ -9,6 +9,8 @@ import { venue } from '../config/venue'
  */
 export type WalkPace = 'slow' | 'average' | 'fast'
 export type TripPlanner = 'ai' | 'device'
+/** 'auto' keeps the device's own measurement variant; the others force one (a demo control). */
+export type VariantOverride = 'auto' | 'nudged' | 'holdout'
 
 export type DemoSettings = {
   /** 'demo' pins the clock to `day` and `time` below; 'real' uses the mall's real local time. */
@@ -32,6 +34,8 @@ export type DemoSettings = {
   walkPace: WalkPace
   /** Which planner "Plan my trip" uses first. 'device' never calls the server. */
   planner: TripPlanner
+  /** Force the holdout (no nudges) or the nudged experience on this device, for demos. Events from a forced device stay out of the lift. */
+  variant: VariantOverride
 }
 
 export const WALK_SPEED: Record<WalkPace, number> = { slow: 0.9, average: venue.walkingSpeed, fast: 1.5 }
@@ -51,6 +55,7 @@ export const DEFAULT_SETTINGS: DemoSettings = {
   showProgress: true,
   walkPace: 'average',
   planner: 'ai',
+  variant: 'auto',
 }
 
 const KEY = 'greenfield.demoSettings'
@@ -79,6 +84,7 @@ export function loadSettings(): DemoSettings {
     showProgress: bool(raw.showProgress, d.showProgress),
     walkPace: raw.walkPace === 'slow' || raw.walkPace === 'fast' || raw.walkPace === 'average' ? raw.walkPace : d.walkPace,
     planner: raw.planner === 'ai' || raw.planner === 'device' ? raw.planner : d.planner,
+    variant: raw.variant === 'auto' || raw.variant === 'nudged' || raw.variant === 'holdout' ? raw.variant : d.variant,
   }
 }
 

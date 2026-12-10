@@ -29,8 +29,11 @@ const FALLBACK_NOTICE = 'The AI planner isn’t available, so this was planned o
  * "Plan my trip": runs the AI planner (or the on-device one), resolves its stops to open map
  * stores, lets the shopper swap or remove stops, and turns the result into a Trip.
  */
-export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; respectHours: boolean }) {
-  const { stores, now, useAi, respectHours } = opts
+export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; respectHours: boolean; quietBias?: boolean }) {
+  const { stores, now, respectHours } = opts
+  // `quietBias` false is the measurement holdout: the AI prompt prefers quiet stores, so the holdout plans on the device, with no quiet ordering.
+  const quietBias = opts.quietBias !== false
+  const useAi = opts.useAi && quietBias
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [streamed, setStreamed] = useState('')
@@ -69,11 +72,11 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
 
   const planLocally = useCallback(
     (text: string, notice?: string): Draft => {
-      const r = planOnDevice(text, stores, now, { respectHours })
+      const r = planOnDevice(text, stores, now, { respectHours, quietBias })
       const resolved = resolve(r.stops, 'device')
       return { text, source: 'device', summary: r.summary, notice, home: r.home, stops: resolved.stops, dropped: [...(r.dropped ?? []), ...resolved.dropped] }
     },
-    [stores, now, respectHours, resolve],
+    [stores, now, respectHours, quietBias, resolve],
   )
 
   const submit = useCallback(
@@ -117,13 +120,13 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
         if (!d) return d
         const stop = d.stops[i]
         const exclude = d.stops.map((s) => s.store.displayName)
-        const alt = alternativesFor(stop.need, stores, now, exclude, respectHours)[0]
+        const alt = alternativesFor(stop.need, stores, now, exclude, respectHours, quietBias)[0]
         if (!alt) return { ...d, notice: `No other open store for ${stop.need}.` }
         const stops = d.stops.map((s, j) => (j === i ? { store: alt, need: s.need } : s))
         return { ...d, stops, summary: describe(stops, d.home), notice: undefined }
       })
     },
-    [stores, now, respectHours],
+    [stores, now, respectHours, quietBias],
   )
 
   const remove = useCallback(

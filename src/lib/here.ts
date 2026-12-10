@@ -68,21 +68,22 @@ export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, park
 }
 
 /** The closest other stores (not services) to where the visitor is, nearest first. */
-const weighted = (n: { store: Store; distance: number }) => n.distance + TIER_PENALTY_M[trafficTier(n.store)]
+const weighted = (n: { store: Store; distance: number }, tierWeighting: boolean) => n.distance + (tierWeighting ? TIER_PENALTY_M[trafficTier(n.store)] : 0)
 
 export type NearbyStore = { store: Store; distance: number; featured?: boolean }
 
 /**
  * The closest other stores that are open (`isOpen`). One sponsored tenant within FEATURED_RADIUS_M
  * is pinned first and marked featured, but only when it is a quiet (low-tier) store: a paid
- * placement must be close and must not add to an anchor's crowd.
+ * placement must be close and must not add to an anchor's crowd. `tierWeighting` false (the
+ * measurement holdout) ranks by distance alone.
  */
-export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpen: (s: Store) => boolean, count = 4): NearbyStore[] {
+export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpen: (s: Store) => boolean, count = 4, tierWeighting = true): NearbyStore[] {
   const sorted = stores
     .filter((s) => s.id !== at.id && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
     // Quieter stores rank ahead of busier ones a few steps closer (see TIER_PENALTY_M).
-    .sort((a, b) => weighted(a) - weighted(b))
+    .sort((a, b) => weighted(a, tierWeighting) - weighted(b, tierWeighting))
   const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && trafficTier(n.store) === 'low' && promoFor(n.store.displayName)?.sponsored)
   if (!featured) return sorted.slice(0, count)
   return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
@@ -98,11 +99,11 @@ function related(s: Store, closed: Store): boolean {
  * sharing a category or an item with the closed store first, then the rest of the group, each
  * nearest to the closed one first. One open sponsored tenant within FEATURED_RADIUS_M is pinned first.
  */
-export function alternativesTo(mapData: MapData, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3): NearbyStore[] {
+export function alternativesTo(mapData: MapData, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3, tierWeighting = true): NearbyStore[] {
   const sorted = stores
     .filter((s) => s.id !== closed.id && s.group === closed.group && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, closed.space, s.space) }))
-    .sort((a, b) => weighted(a) - weighted(b))
+    .sort((a, b) => weighted(a, tierWeighting) - weighted(b, tierWeighting))
   const likeIt = sorted.filter((n) => related(n.store, closed))
   const ordered = [...likeIt, ...sorted.filter((n) => !likeIt.includes(n))]
   const featured = (likeIt.length > 0 ? likeIt : ordered).find((n) => n.distance <= FEATURED_RADIUS_M && promoFor(n.store.displayName)?.sponsored)
