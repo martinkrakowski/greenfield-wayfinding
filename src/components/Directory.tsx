@@ -6,10 +6,9 @@ import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, Icon
 import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
 import { PromoLine, SponsoredTag } from './Promo'
-import { DIRECTORY_SPONSOR } from '../config/promotions'
-import { trafficRank, trafficTier } from '../config/traffic'
 import type { Intent, IntentId } from '../config/intents'
 import { IntentChips } from './IntentChips'
+import { directorySponsor, discoverStores } from '../lib/discover'
 import { countDiscoverTap } from '../lib/metrics'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
@@ -56,30 +55,9 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
     return group === 'All' ? matched : matched.filter((s) => s.group === group)
   }, [stores, query, group])
 
-  // The one sponsored slot: only on the unfiltered list (or its own category), and only while open.
-  const sponsor = useMemo(() => {
-    if (query) return undefined
-    const s = stores.find((x) => x.displayName === DIRECTORY_SPONSOR)
-    if (!s || (group !== 'All' && s.group !== group)) return undefined
-    if (hoursOn && !openStatus(s.displayName, now).open) return undefined
-    return s
-  }, [stores, query, group, hoursOn, now])
-
-  // Discover: the quiet tenants the mall wants to send people to, open now, in the current category.
-  // With an intent it narrows to stores that fit the visit, quiet first then steady (never the
-  // anchors). The order rotates daily so each gets its turn at the front of the strip.
-  const discover = useMemo(() => {
-    if (query || intent?.hideDiscover) return []
-    const open = (s: Store) => (group === 'All' || s.group === group) && (!hoursOn || openStatus(s.displayName, now).open)
-    const fits = intent?.fits
-    const picked = fits
-      ? stores.filter((s) => open(s) && fits(s) && trafficTier(s.displayName) !== 'high' && s.group !== 'Services')
-      : stores.filter((s) => open(s) && trafficTier(s.displayName) === 'low')
-    if (picked.length === 0) return []
-    const shift = Math.floor(now.getTime() / 86_400_000) % picked.length
-    const rotated = [...picked.slice(shift), ...picked.slice(0, shift)]
-    return fits ? rotated.sort((a, b) => trafficRank(a.displayName) - trafficRank(b.displayName)) : rotated
-  }, [stores, query, group, hoursOn, now, intent])
+  const ctx = useMemo(() => ({ query, group, hoursOn, now }), [query, group, hoursOn, now])
+  const sponsor = useMemo(() => directorySponsor(stores, ctx), [stores, ctx])
+  const discover = useMemo(() => discoverStores(stores, ctx, intent), [stores, ctx, intent])
 
   const count = results.length === 1 ? '1 place' : `${results.length} places`
 

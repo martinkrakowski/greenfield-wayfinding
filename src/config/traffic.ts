@@ -40,10 +40,11 @@ export function trafficTier(displayName: string): TrafficTier {
   return TIERS[displayName] ?? 'medium'
 }
 
+const RANK: Readonly<Record<TrafficTier, number>> = { low: 0, medium: 1, high: 2 }
+
 /** For sorting: quieter stores first. */
 export function trafficRank(displayName: string): number {
-  const t = trafficTier(displayName)
-  return t === 'low' ? 0 : t === 'medium' ? 1 : 2
+  return RANK[trafficTier(displayName)]
 }
 
 /**

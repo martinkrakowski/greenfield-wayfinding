@@ -13,6 +13,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'offer', label: 'Offers' },
   { id: 'coupon', label: 'Coupons' },
 ]
+const SECTION_TITLE: Readonly<Record<Listing['kind'], string>> = { event: 'Events', offer: 'Offers', coupon: 'Coupons' }
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 type Props = {
@@ -156,7 +157,7 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose }: Readonly<Pr
           const items = section(k)
           if (items.length === 0) return filter === 'all' ? null : <p key={k} className="px-2 py-8 text-center text-[15px] text-text-muted">Nothing on right now. Check back soon.</p>
           return (
-            <Section key={k} title={k === 'event' ? 'Events' : k === 'offer' ? 'Offers' : 'Coupons'}>
+            <Section key={k} title={SECTION_TITLE[k]}>
               <ul className={cn(k === 'coupon' ? 'grid gap-2' : 'divide-y divide-border')}>
                 {items.map((r) => (
                   <li key={r.listing.id}>
@@ -185,11 +186,18 @@ function Section({ title, children }: Readonly<{ title: string; children: React.
   )
 }
 
+/** "Today", "Tmrw", or the weekday, for an event's date block. */
+function eventDayLabel(day: number, today: number): string {
+  if (day === today) return 'Today'
+  if (day === (today + 1) % 7) return 'Tmrw'
+  return DAYS[day]
+}
+
 /** An event or offer: a date block (events) or the store's dot, the title, the store, and when. */
 function ListingRow({ row, today, onGo }: Readonly<{ row: Row; today: number; onGo: (s: Store) => void }>) {
   const { listing: l, store, closedText } = row
   const isEvent = l.kind === 'event' && l.day !== undefined
-  const dayLabel = isEvent ? (l.day === today ? 'Today' : l.day === (today + 1) % 7 ? 'Tmrw' : DAYS[l.day!]) : ''
+  const dayLabel = isEvent ? eventDayLabel(l.day!, today) : ''
   return (
     <button type="button" onClick={() => onGo(store)} className={cn('flex w-full items-center gap-3 rounded-md px-2 py-3 text-left transition-colors hover:bg-surface-2', closedText && 'opacity-60')}>
       {isEvent ? (

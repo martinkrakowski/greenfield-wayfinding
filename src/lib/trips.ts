@@ -125,6 +125,7 @@ export function tripStripFor(activeTrip: Trip | undefined, stores: readonly Stor
   if (pending.length === 0) return { index: total, total, next: 'Back to your car' }
   const index = total - pending.length + 1
   const following = pending.slice(1).map((s) => stores.find((x) => x.id === s.id)).find((x): x is Store => !!x)
-  const next = following ? `Next: ${following.displayName}` : activeTrip.home ? 'Then back to your car' : 'Last stop'
+  let next = activeTrip.home ? 'Then back to your car' : 'Last stop'
+  if (following) next = `Next: ${following.displayName}`
   return { index, total, next }
 }
