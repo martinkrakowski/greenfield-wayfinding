@@ -9,6 +9,7 @@ vi.mock('../config/promotions', async (orig) => {
 
 const { alternativesTo, nearbyStores } = await import('./here')
 const { NEED_PENALTY_K } = await import('../config/traffic')
+const { newPlacementSession } = await import('./placements')
 const open = () => true
 
 describe('nearbyStores', () => {
@@ -25,11 +26,11 @@ describe('nearbyStores', () => {
     const grocery = store('Grocery Store') // high tier, sponsored by the mock
     const dan = store("Dan's Thrift Shop") // low tier, not sponsored
     const map = fakeMap({ 'Origin|Grocery Store': 10, "Origin|Dan's Thrift Shop": 30 })
-    expect(nearbyStores(map, [grocery, dan], at, open).some((n) => n.featured)).toBe(false)
+    expect(nearbyStores(map, [grocery, dan], at, open, 4, true, newPlacementSession()).some((n) => n.placement === 'paid')).toBe(false)
     const bead = store('Bead Boutique') // low tier and sponsored
     const map2 = fakeMap({ 'Origin|Grocery Store': 10, "Origin|Dan's Thrift Shop": 20, 'Origin|Bead Boutique': 50 })
-    const out = nearbyStores(map2, [grocery, dan, bead], at, open)
-    expect(out[0]).toMatchObject({ featured: true, store: { id: 'Bead Boutique' } })
+    const out = nearbyStores(map2, [grocery, dan, bead], at, open, 4, true, newPlacementSession())
+    expect(out[0]).toMatchObject({ placement: 'paid', store: { id: 'Bead Boutique' } })
   })
 
   it('a low store within 40 m outranks a high store next door', () => {
@@ -50,10 +51,10 @@ describe('alternativesTo', () => {
     const bead = store('Bead Boutique', { category: 'Crafts' })
     const dan = store("Dan's Thrift Shop", { category: 'Crafts' })
     const near = fakeMap({ "Vanessa's Craft Store|Bead Boutique": 30, "Vanessa's Craft Store|Dan's Thrift Shop": 20 })
-    expect(alternativesTo(near, [bead, dan], closed, open)[0]).toMatchObject({ featured: true, store: { id: 'Bead Boutique' } })
+    expect(alternativesTo(near, [bead, dan], closed, open, 3, true, newPlacementSession())[0]).toMatchObject({ placement: 'paid', store: { id: 'Bead Boutique' } })
     const far = fakeMap({ "Vanessa's Craft Store|Bead Boutique": 200, "Vanessa's Craft Store|Dan's Thrift Shop": 20 })
-    const out = alternativesTo(far, [bead, dan], closed, open)
-    expect(out.some((n) => n.featured)).toBe(false)
+    const out = alternativesTo(far, [bead, dan], closed, open, 3, true, newPlacementSession())
+    expect(out.some((n) => n.placement === 'paid')).toBe(false)
     expect(out[0].store.id).toBe("Dan's Thrift Shop")
   })
 

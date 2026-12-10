@@ -4,9 +4,10 @@ import { formatWalk } from '../lib/steps'
 import { useWalkSpeed } from '../lib/settings'
 import { Button, CarIcon, CloseIcon, IconButton, NextIcon, PinIcon } from '../ui'
 import { GroupDot } from './GroupDot'
-import { PromoLine, SponsoredTag } from './Promo'
+import { PlacementTag, PromoLine } from './Promo'
+import type { PlacementBasis } from '../lib/placements'
 
-export type NearbyItem = { store: Store; distance: number; featured?: boolean }
+export type NearbyItem = { store: Store; distance: number; placement?: PlacementBasis }
 
 /** On a planned trip: where it stands, and the one action that moves it on. */
 export type TripProgress = {
@@ -153,7 +154,7 @@ function NearbyLabel({ item, now }: Readonly<{ item: NearbyItem; now: Date }>) {
     <span className="min-w-0 flex-1">
       <span className="flex items-center gap-2">
         <span className="truncate text-base text-text-primary">{item.store.displayName}</span>
-        {item.featured ? <SponsoredTag /> : null}
+        <PlacementTag basis={item.placement} />
       </span>
       <PromoLine storeName={item.store.displayName} now={now} />
     </span>

@@ -63,10 +63,12 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
   }, [stores, query, group])
 
   const ctx = useMemo(() => ({ query, group, hoursOn, now }), [query, group, hoursOn, now])
-  const sponsor = useMemo(() => directorySponsor(stores, ctx), [stores, ctx])
   // The measurement holdout sees no Discover strip.
   const { nudged, track } = useMeasure()
   const discover = useMemo(() => (nudged ? discoverStores(stores, ctx, intent, distanceOf) : []), [nudged, stores, ctx, intent, distanceOf])
+  // The paid slot skips a store Discover already shows, and that store is left out of the A–Z list below, so each appears once.
+  const sponsor = useMemo(() => directorySponsor(stores, ctx, new Set(discover.map((d) => d.id)))?.store, [stores, ctx, discover])
+  const listed = useMemo(() => (sponsor ? results.filter((s) => s.id !== sponsor.id) : results), [results, sponsor])
   // Each surface names itself before the selection, so the arrival can say where it came from.
   const fromDiscover = (s: Store) => {
     track({ type: 'discover_tap' })
@@ -136,7 +138,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               <>
                 <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} distanceOf={distanceOf} sponsor={sponsor} now={now} onDiscover={fromDiscover} onSponsored={fromSponsored} />
                 <ul className="space-y-0.5">
-                  {results.map((s) => (
+                  {listed.map((s) => (
                     <li key={s.id}>
                       <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s.displayName, now).open} onSelect={fromList} />
                     </li>

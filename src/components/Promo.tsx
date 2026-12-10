@@ -1,8 +1,16 @@
 import { activeAt, promoFor, windowLabel } from '../config/promotions'
+import type { PlacementBasis } from '../lib/placements'
 
 /** The ad disclosure on a paid placement. */
 export function SponsoredTag() {
   return <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">Sponsored</span>
+}
+
+/** The disclosure on a placed row: "Sponsored" for a paid slot, "Suggested by Greenfield" for a need-based one. */
+export function PlacementTag({ basis }: Readonly<{ basis?: PlacementBasis }>) {
+  if (!basis) return null
+  if (basis === 'paid') return <SponsoredTag />
+  return <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">Suggested by Greenfield</span>
 }
 
 /** A store's current offer or event, one line, or nothing. */
