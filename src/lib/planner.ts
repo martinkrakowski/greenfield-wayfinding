@@ -65,7 +65,7 @@ function searchCandidates(query: string, stores: Store[]): Store[] {
   const nameHit = (s: Store) => s.displayName.toLowerCase().includes(q) || `${s.category} ${s.group}`.toLowerCase().includes(q)
   return searchStores(stores, q)
     .map((s, i) => ({ s, i, tier: nameHit(s) ? 0 : 1, n: itemScore(s) }))
-    .sort((a, b) => a.tier - b.tier || b.n - a.n || trafficRank(a.s.displayName) - trafficRank(b.s.displayName) || a.i - b.i)
+    .sort((a, b) => a.tier - b.tier || b.n - a.n || trafficRank(a.s) - trafficRank(b.s) || a.i - b.i)
     .map((x) => x.s)
 }
 
@@ -74,7 +74,7 @@ function mealCandidates(need: string, stores: Store[]): Store[] {
   const food = stores.filter((s) => s.group === 'Food')
   const matching = food.filter((s) => s.sells.some((item) => item.toLowerCase().includes(need)))
   // Among equally good fits, the quieter place first: it's the visit that helps the mall most.
-  const quiet = (a: Store, b: Store) => trafficRank(a.displayName) - trafficRank(b.displayName)
+  const quiet = (a: Store, b: Store) => trafficRank(a) - trafficRank(b)
   return [...[...matching].sort(quiet), ...food.filter((s) => !matching.includes(s)).sort(quiet)]
 }
 

@@ -1,5 +1,5 @@
 import type { Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
-import { tenants } from '../config/tenants'
+import { tenantRecord } from '../config/tenants'
 
 export type Store = {
   id: string
@@ -59,7 +59,7 @@ export function buildDirectory(mapData: MapData): Store[] {
       category,
       group: groupFor(categories),
       description: p.description ?? '',
-      sells: tenants[displayName]?.sells ?? [],
+      sells: tenantRecord(p.id, displayName)?.record.sells ?? [],
       space,
     })
   }

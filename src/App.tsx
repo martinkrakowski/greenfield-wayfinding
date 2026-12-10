@@ -235,7 +235,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       return
     }
     setArrivedAt(selected)
-    if (stores.some((s) => s.id === selected.id)) countArrival(trafficTier(selected.displayName) === 'low')
+    if (stores.some((s) => s.id === selected.id)) countArrival(trafficTier(selected) === 'low')
     if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
     if (activeTrip) {
       // On a trip: this stop is done. Show the "Stop done" card with what's nearby; its Continue

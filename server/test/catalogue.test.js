@@ -1,8 +1,8 @@
 'use strict';
 
-// The catalogue must match src/config/tenants.ts: every store name, its sells list, and the slug
-// the client derives with storeSlug (src/lib/plan.ts). The tenants file is parsed with a regex
-// because it is TypeScript, not a module this server can import.
+// The catalogue must match src/data/tenants.json: every store name, its sells list, and the slug
+// the client derives with storeSlug (src/lib/plan.ts). The tenants file is the single source of truth;
+// catalogue.json is generated from it by `npm run catalogue`.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,23 +10,23 @@ const fs = require('fs');
 const path = require('path');
 const { CATALOGUE, storeSlug } = require('../lib/catalogue');
 
-const TENANTS_PATH = path.join(__dirname, '../../src/config/tenants.ts');
+const TENANTS_PATH = path.join(__dirname, '../../src/data/tenants.json');
+const CATALOGUE_PATH = path.join(__dirname, '../catalogue.json');
 
+const loadTenants = () => JSON.parse(fs.readFileSync(TENANTS_PATH, 'utf8'));
 const parseTenants = () => {
-  const source = fs.readFileSync(TENANTS_PATH, 'utf8');
-  const body = source.slice(source.indexOf('export const tenants'));
-  const keyRe = /^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_]\w*))\s*:\s*\{/;
-  const stores = [];
-  for (const line of body.split('\n')) {
-    const m = line.match(keyRe);
-    if (!m) continue;
-    const name = m[1] ?? m[2] ?? m[3];
-    const sellsMatch = line.match(/sells: \[(.*?)\]/);
-    const sells = sellsMatch ? [...sellsMatch[1].matchAll(/'([^']*)'|"([^"]*)"/g)].map((x) => x[1] ?? x[2]) : [];
-    stores.push({ name, sells });
-  }
-  return stores;
+  const [records] = Object.values(loadTenants());
+  return Object.values(records).map((r) => ({ name: r.name, sells: r.sells }));
 };
+
+test('catalogue.json is exactly what scripts/build-catalogue.mjs generates from tenants.json', async () => {
+  const { buildCatalogue } = await import('../../scripts/build-catalogue.mjs');
+  assert.equal(
+    fs.readFileSync(CATALOGUE_PATH, 'utf8'),
+    buildCatalogue(loadTenants()),
+    'server/catalogue.json is out of date or hand-edited: run `npm run catalogue` at the repo root',
+  );
+});
 
 test('every store in tenants.ts is in catalogue.json with the right slug and sells list', () => {
   const stores = parseTenants();
