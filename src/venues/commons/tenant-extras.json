@@ -1,0 +1,582 @@
+{
+  "occ-aldermoor-fenwick": {
+    "sells": [
+      "clothing",
+      "homeware",
+      "jackets",
+      "accessories",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-larkspur-hale": {
+    "sells": [
+      "home decor",
+      "garden supplies",
+      "furniture",
+      "kitchenware",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-thistle-thread": {
+    "sells": [
+      "clothing",
+      "knitwear",
+      "jeans",
+      "accessories"
+    ],
+    "description": ""
+  },
+  "occ-oakmere-optical": {
+    "sells": [
+      "eye tests",
+      "glasses",
+      "sunglasses",
+      "contact lenses"
+    ],
+    "description": ""
+  },
+  "occ-bramble-bakehouse": {
+    "sells": [
+      "bread",
+      "pastries",
+      "coffee",
+      "breakfast",
+      "cakes"
+    ],
+    "description": ""
+  },
+  "occ-sundial-watches": {
+    "sells": [
+      "watches",
+      "watch straps",
+      "jewellery",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-pinecone-toys": {
+    "sells": [
+      "toys",
+      "games",
+      "puzzles",
+      "kids gifts"
+    ],
+    "description": ""
+  },
+  "occ-velvet-orchid": {
+    "sells": [
+      "beauty",
+      "skincare",
+      "makeup",
+      "perfume",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-copperleaf-electronics": {
+    "sells": [
+      "electronics",
+      "headphones",
+      "cameras",
+      "chargers",
+      "phone accessories"
+    ],
+    "description": ""
+  },
+  "occ-hollow-reed-books": {
+    "sells": [
+      "books",
+      "magazines",
+      "stationery",
+      "greeting cards"
+    ],
+    "description": ""
+  },
+  "occ-marlow-finch-shoes": {
+    "sells": [
+      "shoes",
+      "boots",
+      "trainers",
+      "socks"
+    ],
+    "description": ""
+  },
+  "occ-ginger-spoon": {
+    "sells": [
+      "ice cream",
+      "sundaes",
+      "dessert",
+      "treats"
+    ],
+    "description": ""
+  },
+  "occ-harvest-lane-market": {
+    "sells": [
+      "groceries",
+      "fresh produce",
+      "snacks",
+      "drinks"
+    ],
+    "description": ""
+  },
+  "occ-quill-ink-stationers": {
+    "sells": [
+      "stationery",
+      "notebooks",
+      "pens",
+      "greeting cards"
+    ],
+    "description": ""
+  },
+  "occ-juniper-pharmacy": {
+    "sells": [
+      "pharmacy",
+      "prescriptions",
+      "vitamins",
+      "first aid",
+      "toiletries"
+    ],
+    "description": ""
+  },
+  "occ-guest-services": {
+    "sells": [
+      "information",
+      "lost and found",
+      "gift cards",
+      "wheelchair loans"
+    ],
+    "description": ""
+  },
+  "occ-saltwater-sports": {
+    "sells": [
+      "sportswear",
+      "swimwear",
+      "sports gear",
+      "trainers"
+    ],
+    "description": ""
+  },
+  "occ-ember-oak-grill": {
+    "sells": [
+      "steak",
+      "burgers",
+      "dinner",
+      "lunch"
+    ],
+    "description": ""
+  },
+  "occ-noodle-lantern": {
+    "sells": [
+      "noodles",
+      "ramen",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ],
+    "description": ""
+  },
+  "occ-tidepool-pets": {
+    "sells": [
+      "pet food",
+      "pet toys",
+      "aquariums",
+      "pet supplies"
+    ],
+    "description": ""
+  },
+  "occ-amber-wick": {
+    "sells": [
+      "candles",
+      "home fragrance",
+      "gifts",
+      "candle holders"
+    ],
+    "description": ""
+  },
+  "occ-lark-stitch-fabrics": {
+    "sells": [
+      "fabrics",
+      "sewing supplies",
+      "yarn",
+      "craft supplies",
+      "crafts"
+    ],
+    "description": ""
+  },
+  "occ-fable-kids": {
+    "sells": [
+      "kids clothing",
+      "pyjamas",
+      "baby clothes",
+      "kids gifts"
+    ],
+    "description": ""
+  },
+  "occ-brightbyte-phones": {
+    "sells": [
+      "phones",
+      "phone plans",
+      "phone accessories",
+      "chargers"
+    ],
+    "description": ""
+  },
+  "occ-mossgate-gifts": {
+    "sells": [
+      "gifts",
+      "cards",
+      "candles",
+      "home decor",
+      "souvenirs"
+    ],
+    "description": ""
+  },
+  "occ-wren-nest-jewellers": {
+    "sells": [
+      "jewellery",
+      "rings",
+      "necklaces",
+      "watches",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-tangerine-smoothie-bar": {
+    "sells": [
+      "smoothies",
+      "juice",
+      "snacks",
+      "breakfast"
+    ],
+    "description": ""
+  },
+  "occ-corner-cobbler": {
+    "sells": [
+      "shoe repair",
+      "key cutting",
+      "engraving",
+      "heel repair"
+    ],
+    "description": ""
+  },
+  "occ-petal-press": {
+    "sells": [
+      "flowers",
+      "bouquets",
+      "florist",
+      "plants",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-northbound-outfitters": {
+    "sells": [
+      "outdoor clothing",
+      "jackets",
+      "boots",
+      "camping gear"
+    ],
+    "description": ""
+  },
+  "occ-cinder-vinyl": {
+    "sells": [
+      "records",
+      "vinyl",
+      "turntables",
+      "music gifts"
+    ],
+    "description": ""
+  },
+  "occ-lumen-lighting": {
+    "sells": [
+      "lamps",
+      "light fittings",
+      "light bulbs",
+      "home decor"
+    ],
+    "description": ""
+  },
+  "occ-glasshouse-plants": {
+    "sells": [
+      "plants",
+      "succulents",
+      "pots",
+      "plant care",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-tallow-sage": {
+    "sells": [
+      "soap",
+      "bath bombs",
+      "candles",
+      "beauty",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-paper-kite-toys": {
+    "sells": [
+      "toys",
+      "kites",
+      "craft kits",
+      "kids gifts",
+      "crafts"
+    ],
+    "description": ""
+  },
+  "occ-hearthstone-homeware": {
+    "sells": [
+      "kitchenware",
+      "cookware",
+      "tableware",
+      "home decor"
+    ],
+    "description": ""
+  },
+  "occ-almond-tree-cafe": {
+    "sells": [
+      "coffee",
+      "pastries",
+      "breakfast",
+      "light lunch"
+    ],
+    "description": ""
+  },
+  "occ-sunbeam-activewear": {
+    "sells": [
+      "activewear",
+      "yoga wear",
+      "sports bras",
+      "trainers"
+    ],
+    "description": ""
+  },
+  "occ-pageturner-comics": {
+    "sells": [
+      "comics",
+      "graphic novels",
+      "collectibles",
+      "board games"
+    ],
+    "description": ""
+  },
+  "occ-gadget-garage": {
+    "sells": [
+      "gadgets",
+      "headphones",
+      "smart home",
+      "chargers"
+    ],
+    "description": ""
+  },
+  "occ-ivory-lace-bridal": {
+    "sells": [
+      "bridal gowns",
+      "wedding dresses",
+      "veils",
+      "formal wear"
+    ],
+    "description": ""
+  },
+  "occ-stitch-in-time": {
+    "sells": [
+      "alterations",
+      "tailoring",
+      "hemming",
+      "clothing repair"
+    ],
+    "description": ""
+  },
+  "occ-orbit-gaming": {
+    "sells": [
+      "video games",
+      "consoles",
+      "controllers",
+      "gaming accessories"
+    ],
+    "description": ""
+  },
+  "occ-honeycomb-beauty": {
+    "sells": [
+      "beauty",
+      "nails",
+      "makeup",
+      "brows",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-rainbow-block-toys": {
+    "sells": [
+      "toys",
+      "building blocks",
+      "games",
+      "kids gifts"
+    ],
+    "description": ""
+  },
+  "occ-ridgeline-travel": {
+    "sells": [
+      "travel bookings",
+      "holidays",
+      "flights",
+      "travel insurance"
+    ],
+    "description": ""
+  },
+  "occ-cobalt-dental": {
+    "sells": [
+      "dentist",
+      "dental check-ups",
+      "teeth cleaning",
+      "dental care"
+    ],
+    "description": ""
+  },
+  "occ-pretzel-post": {
+    "sells": [
+      "pretzels",
+      "quick bite",
+      "snacks",
+      "lunch"
+    ],
+    "description": ""
+  },
+  "occ-charge-and-go": {
+    "sells": [
+      "phone chargers",
+      "power banks",
+      "cables",
+      "phone accessories"
+    ],
+    "description": ""
+  },
+  "occ-lucky-charm-cart": {
+    "sells": [
+      "charms",
+      "charm bracelets",
+      "jewellery",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-fresh-press-juice": {
+    "sells": [
+      "juice",
+      "smoothies",
+      "cold-pressed juice",
+      "snacks"
+    ],
+    "description": ""
+  },
+  "occ-gilded-nib": {
+    "sells": [
+      "pens",
+      "fountain pens",
+      "ink",
+      "stationery",
+      "gifts"
+    ],
+    "description": ""
+  },
+  "occ-snap-and-shine": {
+    "sells": [
+      "phone cases",
+      "screen protectors",
+      "phone accessories",
+      "chargers"
+    ],
+    "description": ""
+  },
+  "occ-cocoa-cart": {
+    "sells": [
+      "hot chocolate",
+      "cocoa",
+      "sweets",
+      "treats",
+      "coffee"
+    ],
+    "description": ""
+  },
+  "occ-saffron-table": {
+    "sells": [
+      "curry",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ],
+    "description": ""
+  },
+  "occ-barrel-bun-burgers": {
+    "sells": [
+      "burgers",
+      "fries",
+      "milkshakes",
+      "lunch",
+      "dinner"
+    ],
+    "description": ""
+  },
+  "occ-steamed-sealed": {
+    "sells": [
+      "dumplings",
+      "lunch",
+      "dinner",
+      "quick bite",
+      "vegetarian"
+    ],
+    "description": ""
+  },
+  "occ-knotted-crust-pizza": {
+    "sells": [
+      "pizza",
+      "slices",
+      "lunch",
+      "dinner",
+      "quick bite"
+    ],
+    "description": ""
+  },
+  "occ-honey-crumb-waffles": {
+    "sells": [
+      "waffles",
+      "sweets",
+      "dessert",
+      "coffee",
+      "treats"
+    ],
+    "description": ""
+  },
+  "occ-greenbowl-salads": {
+    "sells": [
+      "salads",
+      "grain bowls",
+      "lunch",
+      "quick bite",
+      "vegetarian"
+    ],
+    "description": ""
+  },
+  "occ-mango-tide": {
+    "sells": [
+      "juice",
+      "smoothies",
+      "tropical fruit",
+      "snacks"
+    ],
+    "description": ""
+  },
+  "occ-spice-route-curry": {
+    "sells": [
+      "curry",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ],
+    "description": ""
+  }
+}

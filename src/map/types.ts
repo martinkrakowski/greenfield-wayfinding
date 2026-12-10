@@ -23,6 +23,12 @@ export type OccupantInfo = {
   levelId: string
   tier?: TrafficTier
   hours?: WeekHours
+  /** Set when the venue names the directory group, category label and slug itself (the legacy adapter leaves them to the app). */
+  group?: 'Food' | 'Shopping' | 'Services'
+  category?: string
+  slug?: string
+  /** The place id routes go to; the occupant's space when absent. */
+  target?: string
 }
 
 export type RouteFailure = 'no-origin' | 'no-step-free' | 'no-route' | 'failed'
