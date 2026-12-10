@@ -65,9 +65,13 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
   const ctx = useMemo(() => ({ query, group, hoursOn, now }), [query, group, hoursOn, now])
   // The measurement holdout sees no Discover strip.
   const { nudged, track } = useMeasure()
-  const discover = useMemo(() => (nudged ? discoverStores(stores, ctx, intent, distanceOf) : []), [nudged, stores, ctx, intent, distanceOf])
-  // The paid slot skips a store Discover already shows, and that store is left out of the A–Z list below, so each appears once.
-  const sponsor = useMemo(() => directorySponsor(stores, ctx, new Set(discover.map((d) => d.id)))?.store, [stores, ctx, discover])
+  // The paid slot picks first; Discover and the A–Z list below then leave that store out, so each appears once.
+  // (Sponsored stores are quiet ones, so skipping Discover's stores instead would leave the slot empty.)
+  const sponsor = useMemo(() => directorySponsor(stores, ctx)?.store, [stores, ctx])
+  const discover = useMemo(
+    () => (nudged ? discoverStores(stores, ctx, intent, distanceOf).filter((s) => s.id !== sponsor?.id) : []),
+    [nudged, stores, ctx, intent, distanceOf, sponsor],
+  )
   const listed = useMemo(() => (sponsor ? results.filter((s) => s.id !== sponsor.id) : results), [results, sponsor])
   // Each surface names itself before the selection, so the arrival can say where it came from.
   const fromDiscover = (s: Store) => {
