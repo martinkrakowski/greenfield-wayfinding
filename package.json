@@ -9,12 +9,19 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "catalogue": "node scripts/build-catalogue.mjs"
+    "catalogue": "node scripts/build-catalogue.mjs",
+    "vendor-sdk": "node scripts/vendor-sdk.mjs",
+    "check:vendor": "node scripts/check-vendor.mjs"
   },
   "dependencies": {
     "@mappedin/mappedin-js": "^6.33.0",
     "@mappedin/react-sdk": "^6.33.0",
+    "@wayfind-sdk/core": "file:vendor/wayfind-sdk/wayfind-sdk-core-0.0.0.tgz",
+    "@wayfind-sdk/fixtures": "file:vendor/wayfind-sdk/wayfind-sdk-fixtures-0.0.0.tgz",
+    "@wayfind-sdk/maplibre": "file:vendor/wayfind-sdk/wayfind-sdk-maplibre-0.0.0.tgz",
+    "@wayfind-sdk/react": "file:vendor/wayfind-sdk/wayfind-sdk-react-0.0.0.tgz",
     "clsx": "^2.1.1",
+    "maplibre-gl": "^6.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3"
@@ -30,5 +37,11 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@wayfind-sdk/core": "$@wayfind-sdk/core",
+    "@wayfind-sdk/fixtures": "$@wayfind-sdk/fixtures",
+    "@wayfind-sdk/maplibre": "$@wayfind-sdk/maplibre",
+    "@wayfind-sdk/react": "$@wayfind-sdk/react"
   }
 }

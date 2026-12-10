@@ -7,6 +7,8 @@
 FROM --platform=$BUILDPLATFORM docker.io/library/node:22.23.3-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
+# The SDK is vendored as packed tarballs (package.json depends on them with file: specs).
+COPY vendor ./vendor
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
 # Mappedin credentials are compiled into the browser bundle, so they are public by design; the
