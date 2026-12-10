@@ -73,32 +73,41 @@ const weighted = (n: { store: Store; distance: number }) => n.distance + TIER_PE
 export type NearbyStore = { store: Store; distance: number; featured?: boolean }
 
 /**
- * The closest other stores. One sponsored tenant within FEATURED_RADIUS_M is pinned first and
- * marked featured; it must already be close, so a paid placement never sends someone far away.
+ * The closest other stores that are open (`isOpen`). One sponsored tenant within FEATURED_RADIUS_M
+ * is pinned first and marked featured, but only when it is a quiet (low-tier) store: a paid
+ * placement must be close and must not add to an anchor's crowd.
  */
-export function nearbyStores(mapData: MapData, stores: Store[], at: Store, count = 4): NearbyStore[] {
+export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpen: (s: Store) => boolean, count = 4): NearbyStore[] {
   const sorted = stores
-    .filter((s) => s.id !== at.id && s.group !== 'Services')
+    .filter((s) => s.id !== at.id && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
     // Quieter stores rank ahead of busier ones a few steps closer (see TIER_PENALTY_M).
     .sort((a, b) => weighted(a) - weighted(b))
-  const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && promoFor(n.store.displayName)?.sponsored)
+  const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && trafficTier(n.store.displayName) === 'low' && promoFor(n.store.displayName)?.sponsored)
   if (!featured) return sorted.slice(0, count)
   return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
 }
 
+/** Does `s` sell the same kind of thing as `closed`: the same category, or a shared item? */
+function related(s: Store, closed: Store): boolean {
+  return s.category === closed.category || s.sells.some((item) => closed.sells.includes(item))
+}
+
 /**
- * Open stores to suggest when the destination is closed: the same kind of store (Shopping or Food),
- * nearest to the closed one first. One open sponsored tenant of that kind is pinned first.
+ * Open stores to suggest when the destination is closed: the same group (Shopping or Food), those
+ * sharing a category or an item with the closed store first, then the rest of the group, each
+ * nearest to the closed one first. One open sponsored tenant within FEATURED_RADIUS_M is pinned first.
  */
 export function alternativesTo(mapData: MapData, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3): NearbyStore[] {
   const sorted = stores
     .filter((s) => s.id !== closed.id && s.group === closed.group && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, closed.space, s.space) }))
     .sort((a, b) => weighted(a) - weighted(b))
-  const featured = sorted.find((n) => promoFor(n.store.displayName)?.sponsored)
-  if (!featured) return sorted.slice(0, count)
-  return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
+  const likeIt = sorted.filter((n) => related(n.store, closed))
+  const ordered = [...likeIt, ...sorted.filter((n) => !likeIt.includes(n))]
+  const featured = (likeIt.length > 0 ? likeIt : ordered).find((n) => n.distance <= FEATURED_RADIUS_M && promoFor(n.store.displayName)?.sponsored)
+  if (!featured) return ordered.slice(0, count)
+  return [{ ...featured, featured: true }, ...ordered.filter((n) => n !== featured)].slice(0, count)
 }
 
 /** "Back to my car": the parked entrance as a route destination. */
