@@ -65,8 +65,8 @@ const COUNTERS = {
   },
 };
 
-/** The report from stored events and check-ins. Pure, so tests can feed it records. */
-const buildReport = (events, checkins, nowMs) => {
+/** Rows and per-week device sets, created on first use. */
+const makeTally = () => {
   const names = new Map(CATALOGUE.map((c) => [c.slug, c]));
   const rows = new Map();
   const sessions = new Map();
@@ -82,26 +82,39 @@ const buildReport = (events, checkins, nowMs) => {
     if (!sessions.has(week)) sessions.set(week, { nudged: new Set(), holdout: new Set() });
     return sessions.get(week);
   };
+  return { rows, rowFor, weekSessions };
+};
+
+const addEvent = (tally, e) => {
+  const week = weekOf(e.at);
+  if (!e.forced) tally.weekSessions(week)[e.variant].add(e.sid);
+  if (e.store && COUNTERS[e.type]) COUNTERS[e.type](tally.rowFor(week, e.store), e);
+  return week;
+};
+
+const addCheckin = (tally, r) => {
+  const week = weekOf(r.at);
+  if (r.store && !r.forced) tally.rowFor(week, r.store).verified += 1;
+  return week;
+};
+
+const finish = (tally) =>
+  [...tally.rows.values()]
+    .map((row) => {
+      const s = tally.weekSessions(row.week);
+      return { ...row, lift: liftOf(row, { nudged: s.nudged.size, holdout: s.holdout.size }) };
+    })
+    .sort((a, b) => b.week.localeCompare(a.week) || b.impressions - a.impressions || a.name.localeCompare(b.name));
+
+/** The report from stored events and check-ins. Pure, so tests can feed it records. */
+const buildReport = (events, checkins, nowMs) => {
+  const tally = makeTally();
   const weeks = new Set([weekOf(nowMs)]);
-  for (const e of events) {
-    const week = weekOf(e.at);
-    weeks.add(week);
-    if (!e.forced) weekSessions(week)[e.variant].add(e.sid);
-    if (e.store && COUNTERS[e.type]) COUNTERS[e.type](rowFor(week, e.store), e);
-  }
-  for (const r of checkins) {
-    const week = weekOf(r.at);
-    weeks.add(week);
-    if (r.store && !r.forced) rowFor(week, r.store).verified += 1;
-  }
-  for (const week of weeks) for (const c of CATALOGUE) if (c.traffic === 'low') rowFor(week, c.slug);
-  const out = [...rows.values()].map((row) => {
-    const s = weekSessions(row.week);
-    const counts = { nudged: s.nudged.size, holdout: s.holdout.size };
-    return { ...row, lift: liftOf(row, counts) };
-  });
-  out.sort((a, b) => b.week.localeCompare(a.week) || b.impressions - a.impressions || a.name.localeCompare(b.name));
-  return { ok: true, weeks: [...weeks].sort().reverse(), rows: out };
+  for (const e of events) weeks.add(addEvent(tally, e));
+  for (const r of checkins) weeks.add(addCheckin(tally, r));
+  const quiet = CATALOGUE.filter((c) => c.traffic === 'low');
+  for (const week of weeks) for (const c of quiet) tally.rowFor(week, c.slug);
+  return { ok: true, weeks: [...weeks].sort((a, b) => b.localeCompare(a)), rows: finish(tally) };
 };
 
 const CSV_COLUMNS = ['week', 'slug', 'name', 'quiet', 'impressions', 'taps', 'arrivals', 'verified', 'nudgedArrivals', 'holdoutArrivals', 'lift'];

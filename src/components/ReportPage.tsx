@@ -51,7 +51,7 @@ export function ReportPage() {
       <p className="mt-1 text-gray-600">Exposure each quiet tenant received from the browsing loop, week by week, with lift against the holdout.</p>
       <form onSubmit={load} className="mt-4 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1">
-          Report secret
+          <span>Report secret</span>
           <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" className="rounded border border-gray-300 px-2 py-1" />
         </label>
         <button type="submit" disabled={busy || secret === ''} className="rounded bg-gray-900 px-3 py-1.5 text-white disabled:opacity-50">
@@ -67,7 +67,7 @@ export function ReportPage() {
         <section className="mt-4">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
-              Week of
+              <span>Week of</span>
               <select value={week} onChange={(e) => setWeek(e.target.value)} className="rounded border border-gray-300 px-2 py-1">
                 {report.weeks.map((w) => (
                   <option key={w} value={w}>
