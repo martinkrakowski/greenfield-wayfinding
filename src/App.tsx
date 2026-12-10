@@ -13,6 +13,8 @@ import { ConfirmDialog } from './components/ConfirmDialog'
 import { AboutDialog } from './components/AboutDialog'
 import { DealsDialog } from './components/DealsDialog'
 import { useIntent } from './hooks/useIntent'
+import { buildLoop } from './lib/loop'
+import { LoopCard } from './components/LoopCard'
 import { listings } from './config/promotions'
 import { about } from './config/about'
 import { alternativesTo, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
@@ -24,7 +26,7 @@ import { hoursLineFor, openStatus, opensLabel } from './lib/hours'
 import { clearVisits, recordVisit } from './lib/history'
 import { clearTrips, firstPendingStore, isTripTarget, newTripId, tripStripFor } from './lib/trips'
 import type { Trip } from './lib/plan'
-import { SettingsProvider, useSettings } from './lib/settings'
+import { SettingsProvider, useSettings, useWalkSpeed } from './lib/settings'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TripsList } from './components/TripsList'
 import { PlanSheet } from './components/PlanSheet'
@@ -39,6 +41,8 @@ import { ArrivedBanner } from './components/ArrivedBanner'
 import { MapBrand } from './components/MapBrand'
 import { Loading, LoadError } from './components/LoadScreens'
 
+/** The browsing loop's walking budget, in minutes. */
+const LOOP_BUDGET_MIN = 15
 /** Collapsed sheet height on phones: the grip, the search row and the "You're at" strip; the next step during a route. */
 const PEEK_DIRECTORY_PX = 196
 const PEEK_ROUTE_PX = 264
@@ -176,6 +180,26 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     finishTrip(trip, 'done')
     return true
   }, [activeTrip, arrivedAt, finishTrip, persistTrip, pick, stores, parkedDoor, parked, setActiveTrip])
+
+  // "Just browsing": a walk past the quiet shops, about LOOP_BUDGET_MIN of walking, from where the visitor is.
+  const walkSpeed = useWalkSpeed()
+  const browseLoop = useMemo(() => {
+    if (intent?.id !== 'browse' || !origin) return undefined
+    const isOpen = (s: Store) => !settings.respectHours || openStatus(s.displayName, now).open
+    return buildLoop(mapData, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedDoor)
+  }, [intent, origin, mapData, stores, settings.respectHours, now, walkSpeed, parkedDoor])
+  const startLoop = useCallback(() => {
+    if (!browseLoop) return
+    startTrip({
+      id: newTripId(),
+      at: Date.now(),
+      text: 'Browsing loop',
+      source: 'device',
+      home: !!parkedDoor,
+      status: 'active',
+      stops: browseLoop.stops.map((s) => ({ id: s.id, need: 'browse', done: false })),
+    })
+  }, [browseLoop, parkedDoor, startTrip])
 
   // "Plan my trip": the AI planner (or on-device), its proposal, and Accept -> a trip.
   const planner = usePlanner({ stores, now, useAi: settings.planner === 'ai', respectHours: settings.respectHours })
@@ -330,6 +354,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         stores={stores}
         intent={intent}
         onIntentChange={setIntent}
+        loopCard={browseLoop ? <LoopCard loop={browseLoop} endLabel={parkedDoor ? parked.label : undefined} onStart={startLoop} /> : undefined}
         onSelect={select}
         onSearchFocus={() => (isDesktop ? setCollapsed(false) : setSnap('full'))}
         shoppedCount={shopped.length}
