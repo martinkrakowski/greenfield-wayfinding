@@ -1,4 +1,4 @@
-import { promoFor } from '../config/promotions'
+import { activeAt, promoFor, windowLabel } from '../config/promotions'
 
 /** The ad disclosure on a paid placement. */
 export function SponsoredTag() {
@@ -6,13 +6,16 @@ export function SponsoredTag() {
 }
 
 /** A store's current offer or event, one line, or nothing. */
-export function PromoLine({ storeName }: Readonly<{ storeName: string }>) {
+export function PromoLine({ storeName, now }: Readonly<{ storeName: string; now: Date }>) {
   const promo = promoFor(storeName)?.promo
-  if (!promo) return null
+  if (!promo || !activeAt(promo, now)) return null
+  // An event's text already names its day, so only offers get the generated window.
+  const when = promo.kind === 'offer' ? windowLabel(promo, now) : ''
   return (
     <span className="block truncate text-[13px] text-brand-on-tint">
       {promo.kind === 'event' ? 'Event: ' : 'Offer: '}
       {promo.text}
+      {when ? ` · ${when}` : ''}
     </span>
   )
 }

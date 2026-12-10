@@ -20,6 +20,8 @@ export type ClosedGateInfo = {
 
 type Props = {
   store: Store
+  /** Time used for offers that run only in a window. */
+  now: Date
   /** Where the route starts: the parking entrance, or the store the visitor arrived at. */
   originLabel: string
   fromParking: boolean
@@ -70,7 +72,7 @@ export function RoutePanel(p: Readonly<Props>) {
 
   const header = <PanelHeader store={store} hoursLine={p.hoursLine} onBack={p.onClose} />
 
-  if (p.closedGate) return <ClosedGate header={header} store={store} gate={p.closedGate} onBack={p.onClose} />
+  if (p.closedGate) return <ClosedGate header={header} store={store} gate={p.closedGate} now={p.now} onBack={p.onClose} />
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -199,7 +201,7 @@ function PanelHeader({ store, hoursLine, onBack }: Readonly<{ store: Store; hour
 }
 
 /** Shown instead of directions when the store is closed: say so, offer to go anyway or look elsewhere. */
-function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNode; store: Store; gate: ClosedGateInfo; onBack: () => void }>) {
+function ClosedGate({ header, store, gate, now, onBack }: Readonly<{ header: ReactNode; store: Store; gate: ClosedGateInfo; now: Date; onBack: () => void }>) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {header}
@@ -225,7 +227,7 @@ function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNod
                       <span className="truncate text-base text-text-primary">{a.store.displayName}</span>
                       {a.featured ? <SponsoredTag /> : null}
                     </span>
-                    <PromoLine storeName={a.store.displayName} />
+                    <PromoLine storeName={a.store.displayName} now={now} />
                   </span>
                   <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{a.store.category}</span>
                   <NextIcon className="text-text-muted" />

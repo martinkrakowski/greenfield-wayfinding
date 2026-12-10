@@ -19,7 +19,7 @@ import { trafficTier } from './config/traffic'
 import { canAddStop, withDetourStop } from './lib/onTheWay'
 import { useOnTheWay } from './lib/useOnTheWay'
 import { LoopCard } from './components/LoopCard'
-import { listings } from './config/promotions'
+import { inDateWindow, listings } from './config/promotions'
 import { about } from './config/about'
 import { alternativesTo, distanceBetween, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
 import { useViewport } from './lib/useViewport'
@@ -94,7 +94,6 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [dealsOpen, setDealsOpen] = useState(false)
-  const { intent, setIntent } = useIntent()
   const [collapsed, setCollapsed] = useState(false)
   const [recenterKey, setRecenterKey] = useState(0)
   const mapActions = useRef<MapActions | null>(null)
@@ -112,6 +111,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   // Route whenever destination, start or accessibility changes; each new route starts at the overview.
   // Opening hours: a closed store asks before routing ("Navigate anyway"); open ones show when they close.
   const { now, source: clockSource } = useNow()
+  const { intent, setIntent } = useIntent(now)
   const [goAnywayId, setGoAnywayId] = useState<string>()
   const selectedStatus = settings.respectHours && selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
   // A closed store, trip stop or not, asks first ("Navigate anyway"); the trip stays active through the gate.
@@ -343,6 +343,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     panelBody = (
       <RoutePanel
         store={selected}
+        now={now}
         originLabel={here?.label ?? parked.label}
         fromParking={here?.kind !== 'store'}
         steps={steps}
@@ -451,7 +452,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         {panelBody}
       </PanelShell>
 
-      <MapBrand onOpen={() => setAboutOpen(true)} onOpenDeals={() => setDealsOpen(true)} dealsCount={listings.length} />
+      <MapBrand onOpen={() => setAboutOpen(true)} onOpenDeals={() => setDealsOpen(true)} dealsCount={listings.filter((l) => inDateWindow(l, now)).length} />
 
       <MapControls
         isDesktop={isDesktop}
@@ -517,6 +518,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       {nearbyOpen && arrivedAt ? (
         <NearbyDialog
           hereLabel={arrivedAt.displayName}
+          now={now}
           restroom={nearbyFromHere.restroom}
           nearby={nearbyFromHere.nearby}
           parkedLabel={parkedDoor ? parked.label : undefined}

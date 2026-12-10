@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MAX_STOPS, storeSlug, type PlanStop, type Trip } from './plan'
-import { alternativesFor, planOnDevice } from './planner'
+import { alternativesFor, leftOutNotice, planOnDevice } from './planner'
+import { trafficTier } from '../config/traffic'
 import { requestPlan } from './plan-sse'
 import { openStatus } from './hours'
 import type { Store } from './stores'
 import type { PlanSheetProposal } from '../components/PlanSheet'
 
 /** A proposal with each stop resolved to a map store. */
-type Draft = { text: string; source: 'ai' | 'device'; summary: string; notice?: string; home: boolean; stops: { store: Store; need: string }[] }
+type DraftStop = { store: Store; need: string; suggested?: boolean }
+type Draft = { text: string; source: 'ai' | 'device'; summary: string; notice?: string; home: boolean; stops: DraftStop[]; dropped: string[] }
 
 const NOTICE: Record<string, string> = {
   'over-budget': 'The AI planner is resting for today, so this was planned on your device.',
@@ -15,7 +17,7 @@ const NOTICE: Record<string, string> = {
   timeout: 'The AI planner took too long, so this was planned on your device.',
 }
 /** The proposal's one-line summary after the shopper edits it (the AI's prose no longer matches). */
-function describe(stops: { store: Store; need: string }[], home: boolean): string {
+function describe(stops: DraftStop[], home: boolean): string {
   if (stops.length === 0) return home ? 'Just back to your car.' : 'No stops left. Try a new request.'
   const items = stops.map((s) => `${s.need} at ${s.store.displayName}`).join(', ')
   return `${stops.length} stop${stops.length === 1 ? '' : 's'}: ${items}${home ? ', then back to your car' : ''}.`
@@ -39,18 +41,28 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
 
   const isOpenNow = useCallback((s: Store) => !respectHours || openStatus(s.displayName, now).open, [respectHours, now])
 
-  /** Slugs from either planner -> open map stores, de-duplicated, capped. */
+  /** Slugs from either planner -> open map stores, de-duplicated, capped; what was left out is named. */
   const resolve = useCallback(
-    (stops: PlanStop[]) => {
+    (stops: PlanStop[], source: Draft['source']) => {
       const bySlug = new Map(stores.map((s) => [storeSlug(s.displayName), s]))
-      const out: { store: Store; need: string }[] = []
+      const out: DraftStop[] = []
+      const dropped: string[] = []
       for (const p of stops) {
         const store = bySlug.get(p.slug)
-        if (!store || !isOpenNow(store) || out.some((o) => o.store.id === store.id)) continue
-        out.push({ store, need: p.need })
-        if (out.length >= MAX_STOPS) break
+        if (!store || out.some((o) => o.store.id === store.id)) continue
+        if (!isOpenNow(store)) {
+          dropped.push(`${p.need} (closed)`)
+          continue
+        }
+        if (out.length >= MAX_STOPS) {
+          dropped.push(`${p.need} (${MAX_STOPS}-stop limit)`)
+          continue
+        }
+        // On device the planner says when it chose a quieter store among equal fits; for the AI, any low-tier stop is flagged.
+        const suggested = p.suggested || (source === 'ai' && trafficTier(store.displayName) === 'low')
+        out.push({ store, need: p.need, ...(suggested ? { suggested: true } : {}) })
       }
-      return out
+      return { stops: out, dropped }
     },
     [stores, isOpenNow],
   )
@@ -58,7 +70,8 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
   const planLocally = useCallback(
     (text: string, notice?: string): Draft => {
       const r = planOnDevice(text, stores, now, { respectHours })
-      return { text, source: 'device', summary: r.summary, notice, home: r.home, stops: resolve(r.stops) }
+      const resolved = resolve(r.stops, 'device')
+      return { text, source: 'device', summary: r.summary, notice, home: r.home, stops: resolved.stops, dropped: [...(r.dropped ?? []), ...resolved.dropped] }
     },
     [stores, now, respectHours, resolve],
   )
@@ -87,13 +100,13 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
         setDraft(planLocally(text, NOTICE[result.error] ?? FALLBACK_NOTICE))
         return
       }
-      const resolved = resolve(result.stops)
+      const resolved = resolve(result.stops, 'ai')
       // The AI named stores but none is usable (unknown or closed): fall back rather than show an empty plan.
-      if (resolved.length === 0 && result.stops.length > 0) {
+      if (resolved.stops.length === 0 && result.stops.length > 0) {
         setDraft(planLocally(text, FALLBACK_NOTICE))
         return
       }
-      setDraft({ text, source: 'ai', summary: prose.trim(), home: result.home, stops: resolved })
+      setDraft({ text, source: 'ai', summary: prose.trim(), home: result.home, stops: resolved.stops, dropped: resolved.dropped })
     },
     [useAi, planLocally, resolve],
   )
@@ -150,10 +163,10 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
     draft && {
       summary: draft.summary,
       source: draft.source,
-      notice: draft.notice,
+      notice: [draft.notice, leftOutNotice(draft.dropped)].filter(Boolean).join(' ') || undefined,
       home: draft.home,
       homeLabel,
-      stops: draft.stops.map((s) => ({ slug: storeSlug(s.store.displayName), name: s.store.displayName, need: s.need })),
+      stops: draft.stops.map((s) => ({ slug: storeSlug(s.store.displayName), name: s.store.displayName, need: s.need, suggested: s.suggested })),
     }
 
   return { open, busy, streamed, openSheet, close, submit, swap, remove, toTrip, proposal }

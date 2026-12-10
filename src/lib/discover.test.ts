@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { store } from '../test/fakes'
+import { intentById } from '../config/intents'
 import { discoverStores, type ListContext } from './discover'
 import { mallDay } from './hours'
 
@@ -34,5 +35,17 @@ describe('discoverStores', () => {
     const now = new Date('2026-01-12T19:00:00Z')
     const out = discoverStores(quiet, ctx(now), undefined, (s) => (s.id === 'Soap Stop' ? Infinity : 10))
     expect(out.map((s) => s.id)).not.toContain('Soap Stop')
+  })
+
+  it('errand returns the minimal set', () => {
+    // Monday 2 pm: Vanessa's is the nearest quiet store but is closed, so the one card is the nearest open one.
+    const now = new Date('2026-01-12T19:00:00Z')
+    const withVanessa = [...quiet, store("Vanessa's Craft Store")]
+    const metres: Record<string, number> = { "Vanessa's Craft Store": 5, 'Soap Stop': 40, 'Bead Boutique': 90, "Lyn's Bakery": 120, "Dan's Thrift Shop": 200, 'Paper and Stationary': 300 }
+    const errand = intentById('errand')
+    const out = discoverStores(withVanessa, ctx(now, { hoursOn: true }), errand, (s) => metres[s.id])
+    expect(out.map((s) => s.id)).toEqual(['Soap Stop'])
+    // Browsing is unchanged: the whole open strip.
+    expect(discoverStores(withVanessa, ctx(now, { hoursOn: true }), intentById('browse'), (s) => metres[s.id]).length).toBeGreaterThan(1)
   })
 })
