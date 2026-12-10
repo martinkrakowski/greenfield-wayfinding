@@ -7,6 +7,7 @@ import { routeSteps } from './lib/steps'
 import { MapLayer, type MapActions } from './components/MapLayer'
 import { Directory } from './components/Directory'
 import { RoutePanel } from './components/RoutePanel'
+import { FarewellDialog, type FarewellTrip } from './components/FarewellDialog'
 import { NearbyDialog, type NearbyItem } from './components/NearbyDialog'
 import { ShoppedList } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -101,6 +102,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [activeStep, setActiveStep] = useState<number | null>(null)
   const [nearbyOpen, setNearbyOpen] = useState(false)
+  /** Set on arrival at the car: the thank-you card, with how the trip ended if there was one. */
+  const [farewell, setFarewell] = useState<{ trip?: FarewellTrip }>()
   const [confirmReset, setConfirmReset] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [dealsOpen, setDealsOpen] = useState(false)
@@ -269,6 +272,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     if (selected.kind === 'parking') {
       // Reaching the car finishes the trip only if every stop was done; otherwise it was stopped early.
       if (activeTrip) finishTrip(activeTrip, activeTrip.stops.every((s) => s.done) ? 'done' : 'abandoned')
+      const trip = activeTrip ? { done: activeTrip.stops.filter((s) => s.done).length, total: activeTrip.stops.length } : undefined
+      setFarewell({ trip })
       setArrivedAt(undefined)
       setSelected(undefined)
       setSnap('peek')
@@ -555,6 +560,10 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         >
           We’ll take you back to <strong className="font-semibold text-text-primary">{parked.label}</strong> and clear your current directions. Your parking spot and the places you’ve shopped stay saved.
         </ConfirmDialog>
+      ) : null}
+
+      {farewell ? (
+        <FarewellDialog visited={shopped.map((v) => v.store)} trip={farewell.trip} onClose={() => setFarewell(undefined)} />
       ) : null}
 
       {nearbyOpen && arrivedAt ? (
