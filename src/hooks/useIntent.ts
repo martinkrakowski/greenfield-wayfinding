@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { countIntent } from '../lib/metrics'
 import { intentById, type Intent, type IntentId } from '../config/intents'
 
@@ -30,7 +30,9 @@ export function activeIntent(stored: Stored | undefined, nowMs: number): Intent 
 export function useIntent(now: Date): { intent: Intent | undefined; setIntent: (id: IntentId | undefined) => void } {
   const [stored, setStored] = useState<Stored | undefined>(load)
   const nowRef = useRef(now)
-  nowRef.current = now
+  useEffect(() => {
+    nowRef.current = now
+  }, [now])
   const choose = useCallback((id: IntentId | undefined) => {
     const next = intentById(id)
     const at = nowRef.current.getTime()
