@@ -33,7 +33,7 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { TripsList } from './components/TripsList'
 import { PlanSheet } from './components/PlanSheet'
 import { usePlanner } from './lib/usePlanner'
-import { useParkedLocation, ENTRANCE_IDS } from './hooks/useParkedLocation'
+import { useParkedLocation, ENTRANCE_IDS, entrySource } from './hooks/useParkedLocation'
 import { useVisits } from './hooks/useVisits'
 import { useTrips } from './hooks/useTrips'
 import { MapControls } from './components/MapControls'
@@ -98,6 +98,10 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const mapActions = useRef<MapActions | null>(null)
   const sheet = useSheet(viewportH, selected ? PEEK_ROUTE_PX : PEEK_DIRECTORY_PX)
   const { setSnap } = sheet
+  // An entry QR opens the sheet at half height, so the intent chips and Discover are visible at once.
+  useEffect(() => {
+    if (entrySource === 'qr') setSnap('half')
+  }, [setSnap])
   const { visits, setVisits, shopped } = useVisits(stores)
   const [showShopped, setShowShopped] = useState(false)
   const { trips, setTrips, activeTrip, setActiveTrip, persistTrip, finishTrip } = useTrips()

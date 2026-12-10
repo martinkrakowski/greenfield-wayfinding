@@ -3,11 +3,17 @@ import type { Door } from '@mappedin/mappedin-js'
 import { venue } from '../config/venue'
 import { clearParkedAt, loadParkedAt, saveParkedAt } from '../lib/here'
 import { useSettings } from '../lib/settings'
+import { urlEntrance } from '../lib/urlEntry'
 
 const ENTRANCE_IDS: readonly string[] = venue.parkingEntrances.map((e) => e.id)
 
 /** The ids a parked-at choice can take, plus the fallback sample used by "Simulate a visit". */
 export { ENTRANCE_IDS }
+
+/** How this visit started: an entry QR (`?e=`) or a plain open. F1 (measurement) can record it. */
+export type EntrySource = 'qr' | 'direct'
+const QR_ENTRANCE = urlEntrance(ENTRANCE_IDS)
+export const entrySource: EntrySource = QR_ENTRANCE ? 'qr' : 'direct'
 
 /**
  * "Where I parked": remembered on this device, so it survives a reload and the walk back.
@@ -16,7 +22,11 @@ export { ENTRANCE_IDS }
  */
 export function useParkedLocation(doors: Map<string, Door>, onChange: () => void) {
   const { settings } = useSettings()
-  const [savedParkedId, setSavedParkedId] = useState<string | undefined>(() => loadParkedAt(ENTRANCE_IDS))
+  const [savedParkedId, setSavedParkedId] = useState<string | undefined>(() => {
+    // A scanned entry QR names the door the visitor is at now, so it wins over a remembered spot.
+    if (QR_ENTRANCE) saveParkedAt(QR_ENTRANCE, ENTRANCE_IDS)
+    return QR_ENTRANCE ?? loadParkedAt(ENTRANCE_IDS)
+  })
   const parkedId = savedParkedId ?? settings.defaultEntrance
   // The chosen entrance, or (when its door is not on the map) the first entrance whose door is.
   const chosen = venue.parkingEntrances.find((e) => e.id === parkedId) ?? venue.parkingEntrances[0]
