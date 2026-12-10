@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { CategoryGroup, Store } from '../lib/stores'
 import { itemOnlyMatch, searchStores } from '../lib/stores'
 import { openStatus } from '../lib/hours'
-import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, IconButton, SearchIcon, WalkIcon, cn } from '../ui'
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, Button, IconButton, SearchIcon, WalkIcon, cn } from '../ui'
 import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
 import { PromoLine, SponsoredTag } from './Promo'
@@ -43,10 +43,12 @@ type Props = {
   onIntentChange?: (id: IntentId | undefined) => void
   /** Shown at the top of Discover when browsing: the suggested loop. */
   loopCard?: ReactNode
+  /** An active trip with nothing selected: where it stands, with Resume and End trip. */
+  tripResume?: { index: number; total: number; next?: string; onResume: () => void; onEnd: () => void }
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard, tripResume }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -83,6 +85,16 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
       {collapsed ? null : (
         <>
           {banner}
+          {tripResume ? (
+            <div className="mx-4 mt-2 flex items-center gap-2 rounded-md bg-brand-tint px-3 py-2 text-[13px] font-medium text-brand-on-tint">
+              <span className="min-w-0 flex-1">
+                Stop {tripResume.index} of {tripResume.total}
+                {tripResume.next ? <> · {tripResume.next}</> : null}
+              </span>
+              <Button onClick={tripResume.onResume}>Resume trip</Button>
+              <Button variant="secondary" onClick={tripResume.onEnd}>End trip</Button>
+            </div>
+          ) : null}
           <CategoryChips group={group} onChange={setGroup} />
 
           <div className="mt-1 flex items-center justify-between gap-2 pr-2 pl-4">

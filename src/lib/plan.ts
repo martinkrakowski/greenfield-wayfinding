@@ -32,7 +32,7 @@ export type PlanResult = {
 export const MAX_STOPS = 5
 
 /** A stop in an accepted trip. `id` is the Mappedin store id (client only); `done` once arrived. */
-export type TripStop = { id: string; need: string; done: boolean }
+export type TripStop = { id: string; need: string; done: boolean; /** Set when the shopper skipped the stop (closed, say) rather than visiting it. */ skipped?: boolean }
 
 /** An accepted trip, as kept in "My planned trips" (localStorage, this device only). */
 export type Trip = {
