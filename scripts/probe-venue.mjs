@@ -13,8 +13,10 @@ console.log('entries:', ENTRIES.join(', '))
 console.log('occupants:', venue.occupants.length)
 
 const router = createLocalRouter(venue)
-for (const accessible of [false, true]) {
-  const result = await router.route({ origin, destination, accessible })
+const modes = [false, true]
+const results = await Promise.all(modes.map((accessible) => router.route({ origin, destination, accessible })))
+for (const [index, result] of results.entries()) {
+  const accessible = modes[index]
   if (!result.ok) {
     console.log(`route ${origin} -> ${destination} (step-free ${accessible}): ${result.reason}`)
     continue
