@@ -1,5 +1,5 @@
 import type { Door, MapData, Space } from '@mappedin/mappedin-js'
-import { trafficTier } from '../config/traffic'
+import { isHighNeed } from '../config/traffic'
 import { distanceBetween } from './here'
 import { MAX_STOPS } from './plan'
 import type { Store } from './stores'
@@ -23,7 +23,7 @@ export function buildLoop(
   returnTo?: Door | Space,
   opts: { exclude?: string; seed?: number } = {},
 ): Loop {
-  const pool = stores.filter((s) => s.id !== opts.exclude && trafficTier(s) === 'low' && s.group !== 'Services' && isOpen(s))
+  const pool = stores.filter((s) => s.id !== opts.exclude && isHighNeed(s) && s.group !== 'Services' && isOpen(s))
   const stops: Store[] = []
   let at: Door | Space = origin
   let walkM = 0

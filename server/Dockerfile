@@ -17,6 +17,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json index.js catalogue.json ./
 COPY lib ./lib
 COPY routes ./routes
+COPY data ./data
 USER app
 EXPOSE 8081
 CMD ["node", "index.js"]
