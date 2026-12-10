@@ -1,13 +1,16 @@
-import { MALL_HOURS, tenants, type WeekHours } from '../config/tenants'
+import { MALL_HOURS, tenantRecord, type WeekHours } from '../config/tenants'
 import { venue } from '../config/venue'
 
 export type OpenStatus =
   | { open: true; closes: string }
   | { open: false; opens?: { day: 'today' | 'tomorrow' | string; time: string } }
 
-/** The store's weekly hours (its own, or the mall's). */
-export function hoursFor(displayName: string): WeekHours {
-  return tenants[displayName]?.hours ?? MALL_HOURS
+/** What the hours lookups need of a store. The id is tried first, then the display name. */
+type HoursRef = { id: string; displayName: string; hours?: WeekHours }
+
+/** The store's weekly hours: the venue's own for it, else its tenant record's, else the mall's. */
+export function hoursFor(store: HoursRef): WeekHours {
+  return store.hours ?? tenantRecord(store.id, store.displayName)?.record.hours ?? MALL_HOURS
 }
 
 /** The mall-local weekday (0 = Sunday) and minutes since midnight for an instant. */
@@ -39,8 +42,8 @@ export function formatTime(hhmm: string): string {
 }
 
 /** Is the store open at `now` (mall-local time)? If closed, when does it next open (within a week)? */
-export function openStatus(displayName: string, now: Date): OpenStatus {
-  const week = hoursFor(displayName)
+export function openStatus(store: HoursRef, now: Date): OpenStatus {
+  const week = hoursFor(store)
   const { day, minutes } = mallClock(now)
   const today = week[day]
   if (today && minutes >= toMinutes(today.open) && minutes < toMinutes(today.close)) {

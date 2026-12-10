@@ -5,65 +5,35 @@
  */
 import { DAY_NAMES, formatTime, mallClock, mallDay } from '../lib/hours'
 
-/**
- * When an offer or event is on. Every field is optional and they combine: `days` (0 = Sunday),
- * `from` and `until` (24h "HH:MM", mall-local, `until` exclusive), and `starts` and `ends`
- * (ISO dates "YYYY-MM-DD", mall-local, both inclusive). No fields means always on.
- */
-export type Schedule = { days?: readonly number[]; from?: string; until?: string; starts?: string; ends?: string }
-export type Promo = { kind: 'offer' | 'event'; text: string } & Schedule
-export type TenantPromo = { sponsored?: boolean; promo?: Promo }
+import { pack } from './pack'
+import type { Listing, Schedule, TenantPromo } from '../venues/types'
 
-export const promotions: Readonly<Record<string, TenantPromo>> = {
-  'Bead Boutique': { sponsored: true, promo: { kind: 'event', text: 'Bracelet workshop, Sat 1 pm', days: [6] } },
-  'Soap Stop': { sponsored: true, promo: { kind: 'offer', text: '2 for 1 on bath bombs', days: [1, 6] } },
-  "Vanessa's Craft Store": { promo: { kind: 'event', text: 'Kids’ craft hour, Sun 11 am', days: [0] } },
-  "Lyn's Bakery": { sponsored: true, promo: { kind: 'offer', text: 'Free cookie with any coffee', until: '11:00' } },
-  'Paper and Stationary': { promo: { kind: 'offer', text: '20% off notebooks', ends: '2027-06-30' } },
-  'Confectionary Goods': { promo: { kind: 'offer', text: 'Free sample at the counter' } },
+export type { Listing, Promo, Schedule, TenantPromo } from '../venues/types'
+
+let promotions: Readonly<Record<string, TenantPromo>> = pack.promotions
+let allListings: readonly Listing[] = pack.listings
+
+/** Replace the merchandising data (tests register venue-neutral data). Keys are store ids. */
+export function registerPromotions(promos: Readonly<Record<string, TenantPromo>>, list: readonly Listing[]): void {
+  promotions = promos
+  allListings = list
 }
 
 /** A sponsored tenant is featured only when it is genuinely close: placement can't override the walk. */
 export const FEATURED_RADIUS_M = 60
 
-export function promoFor(displayName: string): TenantPromo | undefined {
-  return promotions[displayName]
+export function promoFor(storeId: string): TenantPromo | undefined {
+  return promotions[storeId]
 }
 
-/**
- * Everything in "Deals & events": one entry per event, offer or coupon. A store may have several.
- * Demo data; in production the mall's marketing team publishes these, each with a start and end.
- */
-export type Listing = {
-  id: string
-  store: string
-  kind: 'event' | 'offer' | 'coupon'
-  title: string
-  /** One line of detail or fine print. */
-  detail?: string
-  /** Events: day of week (0 = Sunday) and 24h start time, so they sort and show as a date block. */
-  day?: number
-  time?: string
-  /** Coupons: the code shown at the till. */
-  code?: string
-} & Schedule
+/** Everything in "Deals & events": one entry per event, offer or coupon. A store may have several. */
+export function listings(): readonly Listing[] {
+  return allListings
+}
 
-export const listings: readonly Listing[] = [
-  { id: 'ev-beads', store: 'Bead Boutique', kind: 'event', title: 'Bracelet-making workshop', detail: 'All materials included. Ages 8 and up.', day: 6, time: '13:00' },
-  { id: 'ev-craft', store: "Vanessa's Craft Store", kind: 'event', title: 'Kids’ craft hour', detail: 'Drop in, free. A grown-up stays with under-6s.', day: 0, time: '11:00' },
-  { id: 'ev-bbq', store: 'The Korean BBQ Corner', kind: 'event', title: 'Kimchi tasting', detail: 'Three house kimchis, free while they last.', day: 5, time: '17:00' },
-  { id: 'of-soap', store: 'Soap Stop', kind: 'offer', title: '2 for 1 on bath bombs', days: [1, 6] },
-  { id: 'of-lyn', store: "Lyn's Bakery", kind: 'offer', title: 'Free cookie with any coffee', until: '11:00' },
-  { id: 'of-paper', store: 'Paper and Stationary', kind: 'offer', title: '20% off notebooks', ends: '2027-06-30' },
-  { id: 'of-candy', store: 'Confectionary Goods', kind: 'offer', title: 'Free sample at the counter' },
-  { id: 'cp-thrift', store: "Dan's Thrift Shop", kind: 'coupon', title: '$5 off a $25 purchase', detail: 'One per visit. Not valid with other offers.', code: 'GREEN5', ends: '2027-06-30' },
-  { id: 'cp-taco', store: 'Taco Tuesday', kind: 'coupon', title: 'Free drink with any combo', detail: 'Dine-in or takeaway.', code: 'TACODRINK', ends: '2027-06-30' },
-  { id: 'cp-tools', store: "Ron's Construction Depot", kind: 'coupon', title: '15% off paint', detail: 'Excludes sale items.', code: 'PAINT15', ends: '2027-06-30' },
-]
-
-/** Sponsored merchants, in the order leasing sold them. */
+/** Sponsored merchants (store ids), in the order leasing sold them. */
 export function sponsoredStores(): string[] {
-  return Object.entries(promotions).filter(([, p]) => p.sponsored).map(([name]) => name)
+  return Object.entries(promotions).filter(([, p]) => p.sponsored).map(([id]) => id)
 }
 
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))

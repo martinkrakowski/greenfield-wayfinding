@@ -1,4 +1,4 @@
-import { MAX_STOPS, storeSlug, type PlanResult, type PlanStop } from './plan'
+import { MAX_STOPS, type PlanResult, type PlanStop } from './plan'
 import { openStatus } from './hours'
 import { trafficRank } from '../config/traffic'
 import { searchStores, type Store } from './stores'
@@ -45,7 +45,7 @@ function words(text: string): string[] {
 }
 
 function isOpen(s: Store, ctx: Ctx): boolean {
-  return !ctx.respectHours || openStatus(s.displayName, ctx.now).open
+  return !ctx.respectHours || openStatus(s, ctx.now).open
 }
 
 function available(s: Store, ctx: Ctx): boolean {
@@ -201,7 +201,7 @@ export function planOnDevice(text: string, stores: Store[], now: Date, opts?: { 
         dropped.push(`${f.need} (${MAX_STOPS}-stop limit)`)
         continue
       }
-      stops.push({ slug: storeSlug(f.store.displayName), need: f.need, ...(f.suggested ? { suggested: true } : {}) })
+      stops.push({ slug: f.store.slug, need: f.need, ...(f.suggested ? { suggested: true } : {}) })
       named.push({ need: f.need, name: f.store.displayName })
     }
     // Nothing open matched: say so if a closed store would have, rather than dropping the need silently.
@@ -226,6 +226,6 @@ export function alternativesFor(need: string, stores: Store[], now: Date, exclud
     kind === 'gift' ? giftCandidates(stores) : kind === 'meal' ? mealCandidates(mealNeed(need), stores, quietBias) : searchCandidates(need, stores, quietBias)
   return candidates
     .filter((s) => isOpen(s, { stores, now, respectHours, taken: new Set(), quietBias }))
-    .filter((s) => !exclude.includes(storeSlug(s.displayName)) && !exclude.includes(s.displayName))
+    .filter((s) => !exclude.includes(s.slug) && !exclude.includes(s.displayName))
     .slice(0, 3)
 }

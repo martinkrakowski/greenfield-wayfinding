@@ -4,15 +4,15 @@ import { store } from '../test/fakes'
 vi.mock('../config/promotions', async (orig) => {
   const real = await orig<typeof import('../config/promotions')>()
   // Make an anchor a paying one: the floor, not the payment, must keep it out.
-  return { ...real, promoFor: (n: string) => (n === 'Grocery Store' ? { sponsored: true } : real.promoFor(n)) }
+  return { ...real, promoFor: (n: string) => (n === 'Iron Grocery' ? { sponsored: true } : real.promoFor(n)) }
 })
 
 const { PLACEMENT_CAP, newPlacementSession, pinFirst, placementFor } = await import('./placements')
 const { directorySponsor } = await import('./discover')
 
-const bead = store('Bead Boutique') // sponsored, low tier
-const dan = store("Dan's Thrift Shop") // not sponsored, low tier
-const grocery = store('Grocery Store') // high tier (an anchor)
+const bead = store('Alder Beads') // sponsored, low tier
+const dan = store("Fir Thrift") // not sponsored, low tier
+const grocery = store('Iron Grocery') // high tier (an anchor)
 const base = { surface: 'nearby', screen: 'nearby:Origin', needBased: true } as const
 const rows = (...s: ReturnType<typeof store>[]) => s.map((x) => ({ store: x, distance: 10 }))
 
@@ -59,7 +59,7 @@ describe('placementFor', () => {
 
 describe('directorySponsor', () => {
   const ctx = { query: '', group: 'All', hoursOn: false, now: new Date('2026-01-17T18:00:00Z') } as const
-  const stores = [store('Soap Stop'), bead, dan]
+  const stores = [store('Birch Soap'), bead, dan]
 
   it('picks a sponsored store once and not one Discover already shows', () => {
     const first = directorySponsor(stores, ctx, undefined, newPlacementSession())
@@ -71,6 +71,6 @@ describe('directorySponsor', () => {
 
   it('shows nothing while searching, or when every sponsored store is already on screen', () => {
     expect(directorySponsor(stores, { ...ctx, query: 'soap' }, undefined, newPlacementSession())).toBeUndefined()
-    expect(directorySponsor(stores, ctx, new Set(['Soap Stop', 'Bead Boutique']), newPlacementSession())).toBeUndefined()
+    expect(directorySponsor(stores, ctx, new Set(['Birch Soap', 'Alder Beads']), newPlacementSession())).toBeUndefined()
   })
 })

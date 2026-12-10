@@ -1,7 +1,7 @@
-import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { isHighNeed } from '../config/traffic'
+import { distanceBetween } from '../map/distance'
+import type { VenueSource } from '../map/types'
 import { MAX_STOPS, type Trip } from './plan'
-import { distanceBetween } from './here'
 import type { Store } from './stores'
 
 /** The most extra walking, in metres, an "On your way" stop may add to a route. */
@@ -23,19 +23,19 @@ export function highNeed(s: Store): boolean {
  * (the origin store, stops already on the trip).
  */
 export function onTheWayCandidates(
-  mapData: MapData,
+  source: VenueSource,
   stores: readonly Store[],
-  origin: Door | Space,
+  origin: string,
   destination: Store,
   isOpen: (s: Store) => boolean,
   exclude: ReadonlySet<string> = new Set(),
   max = MAX_DETOUR_M,
 ): OnTheWay[] {
-  const direct = distanceBetween(mapData, origin, destination.space)
+  const direct = distanceBetween(source, origin, destination.target)
   if (!Number.isFinite(direct)) return []
   return stores
     .filter((s) => s.id !== destination.id && !exclude.has(s.id) && s.group !== 'Services' && highNeed(s) && isOpen(s))
-    .map((s) => ({ store: s, detour: Math.max(0, distanceBetween(mapData, origin, s.space) + distanceBetween(mapData, s.space, destination.space) - direct) }))
+    .map((s) => ({ store: s, detour: Math.max(0, distanceBetween(source, origin, s.target) + distanceBetween(source, s.target, destination.target) - direct) }))
     .filter((c) => Number.isFinite(c.detour) && c.detour <= max)
     .sort((a, b) => a.detour - b.detour)
 }

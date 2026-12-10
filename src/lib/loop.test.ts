@@ -1,11 +1,10 @@
-import type { Space } from '@mappedin/mappedin-js'
 import { describe, expect, it } from 'vitest'
-import { fakeMap, store } from '../test/fakes'
+import { fakeSource, store } from '../test/fakes'
 import { buildLoop } from './loop'
 import { MAX_STOPS } from './plan'
 
-const origin = store('Origin').space as Space
-const LOW = ['Bead Boutique', 'Soap Stop', 'Paper and Stationary', "Vanessa's Craft Store", 'Confectionary Goods', "Dan's Thrift Shop", "Lyn's Bakery", 'The Korean BBQ Corner']
+const origin = store('Origin').target
+const LOW = ['Alder Beads', 'Birch Soap', 'Cedar Paper', "Dune Crafts", 'Elm Sweets', "Fir Thrift", "Gum Bakery", 'Hazel Grill']
 const stores = LOW.map((n) => store(n))
 // Each shop is 10 m further out than the last; shops are 10 m apart in a line.
 const table: Record<string, number> = {}
@@ -15,14 +14,14 @@ LOW.forEach((a, i) => {
     if (j > i) table[`${a}|${b}`] = 10 * (j - i)
   })
 })
-const map = fakeMap(table)
+const map = fakeSource(table)
 const open = () => true
 
 describe('buildLoop', () => {
   it('excludes the current store', () => {
-    const loop = buildLoop(map, stores, origin, open, 10_000, undefined, { exclude: 'Bead Boutique' })
-    expect(loop.stops.map((s) => s.id)).not.toContain('Bead Boutique')
-    expect(loop.stops[0].id).toBe('Soap Stop')
+    const loop = buildLoop(map, stores, origin, open, 10_000, undefined, { exclude: 'Alder Beads' })
+    expect(loop.stops.map((s) => s.id)).not.toContain('Alder Beads')
+    expect(loop.stops[0].id).toBe('Birch Soap')
   })
 
   it('respects the budget including the return', () => {
@@ -38,7 +37,7 @@ describe('buildLoop', () => {
   it('different seeds give different first stops', () => {
     const firsts = [0, 1, 2].map((seed) => buildLoop(map, stores, origin, open, 10_000, undefined, { seed }).stops[0].id)
     expect(new Set(firsts).size).toBe(3)
-    expect(firsts[0]).toBe('Bead Boutique')
+    expect(firsts[0]).toBe('Alder Beads')
   })
 
   it('never exceeds MAX_STOPS', () => {
@@ -50,17 +49,17 @@ describe('buildLoop', () => {
 
 describe('buildLoop rotation', () => {
   it('an under-exposed tenant is chosen first among equal scores', () => {
-    const exposure = { 'Bead Boutique': 5, 'Soap Stop': 3 }
+    const exposure = { 'Alder Beads': 5, 'Birch Soap': 3 }
     const first = buildLoop(map, stores, origin, open, 10_000, undefined, { exposure }).stops[0]
-    expect(first.id).toBe('Paper and Stationary')
+    expect(first.id).toBe('Cedar Paper')
     // Without the exposure the nearest shop is first again.
-    expect(buildLoop(map, stores, origin, open, 10_000).stops[0].id).toBe('Bead Boutique')
+    expect(buildLoop(map, stores, origin, open, 10_000).stops[0].id).toBe('Alder Beads')
   })
 
   it('exposure outweighs the day seed, and equal exposure leaves the seed rotation alone', () => {
-    const exposure = { 'Bead Boutique': 1, 'Soap Stop': 1, 'Paper and Stationary': 1 }
-    expect(buildLoop(map, stores, origin, open, 10_000, undefined, { seed: 1, exposure }).stops[0].id).toBe('Soap Stop')
-    const skewed = { 'Bead Boutique': 2 }
-    expect(buildLoop(map, stores, origin, open, 10_000, undefined, { seed: 0, exposure: skewed }).stops[0].id).toBe('Soap Stop')
+    const exposure = { 'Alder Beads': 1, 'Birch Soap': 1, 'Cedar Paper': 1 }
+    expect(buildLoop(map, stores, origin, open, 10_000, undefined, { seed: 1, exposure }).stops[0].id).toBe('Birch Soap')
+    const skewed = { 'Alder Beads': 2 }
+    expect(buildLoop(map, stores, origin, open, 10_000, undefined, { seed: 0, exposure: skewed }).stops[0].id).toBe('Birch Soap')
   })
 })

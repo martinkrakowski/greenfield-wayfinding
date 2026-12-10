@@ -14,8 +14,8 @@ export function PlacementTag({ basis }: Readonly<{ basis?: PlacementBasis }>) {
 }
 
 /** A store's current offer or event, one line, or nothing. */
-export function PromoLine({ storeName, now }: Readonly<{ storeName: string; now: Date }>) {
-  const promo = promoFor(storeName)?.promo
+export function PromoLine({ storeId, now }: Readonly<{ storeId: string; now: Date }>) {
+  const promo = promoFor(storeId)?.promo
   if (!promo || !activeAt(promo, now)) return null
   // An event's text already names its day, so only offers get the generated window.
   const when = promo.kind === 'offer' ? windowLabel(promo, now) : ''

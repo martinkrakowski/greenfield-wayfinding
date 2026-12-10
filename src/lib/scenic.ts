@@ -1,7 +1,7 @@
-import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { isHighNeed } from '../config/traffic'
 import { venue } from '../config/venue'
-import { distanceBetween } from './here'
+import { distanceBetween } from '../map/distance'
+import type { VenueSource } from '../map/types'
 import type { Store } from './stores'
 
 /** A scenic detour closer to the direct route than this is the same walk, so it is not offered. */
@@ -31,20 +31,20 @@ export function scenicLabel(extraM: number, speed: number): string {
  * MIN_SCENIC_EXTRA_M and no more than the cap. The one adding the least time wins.
  */
 export function pickScenic(
-  mapData: MapData,
+  source: VenueSource,
   stores: readonly Store[],
-  origin: Door | Space,
+  origin: string,
   destination: Store,
   speed: number,
   corridorIds: readonly string[] = venue.corridors,
   capSeconds: number = venue.scenicCapSeconds,
 ): ScenicChoice | undefined {
-  const direct = distanceBetween(mapData, origin, destination.space)
+  const direct = distanceBetween(source, origin, destination.target)
   if (!Number.isFinite(direct)) return undefined
   const options: ScenicChoice[] = []
   for (const s of stores) {
-    if (!corridorIds.includes(s.id) || s.id === destination.id || s.space === origin || !isHighNeed(s)) continue
-    const extraM = distanceBetween(mapData, origin, s.space) + distanceBetween(mapData, s.space, destination.space) - direct
+    if (!corridorIds.includes(s.id) || s.id === destination.id || s.target === origin || !isHighNeed(s)) continue
+    const extraM = distanceBetween(source, origin, s.target) + distanceBetween(source, s.target, destination.target) - direct
     if (extraM >= MIN_SCENIC_EXTRA_M && withinScenicCap(extraM, speed, capSeconds)) options.push({ via: s, extraM })
   }
   return options.sort((a, b) => a.extraM - b.extraM)[0]

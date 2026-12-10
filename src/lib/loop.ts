@@ -1,6 +1,6 @@
-import type { Door, MapData, Space } from '@mappedin/mappedin-js'
 import { isHighNeed, needScore } from '../config/traffic'
-import { distanceBetween } from './here'
+import { distanceBetween } from '../map/distance'
+import type { VenueSource } from '../map/types'
 import { MAX_STOPS } from './plan'
 import type { Store } from './stores'
 
@@ -33,7 +33,7 @@ function pickNext(candidates: Candidate[], weight: (s: Store) => number, seed?: 
 /**
  * The "Just browsing" loop: a walk past the mall's quiet tenants that are open now, in
  * nearest-neighbour order from where the visitor is, until the walk (including the way back, when
- * the loop ends at the car) reaches `budgetM` or MAX_STOPS stops. Pure apart from the SDK's walking
+ * the loop ends at the car) reaches `budgetM` or MAX_STOPS stops. Pure apart from the source's walking
  * distances, so the same inputs always give the same loop. `exclude` is the store the visitor is
  * at (never a stop); `seed` (the local day) rotates the first stop among the nearest three so the
  * same shops are not always first. Each next stop is the heaviest of the nearest three by
@@ -41,35 +41,35 @@ function pickNext(candidates: Candidate[], weight: (s: Store) => number, seed?: 
  * loop has shown less often goes first among equal scores.
  */
 export function buildLoop(
-  mapData: MapData,
+  source: VenueSource,
   stores: readonly Store[],
-  origin: Door | Space,
+  origin: string,
   isOpen: (s: Store) => boolean,
   budgetM: number,
-  returnTo?: Door | Space,
+  returnTo?: string,
   opts: { exclude?: string; seed?: number; exposure?: Readonly<Record<string, number>> } = {},
 ): Loop {
   const pool = stores.filter((s) => s.id !== opts.exclude && isHighNeed(s) && s.group !== 'Services' && isOpen(s))
   const stops: Store[] = []
-  let at: Door | Space = origin
+  let at: string = origin
   let walkM = 0
   while (stops.length < MAX_STOPS) {
     const candidates = pool
       .filter((s) => !stops.includes(s))
-      .map((s) => ({ s, d: distanceBetween(mapData, at, s.space) }))
+      .map((s) => ({ s, d: distanceBetween(source, at, s.target) }))
       .filter((x) => Number.isFinite(x.d))
       .sort((a, b) => a.d - b.d)
     const next = pickNext(candidates, (s) => rotationWeight(s, opts.exposure), stops.length === 0 ? (opts.seed ?? 0) : undefined)
     if (!next) break
-    const back = returnTo ? distanceBetween(mapData, next.s.space, returnTo) : 0
+    const back = returnTo ? distanceBetween(source, next.s.target, returnTo) : 0
     // Stop adding once the next shop, plus the walk back, would run past the budget (always keep one).
     if (stops.length > 0 && walkM + next.d + (Number.isFinite(back) ? back : 0) > budgetM) break
     stops.push(next.s)
     walkM += next.d
-    at = next.s.space
+    at = next.s.target
   }
   if (returnTo && stops.length > 0) {
-    const back = distanceBetween(mapData, at, returnTo)
+    const back = distanceBetween(source, at, returnTo)
     if (Number.isFinite(back)) walkM += back
   }
   return { stops, walkM }

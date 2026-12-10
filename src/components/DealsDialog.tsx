@@ -55,27 +55,27 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose, checkin, rede
   }, [])
 
   const today = mallClock(now).day
-  const byName = useMemo(() => new Map(stores.map((s) => [s.displayName, s])), [stores])
+  const byId = useMemo(() => new Map(stores.map((s) => [s.id, s])), [stores])
 
   const rows = useMemo(() => {
     const out: Row[] = []
-    for (const l of listings) {
-      const store = byName.get(l.store)
+    for (const l of listings()) {
+      const store = byId.get(l.store)
       if (!store) continue // not on the map: never list a deal nobody can be routed to
       if (!inDateWindow(l, now)) continue // ended, or not started yet
       // An event on another day isn't affected by the store being shut right now.
       const laterEvent = l.kind === 'event' && l.day !== undefined && l.day !== today
-      const st = hoursOn && !laterEvent ? openStatus(store.displayName, now) : undefined
+      const st = hoursOn && !laterEvent ? openStatus(store, now) : undefined
       out.push({ listing: l, store, closedText: st && !st.open ? opensLabel(st) || 'Closed today' : undefined })
     }
     const soon = (r: Row) => ((r.listing.day ?? today) - today + 7) % 7
     // Open first; events by how soon they are, then by start time.
     return out.sort((a, b) => Number(!!a.closedText) - Number(!!b.closedText) || soon(a) - soon(b) || (a.listing.time ?? '').localeCompare(b.listing.time ?? ''))
-  }, [byName, hoursOn, now, today])
+  }, [byId, hoursOn, now, today])
 
   const featured = useMemo(
-    () => sponsoredStores().map((n) => byName.get(n)).filter((s): s is Store => !!s && (!hoursOn || openStatus(s.displayName, now).open)),
-    [byName, hoursOn, now],
+    () => sponsoredStores().map((id) => byId.get(id)).filter((s): s is Store => !!s && (!hoursOn || openStatus(s, now).open)),
+    [byId, hoursOn, now],
   )
 
   const count = (k: Filter) => (k === 'all' ? rows.length : rows.filter((r) => r.listing.kind === k).length)
@@ -153,7 +153,7 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose, checkin, rede
                       <SponsoredTag />
                     </span>
                     <span className="text-[13px] text-text-muted">{s.category}</span>
-                    {promoFor(s.displayName)?.promo && activeAt(promoFor(s.displayName)!.promo!, now) ? <span className="text-[13px] text-brand-on-tint">{promoFor(s.displayName)?.promo?.text}</span> : null}
+                    {promoFor(s.id)?.promo && activeAt(promoFor(s.id)!.promo!, now) ? <span className="text-[13px] text-brand-on-tint">{promoFor(s.id)?.promo?.text}</span> : null}
                   </button>
                 </li>
               ))}

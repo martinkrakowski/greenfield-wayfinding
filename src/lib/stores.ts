@@ -1,7 +1,9 @@
-import type { Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
 import { tenantRecord } from '../config/tenants'
+import type { TrafficTier, VenueSource, WeekHours } from '../map/types'
+import { storeSlug } from './plan'
 
 export type Store = {
+  /** The occupant id. */
   id: string
   name: string
   /** Display name without decorative emoji. */
@@ -11,8 +13,15 @@ export type Store = {
   description: string
   /** What the store sells (from tenant data), so search finds items, not just names. */
   sells: string[]
-  /** Where to route to. A Door only for the "back to my car" destination (a parking entrance). */
-  space: Space | Door
+  /** Where to route to: a place id the venue source understands. */
+  target: string
+  /** The store's own space, when it has one (the parking-entrance destination has none). */
+  spaceId?: string
+  levelId: string
+  /** Stable key shared by client and server (events, planner, report). */
+  slug: string
+  tier?: TrafficTier
+  hours?: WeekHours
   /** Set for the parking-entrance destination, which is not a store and has no map fill. */
   kind?: 'parking'
 }
@@ -22,7 +31,7 @@ export type CategoryGroup = 'Food' | 'Shopping' | 'Services'
 const FOOD = /cuisine|restaurant|food|bakery|burger|candy|drink/i
 const SERVICES = /office|restroom|pharmacy|healthcare|amenity/i
 
-function groupFor(categories: string[]): CategoryGroup {
+function groupFor(categories: readonly string[]): CategoryGroup {
   if (categories.length === 0) return 'Services'
   const all = categories.join(' ')
   if (FOOD.test(all)) return 'Food'
@@ -36,33 +45,31 @@ export function cleanName(name: string): string {
 }
 
 /**
- * Build the directory from the map's own location profiles, so the tenant list has a
- * single source of truth (the map). Profiles without a routable space (kiosks, checkout
- * lanes) are left out; duplicates by name keep the first.
+ * Build the directory from the venue's own occupants, so the tenant list has a single source of
+ * truth. One store per occupant, sorted by display name.
  */
-export function buildDirectory(mapData: MapData): Store[] {
-  const seen = new Set<string>()
-  const stores: Store[] = []
-  for (const p of mapData.getByType('location-profile') as LocationProfile[]) {
-    const space = p.spaces?.[0]
-    if (!space || !p.name) continue
-    const displayName = cleanName(p.name)
-    if (seen.has(displayName)) continue
-    seen.add(displayName)
-    const categories = p.categories.map((c) => c.name)
+export function buildDirectory(source: VenueSource): Store[] {
+  const stores = source.occupants().map((o): Store => {
+    const displayName = cleanName(o.name)
+    const record = tenantRecord(o.id, displayName)?.record
     // Prefer the most specific category ("Italian Cuisine" over "Restaurant").
-    const category = categories.find((c) => !/^restaurant$/i.test(c)) ?? categories[0] ?? 'Mall services'
-    stores.push({
-      id: p.id,
-      name: p.name,
+    const category = o.categories.find((c) => !/^restaurant$/i.test(c)) ?? o.categories[0] ?? 'Mall services'
+    return {
+      id: o.id,
+      name: o.name,
       displayName,
       category,
-      group: groupFor(categories),
-      description: p.description ?? '',
-      sells: tenantRecord(p.id, displayName)?.record.sells ?? [],
-      space,
-    })
-  }
+      group: groupFor(o.categories),
+      description: o.description,
+      sells: record?.sells ?? [],
+      target: o.spaceId,
+      spaceId: o.spaceId,
+      levelId: o.levelId,
+      slug: storeSlug(displayName),
+      tier: o.tier ?? record?.need.tier,
+      hours: o.hours ?? record?.hours ?? undefined,
+    }
+  })
   return stores.sort((a, b) => a.displayName.localeCompare(b.displayName))
 }
 

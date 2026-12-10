@@ -1,40 +1,37 @@
 import { useEffect, useState } from 'react'
-import type { Directions, Door, MapData, Space } from '@mappedin/mappedin-js'
+import type { RouteFailure, VenueSource, WalkRoute } from '../map/types'
 import type { Store } from './stores'
 
 /**
- * `legs` is one Directions for a direct route, two for a scenic one (origin to the corridor
- * waypoint, waypoint to the destination). `scenicFailed` is set when a scenic route was asked for
- * but a leg had no path, so the direct route is shown instead.
+ * `walk` is the route on screen. `scenicVia` is set when it passes through a corridor waypoint,
+ * and `scenicFailed` when a scenic route was asked for but had no path, so the direct route is shown.
  */
-export type RouteState = { legs?: Directions[]; distance: number; scenicVia?: Store; scenicFailed?: boolean; error?: string }
+export type RouteState = { walk?: WalkRoute; distance: number; scenicVia?: Store; scenicFailed?: boolean; error?: string }
 
 const EMPTY: RouteState = { distance: 0 }
 
-const MESSAGES = {
-  noOrigin: 'This parking entrance is not on the map. Please choose another entrance.',
-  noStepFree: 'No step-free route found from here. Try turning off step-free.',
-  noRoute: 'We could not find a route there. Please ask at Guest Services.',
+const MESSAGES: Readonly<Record<RouteFailure, string>> = {
+  'no-origin': 'This parking entrance is not on the map. Please choose another entrance.',
+  'no-step-free': 'No step-free route found from here. Try turning off step-free.',
+  'no-route': 'We could not find a route there. Please ask at Guest Services.',
   failed: 'Something went wrong finding a route. Please try again.',
 }
 
-/**
- * Spike (SDK 6.33): getDirections takes `zones` (cost polygons) but no waypoints, and an array of
- * targets means alternatives, not a sequence. Zones need corridor polygons, which we have no data
- * for, so a scenic route is two legs chained through a corridor waypoint.
- */
-async function findRoute(mapData: MapData, origin: Door | Space, destination: Store, accessible: boolean, via?: Store): Promise<RouteState | undefined> {
-  const opts = { accessible }
+type Request = { origin: string; destination: Store; accessible: boolean; via?: Store }
+
+async function findRoute(source: VenueSource, { origin, destination, accessible, via }: Request): Promise<RouteState> {
   if (via) {
-    const [first, second] = await Promise.all([mapData.getDirections(origin, via.space, opts), mapData.getDirections(via.space, destination.space, opts)])
-    if (first && second) return { legs: [first, second], distance: first.distance + second.distance, scenicVia: via }
+    const scenic = await source.route({ origin, destination: destination.target, via: via.target, stepFree: accessible })
+    if (scenic.ok) return { walk: scenic.route, distance: scenic.route.distanceM, scenicVia: via }
+    if (scenic.reason === 'failed') return { ...EMPTY, error: MESSAGES.failed }
   }
-  const direct = await mapData.getDirections(origin, destination.space, opts)
-  return direct ? { legs: [direct], distance: direct.distance, scenicFailed: !!via } : undefined
+  const direct = await source.route({ origin, destination: destination.target, stepFree: accessible })
+  if (direct.ok) return { walk: direct.route, distance: direct.route.distanceM, scenicFailed: !!via }
+  return { ...EMPTY, error: MESSAGES[direct.reason] }
 }
 
-/** Directions from where the visitor is to the selected place; re-routes when any input changes. */
-export function useRoute(mapData: MapData, origin: Door | Space | undefined, destination: Store | undefined, accessible: boolean, via?: Store): RouteState {
+/** The route from where the visitor is to the selected place; re-routes when any input changes. */
+export function useRoute(source: VenueSource, origin: string | undefined, destination: Store | undefined, accessible: boolean, via?: Store): RouteState {
   const [state, setState] = useState<RouteState>(EMPTY)
 
   useEffect(() => {
@@ -43,15 +40,14 @@ export function useRoute(mapData: MapData, origin: Door | Space | undefined, des
       return
     }
     if (!origin) {
-      setState({ ...EMPTY, error: MESSAGES.noOrigin })
+      setState({ ...EMPTY, error: MESSAGES['no-origin'] })
       return
     }
     let stale = false
     setState(EMPTY)
-    findRoute(mapData, origin, destination, accessible, via)
+    findRoute(source, { origin, destination, accessible, via })
       .then((r) => {
-        if (stale) return
-        setState(r ?? { ...EMPTY, error: accessible ? MESSAGES.noStepFree : MESSAGES.noRoute })
+        if (!stale) setState(r)
       })
       .catch(() => {
         if (!stale) setState({ ...EMPTY, error: MESSAGES.failed })
@@ -59,7 +55,7 @@ export function useRoute(mapData: MapData, origin: Door | Space | undefined, des
     return () => {
       stale = true
     }
-  }, [mapData, origin, destination, accessible, via])
+  }, [source, origin, destination, accessible, via])
 
   return state
 }

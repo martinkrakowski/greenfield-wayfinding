@@ -1,6 +1,8 @@
 import { NEED_PENALTY_K, needScore } from '../config/traffic'
+import { distanceBetween } from '../map/distance'
+import type { VenueSource } from '../map/types'
 import { pinFirst, placementFor, type PlacementBasis, type PlacementSession } from './placements'
-import type { Coordinate, Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
+import { storeSlug } from './plan'
 import type { Store } from './stores'
 
 /**
@@ -8,62 +10,43 @@ import type { Store } from './stores'
  * store and tap Done, it becomes that store, so the next route starts where they actually are.
  */
 export type Here =
-  | { kind: 'entrance'; label: string; door: Door }
+  | { kind: 'entrance'; label: string; place: string }
   | { kind: 'store'; label: string; store: Store }
 
-export function hereTarget(here: Here): Door | Space {
-  return here.kind === 'entrance' ? here.door : here.store.space
-}
-
-export function hereCoordinate(here: Here): Coordinate {
-  return here.kind === 'entrance' ? here.door.center : here.store.space.center
-}
-
-const RESTROOM = /restroom|washroom|toilet|bathroom/i
-
-/** Every restroom space on the map: spaces of restroom-category profiles, and spaces named as one. */
-export function restroomSpaces(mapData: MapData): Space[] {
-  const out = new Set<Space>()
-  for (const p of mapData.getByType('location-profile') as LocationProfile[]) {
-    if (p.categories.some((c) => RESTROOM.test(c.name)) || RESTROOM.test(p.name)) p.spaces?.forEach((s) => out.add(s))
-  }
-  for (const s of mapData.getByType('space') as Space[]) if (RESTROOM.test(s.name)) out.add(s)
-  return [...out]
-}
-
-/** Distance in metres from `from` to `to`, or Infinity when the map can't measure it. */
-export function distanceBetween(mapData: MapData, from: Door | Space, to: Door | Space): number {
-  return mapData.getDistance(from, to) ?? Infinity
+export function hereTarget(here: Here): string {
+  return here.kind === 'entrance' ? here.place : here.store.target
 }
 
 /** The nearest restroom to the visitor, as a destination the route panel can use. */
-export function nearestRestroom(mapData: MapData, from: Door | Space, template?: Store): { store: Store; distance: number } | undefined {
-  const spaces = restroomSpaces(mapData)
-  let best: { space: Space; d: number } | undefined
-  for (const space of spaces) {
-    const d = distanceBetween(mapData, from, space)
-    if (!best || d < best.d) best = { space, d }
+export function nearestRestroom(source: VenueSource, from: string, template?: Store): { store: Store; distance: number } | undefined {
+  let best: { id: string; d: number } | undefined
+  for (const id of source.restrooms()) {
+    const d = distanceBetween(source, from, id)
+    if (!best || d < best.d) best = { id, d }
   }
   if (!best) return undefined
   return {
     distance: best.d,
     store: {
-      id: `restroom-${best.space.id}`,
+      id: `restroom-${best.id}`,
       name: 'Restroom',
       displayName: 'Restroom',
       category: 'Restroom',
       group: 'Services',
       description: template?.description ?? '',
       sells: [],
-      space: best.space,
+      target: best.id,
+      spaceId: best.id,
+      levelId: source.pointOf(best.id)?.levelId ?? source.defaultLevelId,
+      slug: storeSlug('Restroom'),
     },
   }
 }
 
 /** Where the visitor is: the store they arrived at, else their parking entrance (if it's on the map). */
-export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, parkedDoor: Door | undefined): Here | undefined {
+export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, parkedPlace: string | undefined): Here | undefined {
   if (arrivedAt) return { kind: 'store', label: arrivedAt.displayName, store: arrivedAt }
-  if (parkedDoor) return { kind: 'entrance', label: parkedLabel, door: parkedDoor }
+  if (parkedPlace) return { kind: 'entrance', label: parkedLabel, place: parkedPlace }
   return undefined
 }
 
@@ -78,10 +61,10 @@ export type NearbyStore = { store: Store; distance: number; placement?: Placemen
  * within FEATURED_RADIUS_M and above the need floor, so paying never outranks need. `tierWeighting`
  * false (the measurement holdout) ranks by distance alone and gets no need-based pin.
  */
-export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpen: (s: Store) => boolean, count = 4, tierWeighting = true, session?: PlacementSession): NearbyStore[] {
+export function nearbyStores(source: VenueSource, stores: Store[], at: Store, isOpen: (s: Store) => boolean, count = 4, tierWeighting = true, session?: PlacementSession): NearbyStore[] {
   const sorted = stores
     .filter((s) => s.id !== at.id && s.group !== 'Services' && isOpen(s))
-    .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
+    .map((s) => ({ store: s, distance: distanceBetween(source, at.target, s.target) }))
     // Quieter stores rank ahead of busier ones a few steps closer (see NEED_PENALTY_K).
     .sort((a, b) => weighted(a, tierWeighting) - weighted(b, tierWeighting))
   const placed = placementFor({ surface: 'nearby', screen: `nearby:${at.id}`, candidates: sorted, needBased: tierWeighting, session })
@@ -98,10 +81,10 @@ function related(s: Store, closed: Store): boolean {
  * sharing a category or an item with the closed store first, then the rest of the group, each
  * nearest to the closed one first. One placement (see `placementFor`) is pinned first.
  */
-export function alternativesTo(mapData: MapData, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3, tierWeighting = true, session?: PlacementSession): NearbyStore[] {
+export function alternativesTo(source: VenueSource, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3, tierWeighting = true, session?: PlacementSession): NearbyStore[] {
   const sorted = stores
     .filter((s) => s.id !== closed.id && s.group === closed.group && s.group !== 'Services' && isOpen(s))
-    .map((s) => ({ store: s, distance: distanceBetween(mapData, closed.space, s.space) }))
+    .map((s) => ({ store: s, distance: distanceBetween(source, closed.target, s.target) }))
     .sort((a, b) => weighted(a, tierWeighting) - weighted(b, tierWeighting))
   const likeIt = sorted.filter((n) => related(n.store, closed))
   const ordered = [...likeIt, ...sorted.filter((n) => !likeIt.includes(n))]
@@ -110,8 +93,9 @@ export function alternativesTo(mapData: MapData, stores: Store[], closed: Store,
 }
 
 /** "Back to my car": the parked entrance as a route destination. */
-export function parkingDestination(label: string, detail: string, door: Door): Store {
-  return { id: `parking-${door.id}`, name: label, displayName: label, category: detail, group: 'Services', description: '', sells: [], space: door, kind: 'parking' }
+export function parkingDestination(source: VenueSource, label: string, detail: string, place: string): Store {
+  const levelId = source.pointOf(place)?.levelId ?? source.defaultLevelId
+  return { id: `parking-${place}`, name: label, displayName: label, category: detail, group: 'Services', description: '', sells: [], target: place, levelId, slug: storeSlug(label), kind: 'parking' }
 }
 
 const PARKED_KEY = 'greenfield.parkedAt'

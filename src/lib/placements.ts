@@ -62,7 +62,7 @@ export function placementFor(c: PlacementContext): Placement | undefined {
       !c.shown?.has(store.id) &&
       underCap(session, store.id, c.screen),
   )
-  const paid = eligible.find(({ store }) => promoFor(store.displayName)?.sponsored)
+  const paid = eligible.find(({ store }) => promoFor(store.id)?.sponsored)
   // A need-based placement never reorders: it labels the top-ranked candidate, and only when that one is eligible.
   const top = eligible.find((e) => e === c.candidates[0])
   const chosen = paid ?? (c.needBased ? top : undefined)

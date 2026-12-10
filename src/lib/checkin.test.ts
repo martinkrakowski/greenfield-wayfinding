@@ -22,7 +22,7 @@ describe('check-in link', () => {
 describe('token', () => {
   it('reads the store name out of a token, including non-ASCII', () => {
     const enc = (t: string) => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-    expect(storeFromToken(`${enc("Dan's Thrift Shop")}.sig`)).toBe("Dan's Thrift Shop")
+    expect(storeFromToken(`${enc("Fir Thrift")}.sig`)).toBe("Fir Thrift")
     expect(storeFromToken(`${enc('Café')}.sig`)).toBe('Café')
     expect(storeFromToken('!!!')).toBeUndefined()
   })
@@ -32,17 +32,17 @@ describe('device check-in memory', () => {
   it('lasts for the mall day and no longer', () => {
     const store = memory()
     expect(checkedInToday(NOW, store)).toBeUndefined()
-    rememberCheckin(NOW, 'Soap Stop', store)
-    expect(checkedInToday(NOW, store)).toBe('Soap Stop')
+    rememberCheckin(NOW, 'Birch Soap', store)
+    expect(checkedInToday(NOW, store)).toBe('Birch Soap')
     expect(checkedInToday(NEXT_DAY, store)).toBeUndefined()
   })
 })
 
 describe('submitCheckin', () => {
   it('a check-in link shows the coupon as redeemed: the server answer names the store', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, store: 'Soap Stop', status: 'redeemed' }), { status: 200 })))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, store: 'Birch Soap', status: 'redeemed' }), { status: 200 })))
     const r = await submitCheckin('a.b', ctx, NOW)
-    expect(r).toEqual({ kind: 'redeemed', store: 'Soap Stop' })
+    expect(r).toEqual({ kind: 'redeemed', store: 'Birch Soap' })
     const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body as string)
     expect(body).toMatchObject({ token: 'a.b', variant: 'holdout', source: 'deals', coupon: true })
   })

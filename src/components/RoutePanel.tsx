@@ -235,7 +235,7 @@ function ClosedGate({ header, store, gate, now, onBack }: Readonly<{ header: Rea
                       <span className="truncate text-base text-text-primary">{a.store.displayName}</span>
                       <PlacementTag basis={a.placement} />
                     </span>
-                    <PromoLine storeName={a.store.displayName} now={now} />
+                    <PromoLine storeId={a.store.id} now={now} />
                   </span>
                   <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{a.store.category}</span>
                   <NextIcon className="text-text-muted" />

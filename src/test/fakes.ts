@@ -1,7 +1,8 @@
-import type { MapData, Space } from '@mappedin/mappedin-js'
+import type { VenueSource, Walk } from '../map/types'
+import { storeSlug } from '../lib/plan'
 import type { Store } from '../lib/stores'
 
-/** A store whose space is just an id the fake map can look up. */
+/** A store whose target is its own display name, which the fake source looks distances up by. */
 export function store(displayName: string, over: Partial<Store> = {}): Store {
   return {
     id: displayName,
@@ -11,19 +12,36 @@ export function store(displayName: string, over: Partial<Store> = {}): Store {
     group: 'Shopping',
     description: '',
     sells: [],
-    space: { id: displayName, center: { latitude: 0, longitude: 0 } } as unknown as Space,
+    target: displayName,
+    spaceId: displayName,
+    levelId: 'main',
+    slug: storeSlug(displayName),
     ...over,
   }
 }
 
-/** A map whose walking distances come from a table; pairs not listed are unreachable (undefined). */
-export function fakeMap(table: Record<string, number>): MapData {
-  const idOf = (x: unknown) => (x as { id: string }).id
+const unavailable = (): never => {
+  throw new Error('not part of this fake')
+}
+
+/** A source whose walks come from a table of "A|B" keys (metres, or a full Walk); pairs not listed are unreachable. */
+export function fakeSource(table: Record<string, number | Walk>): VenueSource {
+  const walk = (from: string, to: string): Walk | undefined => {
+    if (from === to) return { distanceM: 0, transferS: 0, levelChanges: 0 }
+    const hit = table[`${from}|${to}`] ?? table[`${to}|${from}`]
+    if (hit === undefined) return undefined
+    return typeof hit === 'number' ? { distanceM: hit, transferS: 0, levelChanges: 0 } : hit
+  }
   return {
-    getDistance: (a: unknown, b: unknown) => {
-      const [x, y] = [idOf(a), idOf(b)]
-      if (x === y) return 0
-      return table[`${x}|${y}`] ?? table[`${y}|${x}`]
-    },
-  } as unknown as MapData
+    id: 'fake',
+    name: 'Fake',
+    levels: [{ id: 'main', ordinal: 0, name: 'Main', shortName: 'M' }],
+    defaultLevelId: 'main',
+    occupants: () => [],
+    restrooms: () => [],
+    has: () => true,
+    pointOf: () => ({ position: [0, 0], levelId: 'main' }),
+    walk,
+    route: unavailable,
+  }
 }

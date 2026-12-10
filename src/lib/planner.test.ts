@@ -14,9 +14,9 @@ describe('planOnDevice', () => {
     expect(leftOutNotice(r.dropped)).toBe('Left out: foxtrot (5-stop limit), golf (5-stop limit)')
 
     // A store that is closed now is reported, not silently skipped.
-    const closed = planOnDevice('Vanessa', [store("Vanessa's Craft Store")], mon14)
+    const closed = planOnDevice('Dune', [store("Dune Crafts")], mon14)
     expect(closed.stops).toHaveLength(0)
-    expect(closed.dropped).toEqual(['vanessa (closed)'])
+    expect(closed.dropped).toEqual(['dune (closed)'])
     expect(planOnDevice('Alpha', stores, mon14).dropped).toEqual([])
   })
 })
