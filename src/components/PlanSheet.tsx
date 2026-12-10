@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Button, CarIcon, CloseIcon, IconButton } from '../ui'
+import { LevelChip } from './LevelChip'
 
-export type PlanSheetStop = { slug: string; name: string; need: string; walk?: string; suggested?: boolean }
+export type PlanSheetStop = { slug: string; name: string; levelId?: string; need: string; walk?: string; suggested?: boolean }
 
 export type PlanSheetProposal = {
   summary: string
@@ -181,6 +182,7 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-2">
                         <span className="min-w-0 truncate text-[15px] font-semibold text-text-emphasis">{stop.name}</span>
+                        {stop.levelId ? <LevelChip levelId={stop.levelId} /> : null}
                         {stop.suggested ? <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">Suggested by Greenfield</span> : null}
                       </p>
                       <p className="truncate text-[13px] text-text-muted">

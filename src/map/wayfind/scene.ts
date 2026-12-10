@@ -24,6 +24,10 @@ export const IDLE_DEBOUNCE_MS = 120
 /** Spaces smaller than this (kiosks, carts) carry no label. */
 export const MIN_LABEL_AREA_M2 = 10
 const LOCALES = ['en'] as const
+/** Labels appear from this zoom, so a street-level view is not crowded with names. */
+export const LABEL_MIN_ZOOM = 18
+/** The label languages the map asks for. */
+export const LABEL_LOCALES: readonly string[] = LOCALES
 const METRES_PER_DEGREE = 111_320
 
 /** Area of a ring in square degrees, with longitude squeezed by `latScale` so both axes match. */
@@ -54,6 +58,11 @@ export function createLabeler(venue: Venue): (space: Space) => string | undefine
     if (occupant) return displayNameOf(occupant)
     return space.category === 'restroom' ? localize(space.name, LOCALES) : undefined
   }
+}
+
+/** Hover highlights store spaces only: a space someone sells from, not a corridor, a restroom or a stairwell. */
+export function createHoverPredicate(venue: Venue): (space: Space) => boolean {
+  return (space) => venue.occupantsOfSpace(space.id).length > 0
 }
 
 /** The steps the panel lists: a via route's second departure is not one of them. */

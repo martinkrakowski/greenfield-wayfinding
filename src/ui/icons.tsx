@@ -27,6 +27,9 @@ export const TurnLeftIcon = (p: IconProps) => <Svg {...p}><path d="M14 20v-7a4 4
 export const TurnRightIcon = (p: IconProps) => <Svg {...p}><path d="M10 20v-7a4 4 0 0 1 4-4h5" /><path d="m15 5 4 4-4 4" /></Svg>
 export const StraightIcon = (p: IconProps) => <Svg {...p}><path d="M12 20V5" /><path d="m7 9 5-5 5 5" /></Svg>
 export const UTurnIcon = (p: IconProps) => <Svg {...p}><path d="M8 20V9a4 4 0 0 1 8 0v4" /><path d="m12 10 4 4 4-4" /></Svg>
+export const ElevatorIcon = (p: IconProps) => <Svg {...p}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="m9 9 3-3 3 3M9 15l3 3 3-3" /></Svg>
+export const EscalatorIcon = (p: IconProps) => <Svg {...p}><path d="M3 19h4l10-10h4" /><path d="M14 5h4v4" /></Svg>
+export const StairsIcon = (p: IconProps) => <Svg {...p}><path d="M4 20h4v-4h4v-4h4V8h4" /></Svg>
 export const FlagIcon = (p: IconProps) => <Svg {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></Svg>
 
 export const ChevronUpIcon = (p: IconProps) => <Svg {...p}><path d="m6 15 6-6 6 6" /></Svg>

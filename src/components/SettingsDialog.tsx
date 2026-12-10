@@ -3,6 +3,7 @@ import { fetchCheckinSummary, type CheckinSummary } from '../lib/checkin'
 import { SOURCES, SOURCE_LABEL, clearMetrics, effectiveVariant, fetchSummary, liftOf, readMetrics, summaryFromMetrics, type Summary } from '../lib/metrics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { venue } from '../config/venue'
+import { groupEntries } from '../lib/entryWording'
 import { tenantRecords } from '../config/tenants'
 import { DAY_NAMES, clockLabel, formatTime, hoursFor, mallClock } from '../lib/hours'
 import { useSettings, type VariantOverride, type WalkPace } from '../lib/settings'
@@ -129,7 +130,7 @@ export function SettingsDialog({ now, source, onClearParked, onClearVisits, onSi
 
         <Section id="set-map" title="Map and directions" description="Where routes start, and how they are shown.">
           <Field label="Default parking entrance">
-            <Select value={s.defaultEntrance} onChange={(v) => update({ defaultEntrance: v })} options={venue.parkingEntrances.map((e) => ({ value: e.id, label: `${e.label} · ${e.detail}` }))} />
+            <Select value={s.defaultEntrance} onChange={(v) => update({ defaultEntrance: v })} options={groupEntries(venue.parkingEntrances).flatMap((g) => g.entries.map((e) => ({ value: e.id, label: `${e.label} · ${e.detail}`, group: g.label })))} />
           </Field>
           <Divider />
           <SwitchRow label="Step-free routes by default" checked={s.stepFree} onToggle={() => update({ stepFree: !s.stepFree })}>
@@ -212,11 +213,21 @@ function Field({ label, children }: Readonly<{ label: string; children: ReactNod
 }
 
 /** A native select with its own chevron, inset from the border (the browser's arrow sits against it). */
-function Select({ value, onChange, options }: Readonly<{ value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }>) {
+type SelectOption = { value: string; label: string; group?: string }
+
+function OptionList({ options }: Readonly<{ options: readonly SelectOption[] }>) {
+  const groups = [...new Set(options.map((o) => o.group))]
+  return groups.map((group) => {
+    const inGroup = options.filter((o) => o.group === group).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
+    return group ? <optgroup key={group} label={group}>{inGroup}</optgroup> : inGroup
+  })
+}
+
+function Select({ value, onChange, options }: Readonly<{ value: string; onChange: (v: string) => void; options: readonly SelectOption[] }>) {
   return (
     <span className="relative block">
       <select value={value} onChange={(e) => onChange(e.target.value)} className={cn(CONTROL, 'appearance-none pr-10')}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <OptionList options={options} />
       </select>
       <ChevronDownIcon size={16} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-muted" />
     </span>

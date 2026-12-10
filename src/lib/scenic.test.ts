@@ -50,4 +50,17 @@ describe('scenic route', () => {
     expect(scenicLabel(72, walk)).toBe('Scenic route, +1 min')
     expect(scenicLabel(36, walk)).toBe('Scenic route, +30 sec')
   })
+
+  it('scenic: a corridor that adds a level change is not offered', () => {
+    const flat = { ...direct, 'O|Alder Beads': 60, 'Alder Beads|Iron Grocery': 60 }
+    const oneFloor = { distanceM: 60, transferS: 0, levelChanges: 1 }
+    expect(pickScenic(fakeSource(flat), [bead], origin, dest, walk, ids)?.via.id).toBe('Alder Beads')
+    // Direct stays on one floor, the waypoint is a floor away: out and back adds two changes.
+    const detour = fakeSource({ ...flat, 'O|Alder Beads': oneFloor, 'Alder Beads|Iron Grocery': oneFloor })
+    expect(pickScenic(detour, [bead], origin, dest, walk, ids)).toBeUndefined()
+    // The direct route already changes floors once; a waypoint on the way adds none.
+    const climb = { distanceM: 100, transferS: 0, levelChanges: 1 }
+    const onTheClimb = fakeSource({ 'O|Iron Grocery': climb, 'O|Alder Beads': { distanceM: 60, transferS: 0, levelChanges: 1 }, 'Alder Beads|Iron Grocery': 60 })
+    expect(pickScenic(onTheClimb, [bead], origin, dest, walk, ids)?.via.id).toBe('Alder Beads')
+  })
 })

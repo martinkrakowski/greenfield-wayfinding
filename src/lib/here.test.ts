@@ -7,7 +7,8 @@ vi.mock('../config/promotions', async (orig) => {
   return { ...real, promoFor: (n: string) => (n === 'Iron Grocery' ? { sponsored: true } : real.promoFor(n)) }
 })
 
-const { alternativesTo, nearbyStores } = await import('./here')
+const { alternativesTo, nearbyStores, nearestRestroom } = await import('./here')
+const { arrivalLine, backLabel, groupEntries, headBackLabel, startLine } = await import('./entryWording')
 const { NEED_PENALTY_K } = await import('../config/traffic')
 const { newPlacementSession } = await import('./placements')
 const open = () => true
@@ -70,5 +71,71 @@ describe('alternativesTo', () => {
     const ids = alternativesTo(map, [nearUnrelated, sameItem, sameCat], closed, open).map((n) => n.store.id)
     expect(ids.slice(0, 2).sort()).toEqual(['Birch Soap', 'Cedar Paper'])
     expect(ids[2]).toBe("Fir Thrift")
+  })
+})
+
+describe('entry wording', () => {
+  const entrance = (entry?: 'entrance' | 'transit' | 'parking') => ({ kind: 'entrance' as const, label: 'Somewhere', place: 'x', entry })
+  const destination = (entry?: 'entrance' | 'transit' | 'parking') => store('Somewhere', { kind: 'parking', entry })
+
+  it('here: start and arrival wording follow the entry kind', () => {
+    expect(startLine(entrance('entrance'))).toBe('Enter from Somewhere')
+    expect(startLine(entrance('transit'))).toBe('Enter from Somewhere')
+    expect(startLine(entrance('parking'))).toBe('Start from Somewhere')
+    expect(startLine({ kind: 'store', label: 'Cocoa Cart', store: store('Cocoa Cart') })).toBe('Leave Cocoa Cart')
+    expect(arrivalLine(destination('entrance'))).toBe('Exit at Somewhere')
+    expect(arrivalLine(destination('transit'))).toBe('Exit at Somewhere')
+    expect(arrivalLine(destination('parking'))).toBe('Back at Somewhere')
+    expect(arrivalLine(store('Iron Grocery'))).toBe('Iron Grocery is ahead of you')
+  })
+
+  it('here: an entry with no kind keeps the single-level wording', () => {
+    expect(startLine(entrance())).toBe('Enter the mall from Somewhere')
+    expect(arrivalLine(destination())).toBe('Exit to Somewhere')
+    expect(backLabel(undefined, 'South Parking')).toBe('Back to my car')
+  })
+
+  it('here: the transit stop is not a car', () => {
+    expect(backLabel('transit', 'Transit Plaza')).toBe('Back to Transit Plaza')
+    expect(headBackLabel('transit', 'Transit Plaza')).toBe('Head back to Transit Plaza')
+    expect(backLabel('parking', 'Parking P1-A')).toBe('Back to my car')
+    expect(headBackLabel('entrance', 'North Entrance')).toBe('Head back to my car')
+  })
+
+  it('here: pickers group entries as Entrances and Parking', () => {
+    const entry = (id: string, kind?: 'entrance' | 'transit' | 'parking') => ({ id, label: id, detail: '', placeId: id, kind })
+    const groups = groupEntries([entry('n', 'entrance'), entry('t', 'transit'), entry('p', 'parking')])
+    expect(groups.map((g) => [g.label, g.entries.map((e) => e.id)])).toEqual([['Entrances', ['n', 't']], ['Parking', ['p']]])
+    expect(groupEntries([entry('a'), entry('b')])).toEqual([{ entries: [entry('a'), entry('b')] }])
+  })
+})
+
+describe('restrooms and step-free distances', () => {
+  const walkTo = (distanceM: number, transferS = 0, levelChanges = 0) => ({ distanceM, transferS, levelChanges })
+
+  it('here: the nearest restroom prefers the same level over a shorter walk a floor away', () => {
+    const base = fakeSource({ 'Origin|upstairs': walkTo(30, 60, 1), 'Origin|sameFloor': walkTo(80) })
+    const map = { ...base, restrooms: () => ['upstairs', 'sameFloor'] }
+    const found = nearestRestroom(map, 'Origin')
+    expect(found?.store.target).toBe('sameFloor')
+    expect(found?.walk).toEqual(walkTo(80))
+  })
+
+  it('nearby: with step-free on, distances use the step-free walk', () => {
+    const at = store('Origin')
+    const a = store('Alder Beads')
+    const b = store('Fir Thrift')
+    const map = fakeSource({ 'Origin|Alder Beads': 20, 'Origin|Fir Thrift': 60 }, { 'Origin|Alder Beads': 120, 'Origin|Fir Thrift': 70 })
+    expect(nearbyStores(map, [a, b], at, open).map((n) => [n.store.id, n.distance])).toEqual([['Alder Beads', 20], ['Fir Thrift', 60]])
+    const stepFree = nearbyStores(map, [a, b], at, open, 4, false, undefined, true)
+    expect(stepFree.map((n) => [n.store.id, n.distance])).toEqual([['Fir Thrift', 70], ['Alder Beads', 120]])
+    expect(stepFree[0]?.walk?.distanceM).toBe(70)
+  })
+
+  it('nearby: a store with no step-free walk is not offered on a step-free walk', () => {
+    const at = store('Origin')
+    const a = store('Alder Beads')
+    const map = fakeSource({ 'Origin|Alder Beads': 20 }, {})
+    expect(nearbyStores(map, [a], at, open, 4, false, undefined, true)).toEqual([])
   })
 })

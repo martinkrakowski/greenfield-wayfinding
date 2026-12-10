@@ -6,9 +6,9 @@ import type { Store } from './stores'
  * `walk` is the route on screen. `scenicVia` is set when it passes through a corridor waypoint,
  * and `scenicFailed` when a scenic route was asked for but had no path, so the direct route is shown.
  */
-export type RouteState = { walk?: WalkRoute; distance: number; scenicVia?: Store; scenicFailed?: boolean; error?: string }
+export type RouteState = { walk?: WalkRoute; distance: number; transferS: number; scenicVia?: Store; scenicFailed?: boolean; error?: string }
 
-const EMPTY: RouteState = { distance: 0 }
+const EMPTY: RouteState = { distance: 0, transferS: 0 }
 
 const MESSAGES: Readonly<Record<RouteFailure, string>> = {
   'no-origin': 'This parking entrance is not on the map. Please choose another entrance.',
@@ -22,11 +22,11 @@ type Request = { origin: string; destination: Store; accessible: boolean; via?: 
 async function findRoute(source: VenueSource, { origin, destination, accessible, via }: Request): Promise<RouteState> {
   if (via) {
     const scenic = await source.route({ origin, destination: destination.target, via: via.target, stepFree: accessible })
-    if (scenic.ok) return { walk: scenic.route, distance: scenic.route.distanceM, scenicVia: via }
+    if (scenic.ok) return { walk: scenic.route, distance: scenic.route.distanceM, transferS: scenic.route.transferS, scenicVia: via }
     if (scenic.reason === 'failed') return { ...EMPTY, error: MESSAGES.failed }
   }
   const direct = await source.route({ origin, destination: destination.target, stepFree: accessible })
-  if (direct.ok) return { walk: direct.route, distance: direct.route.distanceM, scenicFailed: !!via }
+  if (direct.ok) return { walk: direct.route, distance: direct.route.distanceM, transferS: direct.route.transferS, scenicFailed: !!via }
   return { ...EMPTY, error: MESSAGES[direct.reason] }
 }
 

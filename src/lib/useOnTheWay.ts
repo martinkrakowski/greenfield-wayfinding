@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { VenueSource } from '../map/types'
-import { firstWithPath, onTheWayCandidates, type OnTheWay } from './onTheWay'
+import { onTheWayCandidates, type OnTheWay } from './onTheWay'
 import type { Store } from './stores'
 
 /**
- * The one "On your way" suggestion for the current route, or undefined. On a step-free route a
- * candidate only counts when both legs (origin to it, it to the destination) have a step-free path.
+ * The one "On your way" suggestion for the current route, or undefined. On a step-free route the
+ * candidates are measured on step-free walks, so one with no step-free walk on either leg never appears.
  */
 export function useOnTheWay(
   source: VenueSource,
@@ -16,27 +16,8 @@ export function useOnTheWay(
   accessible: boolean,
   exclude: ReadonlySet<string>,
 ): OnTheWay | undefined {
-  const candidates = useMemo(
-    () => (origin && destination ? onTheWayCandidates(source, stores, origin, destination, isOpen, exclude) : []),
-    [source, stores, origin, destination, isOpen, exclude],
+  return useMemo(
+    () => (origin && destination ? onTheWayCandidates(source, stores, origin, destination, isOpen, exclude, undefined, accessible)[0] : undefined),
+    [source, stores, origin, destination, isOpen, exclude, accessible],
   )
-  const [found, setFound] = useState<{ from: readonly OnTheWay[]; pick?: OnTheWay }>()
-  useEffect(() => {
-    if (!accessible || !origin || !destination || candidates.length === 0) return
-    let stale = false
-    const leg = async (a: string, b: string) => (await source.route({ origin: a, destination: b, stepFree: true })).ok
-    firstWithPath(candidates, async (c) => (await leg(origin, c.store.target)) && (await leg(c.store.target, destination.target)))
-      .then((pick) => {
-        if (!stale) setFound({ from: candidates, pick })
-      })
-      // A failed directions lookup means no step-free suggestion, never an unhandled rejection.
-      .catch(() => {
-        if (!stale) setFound({ from: candidates, pick: undefined })
-      })
-    return () => {
-      stale = true
-    }
-  }, [accessible, candidates, source, origin, destination])
-  if (!accessible) return candidates[0]
-  return found?.from === candidates ? found.pick : undefined
 }
