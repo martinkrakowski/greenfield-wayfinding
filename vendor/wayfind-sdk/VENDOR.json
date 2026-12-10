@@ -1,5 +1,5 @@
 {
-  "commit": "94f6b057954a4aefe0133087f2a92fd5d112ef2f",
+  "commit": "eec4ecbd97ba39e452b2be7bdb087b51f4b5613e",
   "dirty": false,
   "packages": [
     {
@@ -15,12 +15,12 @@
     {
       "name": "@wayfind-sdk/maplibre",
       "file": "wayfind-sdk-maplibre-0.0.0.tgz",
-      "sha256": "03c1372252debcd76811f4a3e4f288e911e233ae2ca5a284f6eb05315549c4db"
+      "sha256": "0e5749c1c2db0b0a444a4478261f959917556fd2c8d21aa6fa75abeb9a9005d9"
     },
     {
       "name": "@wayfind-sdk/react",
       "file": "wayfind-sdk-react-0.0.0.tgz",
-      "sha256": "9fb0a72353e583d413d80cf447b0ac7541d330c17bbff63799844b2b18070544"
+      "sha256": "44b33b10812bd4f84f33a91509dd08a264b3cef4e77712065ee4724fd9ceda6a"
     }
   ]
 }
