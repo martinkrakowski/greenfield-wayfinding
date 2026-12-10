@@ -7,6 +7,9 @@ dist
 !.env.example
 docs
 scripts
+# vendor-lib is imported by src/venue/vendor.test.ts, which the build type-checks.
+!scripts/vendor-lib.mjs
+!scripts/vendor-lib.d.mts
 coverage
 *.log
 .DS_Store

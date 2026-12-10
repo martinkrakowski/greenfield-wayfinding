@@ -1,0 +1,26 @@
+{
+  "commit": "94f6b057954a4aefe0133087f2a92fd5d112ef2f",
+  "dirty": false,
+  "packages": [
+    {
+      "name": "@wayfind-sdk/core",
+      "file": "wayfind-sdk-core-0.0.0.tgz",
+      "sha256": "98a4a434fc8111987efdb7ac767be8a57816edb20f13828911d6ee16ef339d1d"
+    },
+    {
+      "name": "@wayfind-sdk/fixtures",
+      "file": "wayfind-sdk-fixtures-0.0.0.tgz",
+      "sha256": "01e1e6a61cc3da7ff1bbbbff553422f50dcbbb40447ac8b26df3c092e0a5c6ff"
+    },
+    {
+      "name": "@wayfind-sdk/maplibre",
+      "file": "wayfind-sdk-maplibre-0.0.0.tgz",
+      "sha256": "03c1372252debcd76811f4a3e4f288e911e233ae2ca5a284f6eb05315549c4db"
+    },
+    {
+      "name": "@wayfind-sdk/react",
+      "file": "wayfind-sdk-react-0.0.0.tgz",
+      "sha256": "9fb0a72353e583d413d80cf447b0ac7541d330c17bbff63799844b2b18070544"
+    }
+  ]
+}

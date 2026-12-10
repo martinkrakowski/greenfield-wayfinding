@@ -36,6 +36,7 @@ Each decision, newest last: what was decided, why, and what was rejected.
 | D30 | 2026-12-05 | **An on-device planner as the fallback** for any API error, timeout or missing key, labelled "On device" | The feature never breaks in front of a shopper. It also runs with no AI cost | Showing an error |
 | D31 | 2026-12-05 | **Trips are kept on the device** ("My planned trips", `localStorage`). An active trip interrupted by a reload is marked "abandoned" | The same privacy stance as D23 and D24: no account, no personal data on a server | Server-side trip history |
 | D32 | 2026-12-05 | **The plan API goes to staging first**; production stays on the pre-planner build until approved | Production is the link reviewers open, so the new server path is proven on staging first | Deploying both at once |
+| D33 | 2026-12-10 | **Consume the SDK as vendored `npm pack` tarballs** in `vendor/wayfind-sdk/` (`file:` dependencies, `overrides`, a `check:vendor` CI step, one `COPY vendor` in the Dockerfile) until it is on npm | `npm ci --ignore-scripts` installs them offline; the lockfile pins each by integrity hash; CI and the Docker build need no access to the SDK repository. The `@wayfind-sdk` scope is a working name, so the overrides and the check stop a registry package of that name from being installed | A git dependency (npm cannot install a monorepo sub-package, and `prepare` is skipped by `--ignore-scripts`); `file:` links to a sibling checkout (absent in CI and in the Docker context) |
 
 ## Open questions for the customer
 
