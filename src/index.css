@@ -104,3 +104,6 @@ body {
 
 /* Space labels of the MapLibre canvas: the SDK adds the element, the app styles it. */
 .wayfind-label { pointer-events: none; max-width: 14ch; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; color: #334155; font: 600 11px/1.25 var(--font-sans); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+
+/* The street map's attribution is required to stay visible: it clears the bottom sheet (phones) and the map controls (right edge). */
+.maplibregl-ctrl-bottom-right { bottom: var(--gf-attribution-bottom, 0); right: 64px; transition: bottom 300ms var(--ease-default); }

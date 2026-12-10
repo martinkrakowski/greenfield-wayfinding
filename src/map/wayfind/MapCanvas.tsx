@@ -4,13 +4,17 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import fontUrl from '@wayfind-sdk/maplibre/fonts/wayfind-sans.woff2?url'
 import type { Route, Venue } from '@wayfind-sdk/core'
-import { attachCamera, BLANK_STYLE, cartographyMapOptions, createRouteController, focusManeuver, labelFontFaces, type CameraDirector, type MarkerConstructor, type RouteController, type VenueClickEvent, type VenueMapController } from '@wayfind-sdk/maplibre'
+import { attachCamera, cartographyMapOptions, createRouteController, focusManeuver, lightTheme, type CameraDirector, type MarkerConstructor, type RouteController, type VenueClickEvent, type VenueMapController } from '@wayfind-sdk/maplibre'
+import { basemapMapOptions, basemapTheme } from '@wayfind-sdk/maplibre/basemap'
 import { VenueMapView, WayfindProvider, useVenueMap, type CreatedMap } from '@wayfind-sdk/react'
 import { GROUP_COLOR } from '../../lib/colors'
 import { hereTarget } from '../../lib/here'
 import type { MapActions, MapCanvasProps, RawStep } from '../types'
 import { createHoverPredicate, createLabeler, FIRST_MOVE_DELAY_MS, fittingBearing, LABEL_LOCALES, LABEL_MIN_ZOOM, IDLE_DEBOUNCE_MS, listedSteps, MAX_PITCH, overviewBearing, progressM, SCENE_THEME, stepManeuvers, TILT_PITCH, WALK_PITCH } from './scene'
 
+/** The street map's own muted style; the app has no dark mode. Its attribution control is always on. */
+const BASEMAP = basemapMapOptions({ tone: 'light', fontUrl })
+const CARTOGRAPHY = { theme: basemapTheme(lightTheme) }
 const CANVAS_STYLE = { width: '100%', height: '100%' } as const
 const FIT_PADDING_PX = 40
 /** The level switcher and the map controls sit on the right edge; framing keeps clear of them. */
@@ -250,12 +254,11 @@ export function MapCanvas({ venue, stores, here, selected, route, activeStep, on
       const [west, south, east, north] = venue.bounds(venue.defaultLevelId)
       return new maplibregl.Map({
         container,
-        style: { ...(BLANK_STYLE as Record<string, unknown>), 'font-faces': labelFontFaces(fontUrl) } as unknown as maplibregl.StyleSpecification,
         ...cartographyMapOptions(),
+        ...(BASEMAP as unknown as Partial<maplibregl.MapOptions>),
         bounds: [[west, south], [east, north]],
         fitBoundsOptions: { padding: FIT_PADDING_PX },
         maxPitch: MAX_PITCH,
-        attributionControl: false,
         fadeDuration: 0,
       })
     },
@@ -277,7 +280,7 @@ export function MapCanvas({ venue, stores, here, selected, route, activeStep, on
   const progress = showProgress ? progressM(listed, activeStep) : null
   return (
     <WayfindProvider venue={venue}>
-      <VenueMapView createMap={createMap} Marker={MARKER} cartography wayfindTheme="light" levelId={levelId} onLevelChange={onLevelChange} theme={SCENE_THEME} labels={labels} attachOptions={attachOptions} onClick={onClick} style={CANVAS_STYLE}>
+      <VenueMapView createMap={createMap} Marker={MARKER} cartography={CARTOGRAPHY} levelId={levelId} onLevelChange={onLevelChange} theme={SCENE_THEME} labels={labels} attachOptions={attachOptions} onClick={onClick} style={CANVAS_STYLE}>
         <RouteScene route={native} progressM={progress} />
         <SpaceStates stores={stores} here={here} selected={selected} />
         <Markers venue={venue} here={here} steps={listed} activeStep={activeStep} />
