@@ -1,7 +1,8 @@
 import type { Intent } from '../config/intents'
-import { DIRECTORY_SPONSOR } from '../config/promotions'
+import { sponsoredStores } from '../config/promotions'
 import { isHighNeed, NEED_FLOOR, needScore } from '../config/traffic'
 import { mallDay, openStatus } from './hours'
+import { placementFor, type Placement, type PlacementSession } from './placements'
 import type { CategoryGroup, Store } from './stores'
 
 export type ListContext = { query: string; group: CategoryGroup | 'All'; hoursOn: boolean; now: Date }
@@ -9,11 +10,20 @@ export type ListContext = { query: string; group: CategoryGroup | 'All'; hoursOn
 const inGroup = (s: Store, group: ListContext['group']) => group === 'All' || s.group === group
 const isOpen = (s: Store, c: ListContext) => !c.hoursOn || openStatus(s.displayName, c.now).open
 
-/** The directory's one sponsored slot: only on the unfiltered list (or its own category), and only while open. */
-export function directorySponsor(stores: readonly Store[], c: ListContext): Store | undefined {
+/**
+ * The directory's one paid slot: only on the unfiltered list (or its own category), only while
+ * open, only for a store that clears the need floor, and never one already on screen (`shown`, the
+ * Discover strip). Sponsored stores are tried in the order leasing sold them. Paid only: the
+ * directory never gets a need-based pin, because Discover already is that.
+ */
+export function directorySponsor(stores: readonly Store[], c: ListContext, shown?: ReadonlySet<string>, session?: PlacementSession): Placement | undefined {
   if (c.query) return undefined
-  const s = stores.find((x) => x.displayName === DIRECTORY_SPONSOR)
-  return s && inGroup(s, c.group) && isOpen(s, c) ? s : undefined
+  const order = sponsoredStores()
+  const candidates = stores
+    .filter((x) => order.includes(x.displayName) && inGroup(x, c.group) && isOpen(x, c))
+    .sort((a, b) => order.indexOf(a.displayName) - order.indexOf(b.displayName))
+    .map((store) => ({ store }))
+  return placementFor({ surface: 'directory', screen: 'directory', candidates, shown, needBased: false, session })
 }
 
 /**

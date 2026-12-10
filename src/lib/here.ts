@@ -1,5 +1,5 @@
-import { isHighNeed, NEED_PENALTY_K, needScore } from '../config/traffic'
-import { FEATURED_RADIUS_M, promoFor } from '../config/promotions'
+import { NEED_PENALTY_K, needScore } from '../config/traffic'
+import { pinFirst, placementFor, type PlacementBasis, type PlacementSession } from './placements'
 import type { Coordinate, Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
 import type { Store } from './stores'
 
@@ -70,23 +70,22 @@ export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, park
 /** The closest other stores (not services) to where the visitor is, nearest first. */
 const weighted = (n: { store: Store; distance: number }, tierWeighting: boolean) => n.distance + (tierWeighting ? (1 - needScore(n.store)) * NEED_PENALTY_K : 0)
 
-export type NearbyStore = { store: Store; distance: number; featured?: boolean }
+export type NearbyStore = { store: Store; distance: number; placement?: PlacementBasis }
 
 /**
- * The closest other stores that are open (`isOpen`). One sponsored tenant within FEATURED_RADIUS_M
- * is pinned first and marked featured, but only when it is a quiet (low-tier) store: a paid
- * placement must be close and must not add to an anchor's crowd. `tierWeighting` false (the
- * measurement holdout) ranks by distance alone.
+ * The closest other stores that are open (`isOpen`). `placementFor` may pin one first: a sponsored
+ * tenant (marked paid) or, failing that, the best-ranked high-need one (marked need), and only
+ * within FEATURED_RADIUS_M and above the need floor, so paying never outranks need. `tierWeighting`
+ * false (the measurement holdout) ranks by distance alone and gets no need-based pin.
  */
-export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpen: (s: Store) => boolean, count = 4, tierWeighting = true): NearbyStore[] {
+export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpen: (s: Store) => boolean, count = 4, tierWeighting = true, session?: PlacementSession): NearbyStore[] {
   const sorted = stores
     .filter((s) => s.id !== at.id && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
     // Quieter stores rank ahead of busier ones a few steps closer (see NEED_PENALTY_K).
     .sort((a, b) => weighted(a, tierWeighting) - weighted(b, tierWeighting))
-  const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && isHighNeed(n.store) && promoFor(n.store.displayName)?.sponsored)
-  if (!featured) return sorted.slice(0, count)
-  return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
+  const placed = placementFor({ surface: 'nearby', screen: `nearby:${at.id}`, candidates: sorted, needBased: tierWeighting, session })
+  return pinFirst(sorted, placed).slice(0, count)
 }
 
 /** Does `s` sell the same kind of thing as `closed`: the same category, or a shared item? */
@@ -97,18 +96,17 @@ function related(s: Store, closed: Store): boolean {
 /**
  * Open stores to suggest when the destination is closed: the same group (Shopping or Food), those
  * sharing a category or an item with the closed store first, then the rest of the group, each
- * nearest to the closed one first. One open sponsored tenant within FEATURED_RADIUS_M is pinned first.
+ * nearest to the closed one first. One placement (see `placementFor`) is pinned first.
  */
-export function alternativesTo(mapData: MapData, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3, tierWeighting = true): NearbyStore[] {
+export function alternativesTo(mapData: MapData, stores: Store[], closed: Store, isOpen: (s: Store) => boolean, count = 3, tierWeighting = true, session?: PlacementSession): NearbyStore[] {
   const sorted = stores
     .filter((s) => s.id !== closed.id && s.group === closed.group && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, closed.space, s.space) }))
     .sort((a, b) => weighted(a, tierWeighting) - weighted(b, tierWeighting))
   const likeIt = sorted.filter((n) => related(n.store, closed))
   const ordered = [...likeIt, ...sorted.filter((n) => !likeIt.includes(n))]
-  const featured = (likeIt.length > 0 ? likeIt : ordered).find((n) => n.distance <= FEATURED_RADIUS_M && promoFor(n.store.displayName)?.sponsored)
-  if (!featured) return ordered.slice(0, count)
-  return [{ ...featured, featured: true }, ...ordered.filter((n) => n !== featured)].slice(0, count)
+  const placed = placementFor({ surface: 'alternatives', screen: `alternatives:${closed.id}`, candidates: likeIt.length > 0 ? likeIt : ordered, needBased: tierWeighting, session })
+  return pinFirst(ordered, placed).slice(0, count)
 }
 
 /** "Back to my car": the parked entrance as a route destination. */

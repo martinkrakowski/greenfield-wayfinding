@@ -5,14 +5,15 @@ import type { Store } from '../lib/stores'
 import { useWalkSpeed } from '../lib/settings'
 import { formatDetour } from '../lib/onTheWay'
 import { GroupDot } from './GroupDot'
-import { PromoLine, SponsoredTag } from './Promo'
+import { PlacementTag, PromoLine } from './Promo'
+import type { PlacementBasis } from '../lib/placements'
 import { BackIcon, Button, CarIcon, FlagIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, WalkIcon, cn } from '../ui'
 
 /** The closed-store prompt: when it opens, and open stores of the same kind to go to instead. */
 export type ClosedGateInfo = {
   opensText: string
   onNavigateAnyway: () => void
-  alternatives: { store: Store; featured?: boolean }[]
+  alternatives: { store: Store; placement?: PlacementBasis }[]
   onPickAlternative: (s: Store) => void
   /** On a trip, when this is the trip's pending stop: mark it skipped and go on. */
   onSkipStop?: () => void
@@ -219,13 +220,13 @@ function ClosedGate({ header, store, gate, now, onBack }: Readonly<{ header: Rea
                 <button
                   type="button"
                   onClick={() => gate.onPickAlternative(a.store)}
-                  className={cn('flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2', a.featured && 'bg-brand-tint/40')}
+                  className={cn('flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2', a.placement && 'bg-brand-tint/40')}
                 >
                   <GroupDot group={a.store.group} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-base text-text-primary">{a.store.displayName}</span>
-                      {a.featured ? <SponsoredTag /> : null}
+                      <PlacementTag basis={a.placement} />
                     </span>
                     <PromoLine storeName={a.store.displayName} now={now} />
                   </span>
