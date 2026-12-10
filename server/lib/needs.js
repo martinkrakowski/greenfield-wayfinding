@@ -33,11 +33,11 @@ const scoreStore = ({ footfall, salesTrend, monthsToExpiry }) => {
   };
   const weighted = Object.entries(parts).map(([k, v]) => [k, v * WEIGHTS[k]]);
   const score = Math.round(clamp01(weighted.reduce((sum, [, v]) => sum + v, 0)) * 1000) / 1000;
-  const top = weighted.reduce((best, cur) => (cur[1] > best[1] ? cur : best));
+  const top = weighted.reduce((best, cur) => (cur[1] > best[1] ? cur : best), weighted[0]);
   return { score, reason: top[1] > 0 ? REASONS[top[0]] : 'no pressure signals' };
 };
 
-const num = (s) => (s !== undefined && s.trim() !== '' ? Number(s) : NaN);
+const num = (s) => (s !== undefined && s.trim() !== '' ? Number(s) : Number.NaN);
 
 /**
  * Parse the weekly CSV: `map,store_id,weekly_footfall,sales_trend,months_to_lease_expiry`, with a
@@ -52,7 +52,8 @@ const parseNeedsCsv = (text) => {
     if (!map || !id) continue;
     const scored = scoreStore({ footfall: num(footfall), salesTrend: num(salesTrend), monthsToExpiry: num(monthsToExpiry) });
     if (!scored) continue;
-    (out[map] ??= {})[id] = scored;
+    out[map] ??= {};
+    out[map][id] = scored;
   }
   return out;
 };
