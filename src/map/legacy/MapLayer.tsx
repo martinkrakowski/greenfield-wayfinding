@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMap } from '@mappedin/react-sdk'
-import type { Coordinate, Directions, Space } from '@mappedin/mappedin-js'
-import { hereCoordinate, type Here } from '../lib/here'
-import type { Store } from '../lib/stores'
-import { GROUP_COLOR } from '../lib/colors'
-import type { Step } from '../lib/steps'
+import type { Coordinate, Directions, MapData, Space } from '@mappedin/mappedin-js'
+import { GROUP_COLOR } from '../../lib/colors'
+import type { Step } from '../../lib/steps'
+import type { Store } from '../../lib/stores'
+import type { MapCanvasProps } from '../types'
+import { toCoordinate, type Place } from './places'
 
 const BRAND = '#13703f'
 const ROUTE = '#1d6fe0'
@@ -18,43 +19,25 @@ const SELECTED = '#6fc58f'
 /** Zoom change per tap of the + and − buttons. */
 const ZOOM_STEP = 1
 
-/** What the map-controls card can ask of the map. */
-export type MapActions = { zoom: (delta: number) => void }
 /** Time the map gets to build tiles and labels before the first camera animation. */
 const FIRST_MOVE_DELAY_MS = 750
 /** Collapses bursts of idle reframes (resize, rotation, panel changes) into one move. */
 const IDLE_DEBOUNCE_MS = 120
 
-type Props = {
-  stores: Store[]
-  /** Where the visitor is: the parking entrance or the store they arrived at. */
-  here?: Here
-  selected?: Store
-  /** One Directions, or the legs of a scenic route in walking order. */
-  directions?: readonly Directions[]
-  steps: Step[]
-  activeStep: number | null
-  onSelectStore: (store: Store) => void
-  /** Screen pixels covered by the panel, so the camera frames the route in the visible area. */
-  inset: { top: number; right: number; bottom: number; left: number }
-  /** Bumped by the recentre button: re-runs the current idle or route framing. */
-  recenterKey: number
-  /** Filled with the map's zoom action so controls outside <MapView> can use it. */
-  actionsRef: MutableRefObject<MapActions | null>
-  /** Tilt the camera (40°) while stepping through directions; off keeps it top-down. */
-  tilt3d: boolean
-  /** Low, close "standing in the corridor" camera at each step. */
-  walkingView: boolean
-  /** Grey out the walked part of the route while stepping. */
-  showProgress: boolean
-}
+type Props = MapCanvasProps & { mapData: MapData; places: ReadonlyMap<string, Place> }
 
 /**
  * Everything drawn on the map. Lives inside <MapView> so it can use the map instance;
  * React state stays in App and flows in as props.
  */
-export function MapLayer({ stores, here, selected, directions, steps, activeStep, onSelectStore, inset, recenterKey, actionsRef, tilt3d, walkingView, showProgress }: Readonly<Props>) {
+export function MapLayer({ places, stores, here, selected, route, steps, activeStep, onSelectStore, inset, recenterKey, actionsRef, tilt3d, walkingView, showProgress }: Readonly<Props>) {
   const { mapView } = useMap()
+  const directions = route?.native as readonly Directions[] | undefined
+  const spaceOf = useCallback((s: Store) => places.get(s.target) as Space, [places])
+  const hereCenter = useMemo(() => {
+    const place = here ? places.get(here.kind === 'entrance' ? here.place : here.store.target) : undefined
+    return place?.center
+  }, [here, places])
   const storesRef = useRef(stores)
   storesRef.current = stores
   const onSelectRef = useRef(onSelectStore)
@@ -63,9 +46,9 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
   // Overview orientation: from the parking entrance, face the mall, so the entrance the visitor
   // chose sits at the bottom of the screen, nearest them. At a store, north-up.
   const overviewBearing = useMemo(() => {
-    if (here?.kind !== 'entrance' || stores.length === 0) return 0
-    return bearingBetween(here.door.center, centroid(stores.map((s) => (s.space as Space).center)))
-  }, [here, stores])
+    if (here?.kind !== 'entrance' || stores.length === 0 || !hereCenter) return 0
+    return bearingBetween(hereCenter, centroid(stores.map((s) => spaceOf(s).center)))
+  }, [here, hereCenter, stores, spaceOf])
 
   useEffect(() => {
     actionsRef.current = {
@@ -88,18 +71,19 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
 
   // Dev only: expose the map for debugging in the console (not in production builds).
   useEffect(() => {
-    if (import.meta.env.DEV) (window as unknown as { __mapView?: unknown }).__mapView = mapView
+    if (import.meta.env.DEV) (globalThis as unknown as { __mapView?: unknown }).__mapView = mapView
   }, [mapView])
 
   // Stores: labels, tap targets, a calm fill.
   useEffect(() => {
     const labels = stores.map((s) => {
-      mapView.updateState(s.space, { interactive: true, hoverColor: STORE_HOVER, color: GROUP_COLOR[s.group] })
-      return mapView.Labels.add(s.space, s.displayName, { interactive: true, appearance: { color: '#334155' } })
+      const space = spaceOf(s)
+      mapView.updateState(space, { interactive: true, hoverColor: STORE_HOVER, color: GROUP_COLOR[s.group] })
+      return mapView.Labels.add(space, s.displayName, { interactive: true, appearance: { color: '#334155' } })
     })
     const onClick = (e: { spaces?: Space[] }) => {
       const space = e.spaces?.[0]
-      const hit = space && storesRef.current.find((s) => s.space.id === space.id)
+      const hit = space && storesRef.current.find((s) => s.spaceId === space.id)
       if (hit) onSelectRef.current(hit)
     }
     mapView.on('click', onClick)
@@ -107,21 +91,21 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
       labels.forEach((l) => mapView.Labels.remove(l))
       mapView.off('click', onClick)
     }
-  }, [mapView, stores])
+  }, [mapView, stores, spaceOf])
 
   // "You are here": the parking entrance, or the store the visitor arrived at.
   useEffect(() => {
-    if (!here) return
-    const marker = mapView.Markers.add(hereCoordinate(here), youAreHereHtml(here.label), { rank: 'always-visible', placement: 'center' })
+    if (!here || !hereCenter) return
+    const marker = mapView.Markers.add(hereCenter, youAreHereHtml(here.label), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
-  }, [mapView, here])
+  }, [mapView, here, hereCenter])
 
   // Highlight the destination store (and the store the visitor is at). Parking has no fill.
   useEffect(() => {
     const marked = [selected, here?.kind === 'store' ? here.store : undefined].filter((s): s is Store => !!s && s.kind !== 'parking')
-    marked.forEach((s) => mapView.updateState(s.space as Space, { color: SELECTED }))
-    return () => marked.forEach((s) => mapView.updateState(s.space as Space, { color: GROUP_COLOR[s.group] }))
-  }, [mapView, selected, here])
+    marked.forEach((s) => mapView.updateState(spaceOf(s), { color: SELECTED }))
+    return () => marked.forEach((s) => mapView.updateState(spaceOf(s), { color: GROUP_COLOR[s.group] }))
+  }, [mapView, selected, here, spaceOf])
 
   // Route: draw, then frame the whole route.
   useEffect(() => {
@@ -154,15 +138,15 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     const prev = steps[activeStep - 1]
     // Face the direction you walk IN to the step ("walk 9 m, then turn right"), so the
     // turn appears on the matching side of the screen. The first step faces its way out.
-    const heading = prev ? bearingBetween(prev.coordinate, step.coordinate) : next ? bearingBetween(step.coordinate, next.coordinate) : 0
-    const targets: Coordinate[] = [prev?.coordinate, step.coordinate, next?.coordinate].filter((c): c is Coordinate => !!c)
+    const heading = headingTo(prev, step, next)
+    const targets: Coordinate[] = [prev, step, next].filter((s) => !!s).map((s) => toCoordinate(s.at))
     if (walkingView) {
       // Stand a little before the step, facing it, so the turn is just ahead on screen.
-      void mapView.Camera.focusOn(step.coordinate, { screenOffsets: inset, duration: 900, minZoomLevel: WALK_ZOOM, maxZoomLevel: WALK_ZOOM, bearing: heading, pitch: WALK_PITCH })
+      void mapView.Camera.focusOn(toCoordinate(step.at), { screenOffsets: inset, duration: 900, minZoomLevel: WALK_ZOOM, maxZoomLevel: WALK_ZOOM, bearing: heading, pitch: WALK_PITCH })
     } else {
       void mapView.Camera.focusOn(targets, { screenOffsets: inset, duration: 700, maxZoomLevel: 20.5, bearing: heading, pitch: tilt3d ? 40 : 0 })
     }
-    const marker = mapView.Markers.add(step.coordinate, stepDotHtml(activeStep + 1), { rank: 'always-visible', placement: 'center' })
+    const marker = mapView.Markers.add(toCoordinate(step.at), stepDotHtml(activeStep + 1), { rank: 'always-visible', placement: 'center' })
     return () => mapView.Markers.remove(marker)
   }, [mapView, directions, steps, activeStep, inset, overviewBearing, recenterKey, tilt3d, walkingView])
 
@@ -170,7 +154,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
   useEffect(() => {
     if (!directions || !showProgress || activeStep === null || activeStep === 0 || !steps[activeStep] || !steps[0]) return
     try {
-      mapView.Navigation.highlightPathSection(steps[0].coordinate, steps[activeStep].coordinate, { color: WALKED, displayArrowsOnPath: false, animationDuration: 500 })
+      mapView.Navigation.highlightPathSection(toCoordinate(steps[0].at), toCoordinate(steps[activeStep].at), { color: WALKED, displayArrowsOnPath: false, animationDuration: 500 })
     } catch {
       return
     }
@@ -192,15 +176,22 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
     if (directions || !settled) return
     const t = setTimeout(() => {
       if (here?.kind === 'store') {
-        void mapView.Camera.focusOn(here.store.space, { screenOffsets: inset, duration: 900, bearing: 0, pitch: 0, maxZoomLevel: 19.5 })
+        void mapView.Camera.focusOn(spaceOf(here.store), { screenOffsets: inset, duration: 900, bearing: 0, pitch: 0, maxZoomLevel: 19.5 })
       } else {
-        void mapView.Camera.focusOn(stores.map((s) => s.space), { screenOffsets: inset, duration: 900, bearing: overviewBearing, pitch: 0 })
+        void mapView.Camera.focusOn(stores.map(spaceOf), { screenOffsets: inset, duration: 900, bearing: overviewBearing, pitch: 0 })
       }
     }, IDLE_DEBOUNCE_MS)
     return () => clearTimeout(t)
-  }, [mapView, stores, directions, here, inset, settled, overviewBearing, recenterKey])
+  }, [mapView, stores, spaceOf, directions, here, inset, settled, overviewBearing, recenterKey])
 
   return null
+}
+
+/** The compass bearing to walk in to reach a step: in from the previous one, else out toward the next. */
+function headingTo(prev: Step | undefined, step: Step, next: Step | undefined): number {
+  if (prev) return bearingBetween(toCoordinate(prev.at), toCoordinate(step.at))
+  if (next) return bearingBetween(toCoordinate(step.at), toCoordinate(next.at))
+  return 0
 }
 
 /** The average position of a set of coordinates (fine at the scale of one building). */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MAX_STOPS, storeSlug, type PlanStop, type Trip } from './plan'
+import { MAX_STOPS, type PlanStop, type Trip } from './plan'
 import { alternativesFor, leftOutNotice, planOnDevice } from './planner'
 import { trafficTier } from '../config/traffic'
 import { requestPlan } from './plan-sse'
@@ -42,12 +42,12 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
   // Leaving the page (or unmounting) cancels a plan still in flight.
   useEffect(() => () => abortRef.current?.abort(), [])
 
-  const isOpenNow = useCallback((s: Store) => !respectHours || openStatus(s.displayName, now).open, [respectHours, now])
+  const isOpenNow = useCallback((s: Store) => !respectHours || openStatus(s, now).open, [respectHours, now])
 
   /** Slugs from either planner -> open map stores, de-duplicated, capped; what was left out is named. */
   const resolve = useCallback(
     (stops: PlanStop[], source: Draft['source']) => {
-      const bySlug = new Map(stores.map((s) => [storeSlug(s.displayName), s]))
+      const bySlug = new Map(stores.map((s) => [s.slug, s]))
       const out: DraftStop[] = []
       const dropped: string[] = []
       for (const p of stops) {
@@ -62,7 +62,7 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
           continue
         }
         // On device the planner says when it chose a quieter store among equal fits; for the AI, any low-tier stop is flagged.
-        const suggested = p.suggested || (source === 'ai' && trafficTier(store.displayName) === 'low')
+        const suggested = p.suggested || (source === 'ai' && trafficTier(store) === 'low')
         out.push({ store, need: p.need, ...(suggested ? { suggested: true } : {}) })
       }
       return { stops: out, dropped }
@@ -169,7 +169,7 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
       notice: [draft.notice, leftOutNotice(draft.dropped)].filter(Boolean).join(' ') || undefined,
       home: draft.home,
       homeLabel,
-      stops: draft.stops.map((s) => ({ slug: storeSlug(s.store.displayName), name: s.store.displayName, need: s.need, suggested: s.suggested })),
+      stops: draft.stops.map((s) => ({ slug: s.store.slug, name: s.store.displayName, need: s.need, suggested: s.suggested })),
     }
 
   return { open, busy, streamed, openSheet, close, submit, swap, remove, toTrip, proposal }

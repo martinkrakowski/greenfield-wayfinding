@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { MapView, useMapData } from '@mappedin/react-sdk'
-import type { Door, MapData } from '@mappedin/mappedin-js'
-import { venue } from './config/venue'
+import { distanceBetween } from './map/distance'
+import type { MapActions, VenueRuntime } from './map/types'
+import { useRuntime } from './map/useRuntime'
+import { pack } from './config/pack'
 import { buildDirectory, type Store } from './lib/stores'
 import { routeSteps } from './lib/steps'
-import { MapLayer, type MapActions } from './components/MapLayer'
 import { Directory } from './components/Directory'
 import { RoutePanel } from './components/RoutePanel'
 import { FarewellDialog, type FarewellTrip } from './components/FarewellDialog'
@@ -25,7 +25,7 @@ import { useOnTheWay } from './lib/useOnTheWay'
 import { LoopCard } from './components/LoopCard'
 import { inDateWindow, listings } from './config/promotions'
 import { about } from './config/about'
-import { alternativesTo, distanceBetween, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
+import { alternativesTo, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
 import { useScenic } from './lib/useScenic'
@@ -35,7 +35,7 @@ import { useNow } from './lib/useNow'
 import { hoursLineFor, mallDay, openStatus, opensLabel } from './lib/hours'
 import { clearVisits, recordVisit } from './lib/history'
 import { clearTrips, firstPendingStore, isTripTarget, newTripId, tripStripFor } from './lib/trips'
-import { storeSlug, type Trip } from './lib/plan'
+import type { Trip } from './lib/plan'
 import { SettingsProvider, useSettings, useWalkSpeed } from './lib/settings'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TripsList } from './components/TripsList'
@@ -58,25 +58,21 @@ const PEEK_DIRECTORY_PX = 196
 const PEEK_ROUTE_PX = 264
 
 export default function App() {
-  const { mapData, isLoading, error } = useMapData({
-    key: import.meta.env.VITE_MAPPEDIN_KEY,
-    secret: import.meta.env.VITE_MAPPEDIN_SECRET,
-    mapId: venue.mapId,
-  })
+  const { runtime, error } = useRuntime()
 
   if (error) return <LoadError message={error.message} />
-  if (isLoading || !mapData) return <Loading />
+  if (!runtime) return <Loading />
   return (
     <SettingsProvider>
-      <Wayfinder mapData={mapData} />
+      <Wayfinder runtime={runtime} />
     </SettingsProvider>
   )
 }
 
-function Wayfinder({ mapData }: { mapData: MapData }) {
+function Wayfinder({ runtime }: Readonly<{ runtime: VenueRuntime }>) {
+  const { source, MapCanvas } = runtime
   const { isDesktop, width: viewportW, height: viewportH } = useViewport()
-  const stores = useMemo(() => buildDirectory(mapData), [mapData])
-  const doors = useMemo(() => new Map((mapData.getByType('door') as Door[]).map((d) => [d.id, d])), [mapData])
+  const stores = useMemo(() => buildDirectory(source), [source])
 
   const { settings } = useSettings()
   // Measurement: the holdout (`nudged` false) gets no Discover, loop, tier weighting or quiet-biased plans.
@@ -87,8 +83,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   // Where the visitor is now: the parking entrance, or the store they last arrived at.
   const [arrivedAt, setArrivedAt] = useState<Store>()
   const forgetArrival = useCallback(() => setArrivedAt(undefined), [])
-  const { parkedId, parked, parkedDoor, parkedNotice, changeParked, clearParked } = useParkedLocation(doors, forgetArrival)
-  const here = useMemo(() => makeHere(arrivedAt, parked.label, parkedDoor), [arrivedAt, parked.label, parkedDoor])
+  const { parkedId, parked, parkedPlace, parkedNotice, changeParked, clearParked } = useParkedLocation(source, forgetArrival)
+  const here = useMemo(() => makeHere(arrivedAt, parked.label, parkedPlace), [arrivedAt, parked.label, parkedPlace])
   const origin = here ? hereTarget(here) : undefined
 
   const [selected, setSelected] = useState<Store>()
@@ -127,14 +123,14 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const { intent, setIntent } = useIntent(now)
   const checkin = useCheckin(now, settings.variant, () => setDealsOpen(true))
   const [goAnywayId, setGoAnywayId] = useState<string>()
-  const selectedStatus = settings.respectHours && selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
+  const selectedStatus = settings.respectHours && selected && stores.some((s) => s.id === selected.id) ? openStatus(selected, now) : undefined
   // A closed store, trip stop or not, asks first ("Navigate anyway"); the trip stays active through the gate.
   const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id
   // Picking the store the visitor is standing in: say so rather than route it to itself (no steps).
   const alreadyHere = !!selected && !!arrivedAt && selected.id === arrivedAt.id
-  const scenic = useScenic(mapData, stores, origin, selected, nudged, track)
-  const route = useRoute(mapData, origin, closedGated || alreadyHere ? undefined : selected, accessible, scenic.via)
-  const directions = route.legs
+  const scenic = useScenic(source, stores, origin, selected, nudged, track)
+  const route = useRoute(source, origin, closedGated || alreadyHere ? undefined : selected, accessible, scenic.via)
+  const directions = route.walk
   const routeError = alreadyHere ? `You’re already at ${selected.displayName}.` : route.error
   useEffect(() => setActiveStep(null), [directions])
 
@@ -145,26 +141,26 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- steps is derived from selected/directions
   }, [activeStep, selected, stores])
 
-  const steps = useMemo(() => routeSteps(directions, selected, here, mapData, route.scenicVia), [directions, selected, here, mapData, route.scenicVia])
+  const steps = useMemo(() => routeSteps(directions, selected, here, route.scenicVia), [directions, selected, here, route.scenicVia])
 
   // "What's nearby" from where the visitor now is: the nearest restroom, and the closest other
   // stores, which points people past the anchors at smaller tenants (the customer's problem).
   const nearbyFromHere = useMemo(
-    () => (arrivedAt ? { nearby: nearbyStores(mapData, stores, arrivedAt, (s) => !settings.respectHours || openStatus(s.displayName, now).open, 4, nudged), restroom: nearestRestroom(mapData, arrivedAt.space) } : { nearby: [] as NearbyItem[], restroom: undefined }),
-    [arrivedAt, stores, mapData, settings.respectHours, now, nudged],
+    () => (arrivedAt ? { nearby: nearbyStores(source, stores, arrivedAt, (s) => !settings.respectHours || openStatus(s, now).open, 4, nudged), restroom: nearestRestroom(source, arrivedAt.target) } : { nearby: [] as NearbyItem[], restroom: undefined }),
+    [arrivedAt, stores, source, settings.respectHours, now, nudged],
   )
 
   // A closed destination: open stores of the same kind near it, a sponsored one pinned first.
   const closedAlternatives = useMemo(
-    () => (closedGated && selected ? alternativesTo(mapData, stores, selected, (s) => openStatus(s.displayName, now).open, 3, nudged) : []),
-    [closedGated, selected, mapData, stores, now, nudged],
+    () => (closedGated && selected ? alternativesTo(source, stores, selected, (s) => openStatus(s, now).open, 3, nudged) : []),
+    [closedGated, selected, source, stores, now, nudged],
   )
 
   /** Show a store as the current route, without trip rules. */
   const pick = useCallback((s: Store) => {
     // The surface that noted itself just before this call; a trip's later stops keep the trip's surface.
     sourceRef.current = resolveSource(takeSource(), activeTrip ? tripSourceRef.current : undefined)
-    if (s.kind !== 'parking') track({ type: 'selection', source: sourceRef.current, store: storeSlug(s.displayName) })
+    if (s.kind !== 'parking') track({ type: 'selection', source: sourceRef.current, store: s.slug })
     setSelected(s)
     // A new selection starts at the overview, so the visit effect can't fire for the previous route's last step.
     setActiveStep(null)
@@ -204,29 +200,29 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       pick(first)
       return true
     }
-    if (trip.home && parkedDoor) {
+    if (trip.home && parkedPlace) {
       setActiveTrip(trip)
       persistTrip(trip)
       noteSource(src)
-      pick(parkingDestination(parked.label, parked.detail, parkedDoor))
+      pick(parkingDestination(source, parked.label, parked.detail, parkedPlace))
       return true
     }
     finishTrip(trip, 'done')
     return true
-  }, [activeTrip, arrivedAt, finishTrip, persistTrip, pick, stores, parkedDoor, parked, setActiveTrip])
+  }, [activeTrip, arrivedAt, finishTrip, persistTrip, pick, stores, parkedPlace, parked, setActiveTrip, source])
 
   // "Just browsing": a walk past the quiet shops, about LOOP_BUDGET_MIN of walking, from where the visitor is.
   const walkSpeed = useWalkSpeed()
   const browseLoop = useMemo(() => {
     if (!nudged || intent?.id !== 'browse' || !origin) return undefined
-    const isOpen = (s: Store) => !settings.respectHours || openStatus(s.displayName, now).open
-    return buildLoop(mapData, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedDoor, { exclude: arrivedAt?.id, seed: mallDay(now), exposure: recentExposure() })
-  }, [nudged, intent, origin, mapData, stores, settings.respectHours, now, walkSpeed, parkedDoor, arrivedAt])
-  const distanceFromHere = useCallback((s: Store) => (origin ? distanceBetween(mapData, origin, s.space) : Infinity), [origin, mapData])
+    const isOpen = (s: Store) => !settings.respectHours || openStatus(s, now).open
+    return buildLoop(source, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedPlace, { exclude: arrivedAt?.id, seed: mallDay(now), exposure: recentExposure() })
+  }, [nudged, intent, origin, source, stores, settings.respectHours, now, walkSpeed, parkedPlace, arrivedAt])
+  const distanceFromHere = useCallback((s: Store) => (origin ? distanceBetween(source, origin, s.target) : Infinity), [origin, source])
   const startLoop = useCallback(() => {
     if (!browseLoop) return
     track({ type: 'loop_started' })
-    for (const s of browseLoop.stops) track({ type: 'impression', store: storeSlug(s.displayName) })
+    for (const s of browseLoop.stops) track({ type: 'impression', store: s.slug })
     recordExposure(browseLoop.stops)
     noteSource('loop')
     startTrip({
@@ -234,25 +230,25 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       at: Date.now(),
       text: LOOP_TRIP_TEXT,
       source: 'device',
-      home: !!parkedDoor,
+      home: !!parkedPlace,
       status: 'active',
       stops: browseLoop.stops.map((s) => ({ id: s.id, need: 'browse', done: false })),
     })
-  }, [browseLoop, parkedDoor, startTrip, track])
+  }, [browseLoop, parkedPlace, startTrip, track])
 
   // "On your way": one open, high-need store a short detour off this route, offered on the overview.
   const onTheWayExclude = useMemo(() => new Set([...(arrivedAt ? [arrivedAt.id] : []), ...(activeTrip?.stops.map((s) => s.id) ?? [])]), [arrivedAt, activeTrip])
-  const isOpenNow = useCallback((s: Store) => !settings.respectHours || openStatus(s.displayName, now).open, [settings.respectHours, now])
+  const isOpenNow = useCallback((s: Store) => !settings.respectHours || openStatus(s, now).open, [settings.respectHours, now])
   const onTheWayDest = directions && selected && stores.some((s) => s.id === selected.id) ? selected : undefined
-  const onTheWay = useOnTheWay(mapData, stores, origin, onTheWayDest, isOpenNow, accessible, onTheWayExclude)
+  const onTheWay = useOnTheWay(source, stores, origin, onTheWayDest, isOpenNow, accessible, onTheWayExclude)
   const addOnTheWay = useCallback(() => {
     if (!onTheWay || !onTheWayDest || !canAddStop(activeTrip)) return
-    const trip = withDetourStop(activeTrip, onTheWay.store, onTheWayDest, { id: newTripId(), at: Date.now(), home: !!parkedDoor })
+    const trip = withDetourStop(activeTrip, onTheWay.store, onTheWayDest, { id: newTripId(), at: Date.now(), home: !!parkedPlace })
     setActiveTrip(trip)
     persistTrip(trip)
     noteSource('nearby')
     pick(onTheWay.store)
-  }, [onTheWay, onTheWayDest, activeTrip, parkedDoor, setActiveTrip, persistTrip, pick])
+  }, [onTheWay, onTheWayDest, activeTrip, parkedPlace, setActiveTrip, persistTrip, pick])
 
   // "Plan my trip": the AI planner (or on-device), its proposal, and Accept -> a trip.
   const planner = usePlanner({ stores, now, useAi: settings.planner === 'ai', respectHours: settings.respectHours, quietBias: nudged })
@@ -280,7 +276,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       return
     }
     setArrivedAt(selected)
-    if (stores.some((s) => s.id === selected.id)) track({ type: 'arrival', source: sourceRef.current, quiet: trafficTier(selected) === 'low', store: storeSlug(selected.displayName) })
+    if (stores.some((s) => s.id === selected.id)) track({ type: 'arrival', source: sourceRef.current, quiet: trafficTier(selected) === 'low', store: selected.slug })
     if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
     if (activeTrip) {
       // On a trip: this stop is done. Show the "Stop done" card with what's nearby; its Continue
@@ -298,12 +294,12 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const advanceFrom = useCallback((trip: Trip) => {
     setNearbyOpen(false)
     const next = firstPendingStore(trip.stops, stores)
-    if (next || (trip.home && parkedDoor)) noteSource(tripSourceRef.current)
+    if (next || (trip.home && parkedPlace)) noteSource(tripSourceRef.current)
     if (next) return pick(next)
-    if (trip.home && parkedDoor) return pick(parkingDestination(parked.label, parked.detail, parkedDoor))
+    if (trip.home && parkedPlace) return pick(parkingDestination(source, parked.label, parked.detail, parkedPlace))
     setSelected(undefined)
     finishTrip(trip, 'done')
-  }, [stores, pick, parkedDoor, parked, finishTrip])
+  }, [stores, pick, parkedPlace, parked, finishTrip, source])
   const continueTrip = useCallback(() => {
     if (activeTrip) advanceFrom(activeTrip)
     else setNearbyOpen(false)
@@ -321,9 +317,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     const next = firstPendingStore(activeTrip.stops, stores)
     let continueLabel = 'Finish trip'
     if (next) continueLabel = `Continue to ${next.displayName}`
-    else if (activeTrip.home && parkedDoor) continueLabel = 'Head back to my car'
+    else if (activeTrip.home && parkedPlace) continueLabel = 'Head back to my car'
     return { done: activeTrip.stops.filter((s) => s.done).length, total: activeTrip.stops.length, continueLabel, onContinue: continueTrip }
-  }, [activeTrip, stores, parkedDoor, continueTrip])
+  }, [activeTrip, stores, parkedPlace, continueTrip])
   const reset = useCallback(() => {
     if (activeTrip) finishTrip(activeTrip, 'abandoned')
     setArrivedAt(undefined)
@@ -346,8 +342,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const simulateVisit = useCallback(() => {
     const sample = ['north', ...ENTRANCE_IDS].find((id) => id !== settings.defaultEntrance) ?? ENTRANCE_IDS[0]
     changeParked(sample)
-    const picks = ['Taco Tuesday', 'Gamespot', 'Soap Stop']
-      .map((n) => stores.find((s) => s.displayName === n))
+    const picks = pack.simulatedVisit
+      .map((id) => stores.find((s) => s.id === id))
       .filter((s): s is Store => !!s)
     let v = visits
     const t = Date.now()
@@ -357,8 +353,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setVisits(v)
   }, [changeParked, settings.defaultEntrance, stores, visits, setVisits])
   const backToCar = useCallback(() => {
-    if (parkedDoor) select(parkingDestination(parked.label, parked.detail, parkedDoor))
-  }, [parkedDoor, parked, select])
+    if (parkedPlace) select(parkingDestination(source, parked.label, parked.detail, parkedPlace))
+  }, [parkedPlace, parked, select, source])
 
   // Keep the route framed inside the part of the map the panel doesn't cover. A new
   // object on every viewport change makes the camera refit on resize and rotation.
@@ -438,7 +434,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         intent={intent}
         onIntentChange={setIntent}
         distanceOf={origin ? distanceFromHere : undefined}
-        loopCard={browseLoop ? <LoopCard loop={browseLoop} endLabel={parkedDoor ? parked.label : undefined} onStart={startLoop} /> : undefined}
+        loopCard={browseLoop ? <LoopCard loop={browseLoop} endLabel={parkedPlace ? parked.label : undefined} onStart={startLoop} /> : undefined}
         onSelect={detour}
         tripResume={activeTrip && tripStrip && !nearbyOpen ? { ...tripStrip, onResume: continueTrip, onEnd: () => finishTrip(activeTrip, 'abandoned') } : undefined}
         onSearchFocus={() => (isDesktop ? setCollapsed(false) : setSnap('full'))}
@@ -461,7 +457,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         onParkedChange={changeParked}
         collapsed={isDesktop && collapsed}
         onToggleCollapsed={isDesktop ? () => setCollapsed((c) => !c) : undefined}
-        banner={arrivedAt ? <ArrivedBanner store={arrivedAt} onBackToCar={parkedDoor ? backToCar : undefined} /> : parkedNotice ? <p role="status" className="mx-2 mb-2 rounded-md bg-surface-2 p-2 text-[13px] text-text-secondary">{parkedNotice}</p> : undefined}
+        banner={arrivedAt ? <ArrivedBanner store={arrivedAt} onBackToCar={parkedPlace ? backToCar : undefined} /> : parkedNotice ? <p role="status" className="mx-2 mb-2 rounded-md bg-surface-2 p-2 text-[13px] text-text-secondary">{parkedNotice}</p> : undefined}
       />
     )
   }
@@ -469,26 +465,24 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface">
       <div className="absolute inset-0">
-        <MapView mapData={mapData} options={{ outdoorView: { enabled: true } }} style={{ width: '100%', height: '100%' }}>
-          <MapLayer
-            stores={stores}
-            here={here}
-            selected={selected}
-            directions={directions}
-            steps={steps}
-            activeStep={activeStep}
-            onSelectStore={(s) => {
-              noteSource('map')
-              detour(s)
-            }}
-            inset={inset}
-            recenterKey={recenterKey}
-            actionsRef={mapActions}
-            tilt3d={settings.tilt3d}
-            walkingView={settings.walkingView}
-            showProgress={settings.showProgress}
-          />
-        </MapView>
+        <MapCanvas
+          stores={stores}
+          here={here}
+          selected={selected}
+          route={directions}
+          steps={steps}
+          activeStep={activeStep}
+          onSelectStore={(s) => {
+            noteSource('map')
+            detour(s)
+          }}
+          inset={inset}
+          recenterKey={recenterKey}
+          actionsRef={mapActions}
+          tilt3d={settings.tilt3d}
+          walkingView={settings.walkingView}
+          showProgress={settings.showProgress}
+        />
       </div>
 
       {/* Panel: left column on desktop, bottom sheet on phones. */}
@@ -496,7 +490,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         {panelBody}
       </PanelShell>
 
-      <MapBrand onOpen={() => setAboutOpen(true)} onOpenDeals={() => setDealsOpen(true)} dealsCount={listings.filter((l) => inDateWindow(l, now)).length} />
+      <MapBrand onOpen={() => setAboutOpen(true)} onOpenDeals={() => setDealsOpen(true)} dealsCount={listings().filter((l) => inDateWindow(l, now)).length} />
 
       <MapControls
         isDesktop={isDesktop}
@@ -572,7 +566,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           now={now}
           restroom={nearbyFromHere.restroom}
           nearby={nearbyFromHere.nearby}
-          parkedLabel={parkedDoor ? parked.label : undefined}
+          parkedLabel={parkedPlace ? parked.label : undefined}
           // On a trip, a nearby store is a detour: the trip stays active and its card returns on arrival.
           onGo={(s) => {
             noteSource('nearby')

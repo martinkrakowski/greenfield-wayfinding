@@ -8,11 +8,11 @@ const sat13 = new Date('2026-01-17T18:00:00Z')
 
 describe('promotions', () => {
   it('promo inactive outside its window', () => {
-    const cookie = promoFor("Lyn's Bakery")!.promo!
+    const cookie = promoFor("Gum Bakery")!.promo!
     expect(activeAt(cookie, mon9)).toBe(true)
     expect(activeAt(cookie, mon14)).toBe(false)
 
-    const workshop = promoFor('Bead Boutique')!.promo!
+    const workshop = promoFor('Alder Beads')!.promo!
     expect(activeAt(workshop, sat13)).toBe(true)
     expect(activeAt(workshop, mon14)).toBe(false)
 

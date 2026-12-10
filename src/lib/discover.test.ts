@@ -4,7 +4,7 @@ import { intentById } from '../config/intents'
 import { discoverStores, type ListContext } from './discover'
 import { mallDay } from './hours'
 
-const quiet = ['Bead Boutique', 'Soap Stop', 'Paper and Stationary', "Dan's Thrift Shop", "Lyn's Bakery"].map((n) => store(n))
+const quiet = ['Alder Beads', 'Birch Soap', 'Cedar Paper', "Fir Thrift", "Gum Bakery"].map((n) => store(n))
 const ctx = (now: Date, over: Partial<ListContext> = {}): ListContext => ({ query: '', group: 'All', hoursOn: false, now, ...over })
 
 describe('discoverStores', () => {
@@ -20,32 +20,32 @@ describe('discoverStores', () => {
   })
 
   it('a closed store keeps its turn', () => {
-    // 2026-01-12 is a Monday: Vanessa's Craft Store is closed, but the other shops are open at 2 pm.
+    // 2026-01-12 is a Monday: Dune Crafts is closed, but the other shops are open at 2 pm.
     const now = new Date('2026-01-12T19:00:00Z') // 14:00 in Toronto
-    const withVanessa = [...quiet, store("Vanessa's Craft Store")]
-    const all = discoverStores(withVanessa, ctx(now)).map((s) => s.id)
-    const open = discoverStores(withVanessa, ctx(now, { hoursOn: true })).map((s) => s.id)
-    expect(all).toContain("Vanessa's Craft Store")
-    expect(open).not.toContain("Vanessa's Craft Store")
+    const withDune = [...quiet, store("Dune Crafts")]
+    const all = discoverStores(withDune, ctx(now)).map((s) => s.id)
+    const open = discoverStores(withDune, ctx(now, { hoursOn: true })).map((s) => s.id)
+    expect(all).toContain("Dune Crafts")
+    expect(open).not.toContain("Dune Crafts")
     // Closing a store only removes it: everyone else keeps their relative order.
-    expect(open).toEqual(all.filter((id) => id !== "Vanessa's Craft Store"))
+    expect(open).toEqual(all.filter((id) => id !== "Dune Crafts"))
   })
 
   it('leaves out stores the map cannot reach', () => {
     const now = new Date('2026-01-12T19:00:00Z')
-    const out = discoverStores(quiet, ctx(now), undefined, (s) => (s.id === 'Soap Stop' ? Infinity : 10))
-    expect(out.map((s) => s.id)).not.toContain('Soap Stop')
+    const out = discoverStores(quiet, ctx(now), undefined, (s) => (s.id === 'Birch Soap' ? Infinity : 10))
+    expect(out.map((s) => s.id)).not.toContain('Birch Soap')
   })
 
   it('errand returns the minimal set', () => {
-    // Monday 2 pm: Vanessa's is the nearest quiet store but is closed, so the one card is the nearest open one.
+    // Monday 2 pm: Dune's is the nearest quiet store but is closed, so the one card is the nearest open one.
     const now = new Date('2026-01-12T19:00:00Z')
-    const withVanessa = [...quiet, store("Vanessa's Craft Store")]
-    const metres: Record<string, number> = { "Vanessa's Craft Store": 5, 'Soap Stop': 40, 'Bead Boutique': 90, "Lyn's Bakery": 120, "Dan's Thrift Shop": 200, 'Paper and Stationary': 300 }
+    const withDune = [...quiet, store("Dune Crafts")]
+    const metres: Record<string, number> = { "Dune Crafts": 5, 'Birch Soap': 40, 'Alder Beads': 90, "Gum Bakery": 120, "Fir Thrift": 200, 'Cedar Paper': 300 }
     const errand = intentById('errand')
-    const out = discoverStores(withVanessa, ctx(now, { hoursOn: true }), errand, (s) => metres[s.id])
-    expect(out.map((s) => s.id)).toEqual(['Soap Stop'])
+    const out = discoverStores(withDune, ctx(now, { hoursOn: true }), errand, (s) => metres[s.id])
+    expect(out.map((s) => s.id)).toEqual(['Birch Soap'])
     // Browsing is unchanged: the whole open strip.
-    expect(discoverStores(withVanessa, ctx(now, { hoursOn: true }), intentById('browse'), (s) => metres[s.id]).length).toBeGreaterThan(1)
+    expect(discoverStores(withDune, ctx(now, { hoursOn: true }), intentById('browse'), (s) => metres[s.id]).length).toBeGreaterThan(1)
   })
 })

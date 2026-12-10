@@ -8,7 +8,7 @@ import type { CategoryGroup, Store } from './stores'
 export type ListContext = { query: string; group: CategoryGroup | 'All'; hoursOn: boolean; now: Date }
 
 const inGroup = (s: Store, group: ListContext['group']) => group === 'All' || s.group === group
-const isOpen = (s: Store, c: ListContext) => !c.hoursOn || openStatus(s.displayName, c.now).open
+const isOpen = (s: Store, c: ListContext) => !c.hoursOn || openStatus(s, c.now).open
 
 /**
  * The directory's one paid slot: only on the unfiltered list (or its own category), only while
@@ -20,8 +20,8 @@ export function directorySponsor(stores: readonly Store[], c: ListContext, shown
   if (c.query) return undefined
   const order = sponsoredStores()
   const candidates = stores
-    .filter((x) => order.includes(x.displayName) && inGroup(x, c.group) && isOpen(x, c))
-    .sort((a, b) => order.indexOf(a.displayName) - order.indexOf(b.displayName))
+    .filter((x) => order.includes(x.id) && inGroup(x, c.group) && isOpen(x, c))
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
     .map((store) => ({ store }))
   return placementFor({ surface: 'directory', screen: 'directory', candidates, shown, needBased: false, session })
 }

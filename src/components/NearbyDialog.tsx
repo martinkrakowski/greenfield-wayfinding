@@ -156,7 +156,7 @@ function NearbyLabel({ item, now }: Readonly<{ item: NearbyItem; now: Date }>) {
         <span className="truncate text-base text-text-primary">{item.store.displayName}</span>
         <PlacementTag basis={item.placement} />
       </span>
-      <PromoLine storeName={item.store.displayName} now={now} />
+      <PromoLine storeId={item.store.id} now={now} />
     </span>
   )
 }

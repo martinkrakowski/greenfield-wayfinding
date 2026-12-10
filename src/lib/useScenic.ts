@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { Door, MapData, Space } from '@mappedin/mappedin-js'
+import type { PlaceId, VenueSource } from '../map/types'
 import type { TrackedEvent } from './metrics'
 import { pickScenic, type ScenicChoice } from './scenic'
 import { useWalkSpeed } from './settings'
@@ -22,9 +22,9 @@ export type ScenicState = {
  * destination changes. In the holdout there is no offer, so the route is always the direct one.
  */
 export function useScenic(
-  mapData: MapData,
+  source: VenueSource,
   stores: readonly Store[],
-  origin: Door | Space | undefined,
+  origin: PlaceId | undefined,
   destination: Store | undefined,
   nudged: boolean,
   track: (e: TrackedEvent) => void,
@@ -32,8 +32,8 @@ export function useScenic(
   const speed = useWalkSpeed()
   const [askedFor, setAskedFor] = useState<string>()
   const offer = useMemo(
-    () => (nudged && origin && destination && destination.kind !== 'parking' ? pickScenic(mapData, stores, origin, destination, speed) : undefined),
-    [nudged, mapData, stores, origin, destination, speed],
+    () => (nudged && origin && destination && destination.kind !== 'parking' ? pickScenic(source, stores, origin, destination, speed) : undefined),
+    [nudged, source, stores, origin, destination, speed],
   )
   const on = !!offer && !!destination && askedFor === destination.id
   const setOn = useCallback((v: boolean) => setAskedFor(v ? destination?.id : undefined), [destination])

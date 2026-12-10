@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkedInToday, storeFromToken, submitCheckin, tokenFromSearch, type CheckinResult } from '../lib/checkin'
 import { inDateWindow, listings } from '../config/promotions'
+import { tenantIdForName } from '../config/tenants'
 import { effectiveVariant, peekSource } from '../lib/metrics'
 import type { VariantOverride } from '../lib/settings'
 
@@ -18,16 +19,17 @@ export function useCheckin(now: Date, override: VariantOverride, onResult: () =>
 
   useEffect(() => {
     if (started.current) return
-    const token = tokenFromSearch(window.location.search)
+    const token = tokenFromSearch(globalThis.location.search)
     if (!token) return
     started.current = true
-    const url = new URL(window.location.href)
+    const url = new URL(globalThis.location.href)
     url.searchParams.delete('checkin')
-    window.history.replaceState(null, '', url)
+    globalThis.history.replaceState(null, '', url)
     const { variant, forced } = effectiveVariant(first.current.override)
     // A redemption is counted only when the store the token names has a coupon on offer today.
     const name = storeFromToken(token)
-    const coupon = listings.some((l) => l.kind === 'coupon' && l.store === name && inDateWindow(l, first.current.now))
+    const storeId = name === undefined ? undefined : tenantIdForName(name)
+    const coupon = listings().some((l) => l.kind === 'coupon' && l.store === storeId && inDateWindow(l, first.current.now))
     void submitCheckin(token, { variant, forced, source: peekSource() ?? (coupon ? 'deals' : 'map'), coupon }).then((r) => {
       setResult(r)
       if (r.kind === 'redeemed') setStore(r.store)

@@ -144,7 +144,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
                 <ul className="space-y-0.5">
                   {listed.map((s) => (
                     <li key={s.id}>
-                      <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s.displayName, now).open} onSelect={fromList} />
+                      <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s, now).open} onSelect={fromList} />
                     </li>
                   ))}
                 </ul>
@@ -286,7 +286,7 @@ function SponsoredRow({ store, now, onSelect }: Readonly<{ store: Store; now: Da
           <span className="truncate text-base text-text-primary">{store.displayName}</span>
           <SponsoredTag />
         </span>
-        <PromoLine storeName={store.displayName} now={now} />
+        <PromoLine storeId={store.id} now={now} />
       </span>
       <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{store.category}</span>
     </button>
@@ -344,7 +344,7 @@ function DiscoverStrip({ stores, hint, distanceOf, now, onSelect }: Readonly<{ s
                 {s.category}
                 {distanceOf ? ` · ${formatWalk(distanceOf(s), walkSpeed)} walk` : ''}
               </span>
-              <PromoLine storeName={s.displayName} now={now} />
+              <PromoLine storeId={s.id} now={now} />
             </button>
           </li>
         ))}

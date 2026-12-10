@@ -1,0 +1,106 @@
+import type { ComponentType, MutableRefObject } from 'react'
+import type { Here } from '../lib/here'
+import type { Step } from '../lib/steps'
+import type { Store } from '../lib/stores'
+
+export type PlaceId = string
+export type LevelId = string
+
+/** Opening hours for one day, in 24h "HH:MM" venue-local time; null means closed all day. */
+export type DayHours = { open: string; close: string } | null
+/** Sunday-first, matching Date.getDay(). */
+export type WeekHours = [DayHours, DayHours, DayHours, DayHours, DayHours, DayHours, DayHours]
+export type TrafficTier = 'high' | 'medium' | 'low'
+
+export type MapPoint = { readonly position: readonly [lng: number, lat: number]; readonly levelId: LevelId }
+export type LevelInfo = { readonly id: LevelId; readonly ordinal: number; readonly name: string; readonly shortName: string }
+/** A walk between two places. Transfer seconds (lifts, escalators) are kept apart from metres. */
+export type Walk = { readonly distanceM: number; readonly transferS: number; readonly levelChanges: number }
+
+export type OccupantInfo = {
+  id: PlaceId
+  name: string
+  categories: readonly string[]
+  description: string
+  spaceId: PlaceId
+  levelId: LevelId
+  tier?: TrafficTier
+  hours?: WeekHours
+}
+
+export type RouteFailure = 'no-origin' | 'no-step-free' | 'no-route' | 'failed'
+
+/** One instruction of a route, already folded: slight bends and short jogs are gone. */
+export type RawStep = {
+  kind: 'depart' | 'turn' | 'level-change' | 'arrive'
+  turn?: 'left' | 'right' | 'back'
+  landmark?: string
+  connector?: { type: 'stairs' | 'escalator' | 'elevator' | 'ramp'; name?: string; toLevelId: LevelId; direction: 'up' | 'down' }
+  /** Metres walked from the previous step to reach this one. */
+  distanceM: number
+  /** Metres from the route start, across all legs. */
+  offsetM: number
+  at: MapPoint
+  headingDeg?: number
+  /** Which leg of the route the step belongs to (a scenic route has two). */
+  leg: number
+  /** Opaque to everything outside the adapter. */
+  ref: number
+}
+
+export type WalkRoute = {
+  distanceM: number
+  transferS: number
+  stepFree: boolean
+  levelIds: readonly LevelId[]
+  legs: number
+  steps: readonly RawStep[]
+  /** Opaque to everything outside the adapter. */
+  native: unknown
+}
+
+export type RouteAnswer = { ok: true; route: WalkRoute } | { ok: false; reason: RouteFailure }
+
+export type RouteRequest = { origin: PlaceId; destination: PlaceId; via?: PlaceId; stepFree: boolean }
+
+export interface VenueSource {
+  readonly id: string
+  readonly name: string
+  readonly levels: readonly LevelInfo[]
+  readonly defaultLevelId: LevelId
+  occupants(): readonly OccupantInfo[]
+  restrooms(): readonly PlaceId[]
+  has(id: PlaceId): boolean
+  pointOf(id: PlaceId): MapPoint | undefined
+  walk(from: PlaceId, to: PlaceId, options?: { stepFree?: boolean }): Walk | undefined
+  route(request: RouteRequest): Promise<RouteAnswer>
+}
+
+/** What the map controls card can ask of the map. */
+export type MapActions = { zoom: (delta: number) => void }
+
+export type MapCanvasProps = {
+  stores: readonly Store[]
+  /** Where the visitor is: the parking entrance or the store they arrived at. */
+  here?: Here
+  selected?: Store
+  /** The route on screen, as the source returned it. */
+  route?: WalkRoute
+  steps: readonly Step[]
+  activeStep: number | null
+  onSelectStore: (store: Store) => void
+  /** Screen pixels covered by the panel, so the camera frames the route in the visible area. */
+  inset: { top: number; right: number; bottom: number; left: number }
+  /** Bumped by the recentre button: re-runs the current idle or route framing. */
+  recenterKey: number
+  /** Filled with the map's zoom action so controls outside the canvas can use it. */
+  actionsRef: MutableRefObject<MapActions | null>
+  /** Tilt the camera while stepping through directions; off keeps it top-down. */
+  tilt3d: boolean
+  /** Low, close "standing in the corridor" camera at each step. */
+  walkingView: boolean
+  /** Grey out the walked part of the route while stepping. */
+  showProgress: boolean
+}
+
+export type VenueRuntime = { source: VenueSource; MapCanvas: ComponentType<MapCanvasProps> }

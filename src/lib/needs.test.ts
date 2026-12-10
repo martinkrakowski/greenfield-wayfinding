@@ -5,12 +5,12 @@ import { discoverStores, type ListContext } from './discover'
 import { nearbyStores } from './here'
 import { buildLoop } from './loop'
 import { loadLiveNeeds } from './needs'
-import { fakeMap } from '../test/fakes'
-import tenants from '../data/tenants.json'
+import { fakeSource } from '../test/fakes'
+import { pack } from '../config/pack'
 
 const ctx: ListContext = { query: '', group: 'All', hoursOn: false, now: new Date('2026-01-15T17:00:00Z') }
-const bead = store('Bead Boutique') // bundled tier: low
-const gamespot = store('Gamespot') // bundled tier: high
+const bead = store('Alder Beads') // bundled tier: low
+const gamespot = store('Jade Games') // bundled tier: high
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
@@ -28,31 +28,30 @@ describe('live need scores', () => {
   })
 
   it('a recovered store drops out of Discover', () => {
-    expect(discoverStores([bead], ctx).map((s) => s.id)).toEqual(['Bead Boutique'])
-    setLiveNeeds({ 'Bead Boutique': 0.2 })
+    expect(discoverStores([bead], ctx).map((s) => s.id)).toEqual(['Alder Beads'])
+    setLiveNeeds({ 'Alder Beads': 0.2 })
     expect(discoverStores([bead], ctx)).toEqual([])
     // ...and the loop, which uses the same eligibility.
-    const map = fakeMap({ 'Origin|Bead Boutique': 10 })
-    expect(buildLoop(map, [bead], store('Origin').space, () => true, 500).stops).toEqual([])
+    const map = fakeSource({ 'Origin|Alder Beads': 10 })
+    expect(buildLoop(map, [bead], store('Origin').target, () => true, 500).stops).toEqual([])
   })
 
   it('a rising score brings a busy store into Discover', () => {
     expect(discoverStores([gamespot], ctx)).toEqual([])
-    setLiveNeeds({ Gamespot: 0.95 })
-    expect(discoverStores([gamespot], ctx).map((s) => s.id)).toEqual(['Gamespot'])
+    setLiveNeeds({ 'Jade Games': 0.95 })
+    expect(discoverStores([gamespot], ctx).map((s) => s.id)).toEqual(['Jade Games'])
   })
 
   it('nearby ranks by distance plus (1 - score) * K', () => {
-    const map = fakeMap({ 'Origin|Bead Boutique': 30, 'Origin|Gamespot': 5 })
+    const map = fakeSource({ 'Origin|Alder Beads': 30, 'Origin|Jade Games': 5 })
     const ids = () => nearbyStores(map, [bead, gamespot], store('Origin'), () => true).map((n) => n.store.id)
-    expect(ids()).toEqual(['Bead Boutique', 'Gamespot'])
-    setLiveNeeds({ 'Bead Boutique': 0.1 })
-    expect(ids()).toEqual(['Gamespot', 'Bead Boutique'])
+    expect(ids()).toEqual(['Alder Beads', 'Jade Games'])
+    setLiveNeeds({ 'Alder Beads': 0.1 })
+    expect(ids()).toEqual(['Jade Games', 'Alder Beads'])
   })
 
-  it('every bundled tier score sits on the same side of the threshold as its tier', () => {
-    const records = Object.values(Object.values(tenants)[0] as Record<string, { need: { tier: string; score: number } }>)
-    for (const r of records) expect(r.need.score >= NEED_THRESHOLD).toBe(r.need.tier === 'low')
+  it('every venue-pack tier score sits on the same side of the threshold as its tier', () => {
+    for (const r of pack.tenants) expect(r.need.score >= NEED_THRESHOLD).toBe(r.need.tier === 'low')
   })
 })
 

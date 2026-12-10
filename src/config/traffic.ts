@@ -5,20 +5,20 @@
  *
  * Invented for the demo. In production this comes from the mall's door counters, Wi-Fi analytics or
  * leasing data, refreshed weekly, so a store that recovers stops being boosted. The data lives in
- * src/data/tenants.json (keyed by Mappedin store id); this file is a thin reader.
+ * venue pack (keyed by store id); this file is a thin reader.
  */
 import type { Store } from '../lib/stores'
-import { tenantRecord, type TrafficTier } from './tenants'
+import type { TrafficTier } from '../map/types'
+import { tenantRecord } from './tenants'
 
 export type { TrafficTier }
 
 const warned = new Set<string>()
 
-/** Accepts a Store (looked up by id) or a bare display name (looked up by name, as before). */
-type StoreRef = Pick<Store, 'id' | 'displayName'> | string
+/** What the traffic lookups need of a store: its id and name, and the tier the venue itself reports, if any. */
+type StoreRef = Pick<Store, 'id' | 'displayName' | 'tier'>
 
 function recordFor(ref: StoreRef) {
-  if (typeof ref === 'string') return tenantRecord('', ref)
   const hit = tenantRecord(ref.id, ref.displayName)
   if (hit?.viaName && import.meta.env.DEV && !warned.has(ref.displayName)) {
     warned.add(ref.displayName)
@@ -27,9 +27,9 @@ function recordFor(ref: StoreRef) {
   return hit
 }
 
-/** Unknown stores count as medium: never boosted, never buried. */
+/** The store's own tier, else its tenant record's. Unknown stores count as medium: never boosted, never buried. */
 export function trafficTier(store: StoreRef): TrafficTier {
-  return recordFor(store)?.record.need.tier ?? 'medium'
+  return store.tier ?? recordFor(store)?.record.need.tier ?? 'medium'
 }
 
 const RANK: Readonly<Record<TrafficTier, number>> = { low: 0, medium: 1, high: 2 }
@@ -55,10 +55,8 @@ export function setLiveNeeds(scores: Readonly<Record<string, number>>): void {
  * falls back to the bundled tier).
  */
 export function needScore(store: StoreRef): number {
-  if (typeof store !== 'string') {
-    const fresh = live[store.id]
-    if (typeof fresh === 'number' && Number.isFinite(fresh)) return fresh
-  }
+  const fresh = live[store.id]
+  if (typeof fresh === 'number' && Number.isFinite(fresh)) return fresh
   return recordFor(store)?.record.need.score ?? TIER_SCORE[trafficTier(store)]
 }
 

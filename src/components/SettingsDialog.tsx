@@ -3,7 +3,7 @@ import { fetchCheckinSummary, type CheckinSummary } from '../lib/checkin'
 import { SOURCES, SOURCE_LABEL, clearMetrics, effectiveVariant, fetchSummary, liftOf, readMetrics, summaryFromMetrics, type Summary } from '../lib/metrics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { venue } from '../config/venue'
-import { tenants } from '../config/tenants'
+import { tenantRecords } from '../config/tenants'
 import { DAY_NAMES, clockLabel, formatTime, hoursFor, mallClock } from '../lib/hours'
 import { useSettings, type VariantOverride, type WalkPace } from '../lib/settings'
 import type { ClockSource } from '../lib/useNow'
@@ -174,7 +174,7 @@ export function SettingsDialog({ now, source, onClearParked, onClearVisits, onSi
 
         <Section id="set-data" title="Store data" description="Invented demo data. In production it comes from Greenfield’s tenant system.">
           <details className="rounded-md border border-border bg-background">
-            <summary className="cursor-pointer px-3 py-2.5 text-[15px] font-medium text-text-primary">Hours and items for {Object.keys(tenants).length} stores</summary>
+            <summary className="cursor-pointer px-3 py-2.5 text-[15px] font-medium text-text-primary">Hours and items for {tenantRecords().length} stores</summary>
             <StoreTable day={mallClock(now).day} />
           </details>
         </Section>
@@ -280,11 +280,11 @@ function StoreTable({ day }: Readonly<{ day: number }>) {
           </tr>
         </thead>
         <tbody>
-          {Object.entries(tenants).map(([name, t]) => {
-            const h = hoursFor(name)[day]
+          {tenantRecords().map((t) => {
+            const h = hoursFor({ id: t.id, displayName: t.name, hours: t.hours ?? undefined })[day]
             return (
-              <tr key={name} className="border-t border-border align-top">
-                <th scope="row" className="px-3 py-1.5 font-medium text-text-primary">{name}</th>
+              <tr key={t.id} className="border-t border-border align-top">
+                <th scope="row" className="px-3 py-1.5 font-medium text-text-primary">{t.name}</th>
                 <td className="px-3 py-1.5 whitespace-nowrap text-text-secondary">{h ? `${formatTime(h.open)}–${formatTime(h.close)}` : 'Closed'}</td>
                 <td className="px-3 py-1.5 text-text-muted">{t.sells.slice(0, 4).join(', ')}{t.sells.length > 4 ? '…' : ''}</td>
               </tr>
