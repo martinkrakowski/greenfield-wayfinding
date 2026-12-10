@@ -15,6 +15,7 @@ const SID = /^[A-Za-z0-9-]{16,40}$/;
 const VARIANTS = ['nudged', 'holdout'];
 const SOURCES = ['discover', 'loop', 'nearby', 'sponsored', 'deals', 'planner', 'search', 'map'];
 const INTENTS = ['browse', 'bite', 'gift', 'kids', 'errand'];
+const ROUTES = ['direct', 'scenic'];
 // Which optional fields each event type needs (`true`) or allows (`false`); the rest are refused.
 const TYPES = {
   selection: { source: true },
@@ -24,6 +25,7 @@ const TYPES = {
   loop_completed: {},
   trip_abandoned: {},
   intent: { intent: true },
+  route_variant: { route: true },
 };
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -42,6 +44,10 @@ const parseEvent = (raw) => {
   if (spec.quiet) {
     if (typeof raw.quiet !== 'boolean') return null;
     out.quiet = raw.quiet;
+  }
+  if (spec.route) {
+    if (!ROUTES.includes(raw.route)) return null;
+    out.route = raw.route;
   }
   if (spec.intent) {
     if (!INTENTS.includes(raw.intent)) return null;
@@ -81,6 +87,7 @@ const summarize = (list, cap) => {
   const loop = { started: 0, completed: 0 };
   let tripsAbandoned = 0;
   let discoverTaps = 0;
+  const routes = { direct: 0, scenic: 0 };
   let forcedEvents = 0;
   for (const e of list) {
     if (e.forced) forcedEvents += 1;
@@ -97,9 +104,10 @@ const summarize = (list, cap) => {
     else if (e.type === 'loop_completed') loop.completed += 1;
     else if (e.type === 'trip_abandoned') tripsAbandoned += 1;
     else if (e.type === 'discover_tap') discoverTaps += 1;
+    else if (e.type === 'route_variant' && !e.forced) routes[e.route] += 1;
   }
   for (const v of VARIANTS) variants[v].sessions = sessions[v].size;
-  return { ok: true, events: list.length, cap, forcedEvents, variants, sources, loop, tripsAbandoned, discoverTaps };
+  return { ok: true, events: list.length, cap, forcedEvents, variants, sources, loop, tripsAbandoned, discoverTaps, routes };
 };
 
 const createEventsRouter = (deps = {}) => {

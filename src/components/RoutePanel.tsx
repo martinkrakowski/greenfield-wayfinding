@@ -46,6 +46,8 @@ type Props = {
   tripStrip?: { index: number; total: number; next?: string }
   /** One open store a short detour off this route: "Name · 40 seconds off your route · Add stop". */
   onTheWay?: { name: string; detour: number; onAdd: () => void }
+  /** An optional scenic route past a quiet storefront, offered only when it adds little time. Off by default. */
+  scenic?: { label: string; via: string; on: boolean; onToggle: (on: boolean) => void }
 }
 
 export function RoutePanel(p: Readonly<Props>) {
@@ -120,6 +122,11 @@ export function RoutePanel(p: Readonly<Props>) {
         <SwitchRow label="Step-free route" checked={p.accessible} onToggle={() => p.onAccessibleChange(!p.accessible)}>
           Avoids stairs and escalators
         </SwitchRow>
+        {p.scenic && !p.routeError ? (
+          <SwitchRow label={p.scenic.label} checked={p.scenic.on} onToggle={() => p.scenic?.onToggle(!p.scenic.on)}>
+            Walks past {p.scenic.via}
+          </SwitchRow>
+        ) : null}
       </div>
       )}
 

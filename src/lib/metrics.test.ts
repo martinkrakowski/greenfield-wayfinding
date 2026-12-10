@@ -150,3 +150,16 @@ describe('liftOf', () => {
     expect(liftOf(summary([0, 0], [10, 5]))).toBeUndefined()
   })
 })
+
+describe('route variants', () => {
+  it('counts the route walked and reads it back', () => {
+    const store = memory()
+    let m = applyEvent(fresh(), { type: 'route_variant', route: 'scenic' }, 'nudged')
+    m = applyEvent(m, { type: 'route_variant', route: 'direct' }, 'nudged')
+    m = applyEvent(m, { type: 'route_variant', route: 'direct' }, 'nudged')
+    expect(m.routes).toEqual({ direct: 2, scenic: 1 })
+    store.setItem('greenfield.metrics', JSON.stringify(m))
+    expect(readMetrics(store).routes).toEqual({ direct: 2, scenic: 1 })
+    expect(fresh().routes).toEqual({ direct: 0, scenic: 0 })
+  })
+})

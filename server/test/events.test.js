@@ -176,3 +176,15 @@ test('summary is empty and ok before any event', async () => {
     assert.equal(s.variants.nudged.arrivals, 0);
   });
 });
+
+test('counts route variants and refuses an unknown one', async () => {
+  await withServer({}, async (base) => {
+    const ok = await post(base, batch([{ type: 'route_variant', route: 'scenic' }, { type: 'route_variant', route: 'direct' }, { type: 'route_variant', route: 'direct' }]));
+    assert.equal(ok.status, 202);
+    assert.deepEqual((await summary(base)).routes, { direct: 2, scenic: 1 });
+    assert.equal((await post(base, batch([{ type: 'route_variant', route: 'shortcut' }]))).status, 400);
+    assert.equal((await post(base, batch([{ type: 'route_variant' }]))).status, 400);
+    assert.equal((await post(base, batch([{ type: 'route_variant', route: 'scenic', extra: 1 }]))).status, 400);
+    assert.deepEqual((await summary(base)).routes, { direct: 2, scenic: 1 });
+  });
+});
