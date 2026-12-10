@@ -8,7 +8,7 @@ vi.mock('../config/promotions', async (orig) => {
 })
 
 const { alternativesTo, nearbyStores } = await import('./here')
-const { TIER_PENALTY_M } = await import('../config/traffic')
+const { NEED_PENALTY_K } = await import('../config/traffic')
 const open = () => true
 
 describe('nearbyStores', () => {
@@ -33,7 +33,7 @@ describe('nearbyStores', () => {
   })
 
   it('a low store within 40 m outranks a high store next door', () => {
-    expect(TIER_PENALTY_M.high).toBe(40)
+    expect(NEED_PENALTY_K * (1 - 0.1)).toBeGreaterThan(40)
     const low = store("Dan's Thrift Shop")
     const high = store('Gamespot')
     const map = fakeMap({ "Origin|Dan's Thrift Shop": 39, 'Origin|Gamespot': 1 })

@@ -1,4 +1,4 @@
-import { TIER_PENALTY_M, trafficTier } from '../config/traffic'
+import { isHighNeed, NEED_PENALTY_K, needScore } from '../config/traffic'
 import { FEATURED_RADIUS_M, promoFor } from '../config/promotions'
 import type { Coordinate, Door, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
 import type { Store } from './stores'
@@ -68,7 +68,7 @@ export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, park
 }
 
 /** The closest other stores (not services) to where the visitor is, nearest first. */
-const weighted = (n: { store: Store; distance: number }, tierWeighting: boolean) => n.distance + (tierWeighting ? TIER_PENALTY_M[trafficTier(n.store)] : 0)
+const weighted = (n: { store: Store; distance: number }, tierWeighting: boolean) => n.distance + (tierWeighting ? (1 - needScore(n.store)) * NEED_PENALTY_K : 0)
 
 export type NearbyStore = { store: Store; distance: number; featured?: boolean }
 
@@ -82,9 +82,9 @@ export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpe
   const sorted = stores
     .filter((s) => s.id !== at.id && s.group !== 'Services' && isOpen(s))
     .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
-    // Quieter stores rank ahead of busier ones a few steps closer (see TIER_PENALTY_M).
+    // Quieter stores rank ahead of busier ones a few steps closer (see NEED_PENALTY_K).
     .sort((a, b) => weighted(a, tierWeighting) - weighted(b, tierWeighting))
-  const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && trafficTier(n.store) === 'low' && promoFor(n.store.displayName)?.sponsored)
+  const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && isHighNeed(n.store) && promoFor(n.store.displayName)?.sponsored)
   if (!featured) return sorted.slice(0, count)
   return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
 }

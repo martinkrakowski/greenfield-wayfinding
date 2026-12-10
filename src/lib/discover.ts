@@ -1,6 +1,6 @@
 import type { Intent } from '../config/intents'
 import { DIRECTORY_SPONSOR } from '../config/promotions'
-import { trafficRank, trafficTier } from '../config/traffic'
+import { isHighNeed, NEED_FLOOR, needScore } from '../config/traffic'
 import { mallDay, openStatus } from './hours'
 import type { CategoryGroup, Store } from './stores'
 
@@ -29,12 +29,12 @@ export function discoverStores(stores: readonly Store[], c: ListContext, intent?
   if (c.query) return []
   const fits = intent?.fits
   const eligible = (s: Store) =>
-    fits ? fits(s) && trafficTier(s) !== 'high' && s.group !== 'Services' : trafficTier(s) === 'low'
+    fits ? fits(s) && needScore(s) >= NEED_FLOOR && s.group !== 'Services' : isHighNeed(s)
   const picked = stores.filter((s) => inGroup(s, c.group) && eligible(s))
   if (picked.length === 0) return []
   const shift = mallDay(c.now) % picked.length
   const rotated = [...picked.slice(shift), ...picked.slice(0, shift)].filter((s) => isOpen(s, c) && (!distanceOf || Number.isFinite(distanceOf(s))))
-  const ordered = fits ? rotated.sort((a, b) => trafficRank(a) - trafficRank(b)) : rotated
+  const ordered = fits ? rotated.sort((a, b) => needScore(b) - needScore(a)) : rotated
   const limit = intent?.discoverLimit
   if (limit === undefined) return ordered
   // A limited Discover (quick errand) is the nearest few, not the day's rotation.

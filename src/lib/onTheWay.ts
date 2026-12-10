@@ -1,5 +1,5 @@
 import type { Door, MapData, Space } from '@mappedin/mappedin-js'
-import { trafficTier } from '../config/traffic'
+import { isHighNeed } from '../config/traffic'
 import { MAX_STOPS, type Trip } from './plan'
 import { distanceBetween } from './here'
 import type { Store } from './stores'
@@ -10,11 +10,10 @@ export const MAX_DETOUR_M = 40
 export type OnTheWay = { store: Store; detour: number }
 
 /**
- * Stand-in for the tenant-need score (F2): until it exists, the quiet (`low` traffic tier) tenants
- * are the ones that need a visit most.
+ * The tenants that need a visit most: those whose need score reaches NEED_THRESHOLD.
  */
 export function highNeed(s: Store): boolean {
-  return trafficTier(s.displayName) === 'low'
+  return isHighNeed(s)
 }
 
 /**
