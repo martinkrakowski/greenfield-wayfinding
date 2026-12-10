@@ -1,19 +1,13 @@
-// The mall's store catalogue, generated from src/data/tenants.json into catalogue.json by `npm run catalogue` (scripts/build-catalogue.mjs).
-// storeSlug must match src/lib/plan.ts exactly: the client keys stops by the same slug.
+// The venue's store catalogue, derived from the venue data into catalogue.json by `npm run venue-data` at the repo root.
+// Entries are { id, slug, name, sells, traffic }. The slug is the occupant id without `occ-`; the client keys stops, events
+// and the report by the same slug.
 const CATALOGUE = require('../catalogue.json');
 
-/** Stable store key shared by client and server: the display name, lower-cased, non-alphanumerics as "-". */
-const storeSlug = (displayName) =>
-  displayName
-    .toLowerCase()
-    .replace(/[’']/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
 const SLUGS = new Set(CATALOGUE.map((store) => store.slug));
+const BY_ID = new Map(CATALOGUE.map((store) => [store.id, store]));
 
 /** The catalogue as lines for the system prompt: slug, name, what it sells, and [quiet] for low-traffic tenants. */
 const catalogueText = () =>
   CATALOGUE.map((store) => `- ${store.slug}: ${store.name}${store.traffic === 'low' ? ' [quiet]' : ''}. Sells: ${store.sells.join(', ')}.`).join('\n');
 
-module.exports = { CATALOGUE, SLUGS, storeSlug, catalogueText };
+module.exports = { CATALOGUE, SLUGS, BY_ID, catalogueText };

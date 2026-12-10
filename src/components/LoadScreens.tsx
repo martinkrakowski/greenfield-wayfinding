@@ -1,3 +1,4 @@
+import { venue } from '../config/venue'
 import { Button, Skeleton } from '../ui'
 
 export function Loading() {
@@ -5,7 +6,7 @@ export function Loading() {
     <output className="grid h-full place-items-center bg-surface p-6">
       <div className="w-full max-w-xs text-center">
         <img src="/favicon.svg" alt="" className="mx-auto size-14" />
-        <p className="mt-4 text-lg font-bold text-text-emphasis">Greenfield Mall</p>
+        <p className="mt-4 text-lg font-bold text-text-emphasis">{venue.name}</p>
         <p className="mt-1 text-sm text-text-muted">Loading the mall map…</p>
         <div className="mt-6 space-y-2">
           <Skeleton className="h-3" />

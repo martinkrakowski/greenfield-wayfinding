@@ -107,6 +107,7 @@ function DirectoryBody({ w }: Props) {
   const resumable = activeTrip && tripStrip && !nearbyOpen
   return (
     <Directory
+      venueName={w.runtime.source.name}
       now={w.now}
       hoursOn={w.settings.respectHours}
       footer={<DemoFooter now={w.now} source={w.clockSource} onOpen={() => w.setSettingsOpen(true)} />}
@@ -228,7 +229,7 @@ function FlowDialogs({ w }: Props) {
           We’ll take you back to <strong className="font-semibold text-text-primary">{parked.label}</strong> and clear your current directions. Your parking spot and the places you’ve shopped stay saved.
         </ConfirmDialog>
       ) : null}
-      {farewell ? <FarewellDialog visited={w.shopped.map((v) => v.store)} trip={farewell.trip} onClose={() => w.setFarewell(undefined)} /> : null}
+      {farewell ? <FarewellDialog visited={w.shopped.map((v) => v.store)} trip={farewell.trip} venueName={w.runtime.source.name} entry={parked.kind} entryLabel={parked.label} onClose={() => w.setFarewell(undefined)} /> : null}
       {nearbyOpen && arrivedAt ? (
         <NearbyDialog
           hereLabel={arrivedAt.displayName}
@@ -306,7 +307,7 @@ export function WayfinderScreen({ w }: Props) {
         <PanelBody w={w} />
       </PanelShell>
 
-      <MapBrand onOpen={() => w.setAboutOpen(true)} onOpenDeals={() => w.setDealsOpen(true)} dealsCount={listings().filter((l) => inDateWindow(l, w.now)).length} />
+      <MapBrand name={w.runtime.source.name} onOpen={() => w.setAboutOpen(true)} onOpenDeals={() => w.setDealsOpen(true)} dealsCount={listings().filter((l) => inDateWindow(l, w.now)).length} />
 
       <MapControls
         isDesktop={viewport.isDesktop}

@@ -1,58 +1,48 @@
 'use strict';
 
-// The catalogue must match src/data/tenants.json: every store name, its sells list, and the slug
-// the client derives with storeSlug (src/lib/plan.ts). The tenants file is the single source of truth;
-// catalogue.json is generated from it by `npm run catalogue`.
+// The catalogue is derived from the venue data by `npm run venue-data` at the repo root, and the client test
+// (src/venues/commons/data.test.ts) checks it against the venue. This job cannot see the SDK, so these tests
+// check only that the file is consistent with itself and with the data the server reads beside it.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
-const { CATALOGUE, storeSlug } = require('../lib/catalogue');
+const fs = require('node:fs');
+const path = require('node:path');
+const { CATALOGUE, BY_ID, SLUGS, catalogueText } = require('../lib/catalogue');
 
-const TENANTS_PATH = path.join(__dirname, '../../src/data/tenants.json');
-const CATALOGUE_PATH = path.join(__dirname, '../catalogue.json');
+const EVENT_SLUG = /^[a-z0-9-]{1,64}$/;
+const MAP_ID = 'greenfield-commons';
 
-const loadTenants = () => JSON.parse(fs.readFileSync(TENANTS_PATH, 'utf8'));
-const parseTenants = () => {
-  const [records] = Object.values(loadTenants());
-  return Object.values(records).map((r) => ({ name: r.name, sells: r.sells }));
-};
-
-test('catalogue.json is exactly what scripts/build-catalogue.mjs generates from tenants.json', async () => {
-  const { buildCatalogue } = await import('../../scripts/build-catalogue.mjs');
-  assert.equal(
-    fs.readFileSync(CATALOGUE_PATH, 'utf8'),
-    buildCatalogue(loadTenants()),
-    'server/catalogue.json is out of date or hand-edited: run `npm run catalogue` at the repo root',
-  );
-});
-
-test('every store in tenants.ts is in catalogue.json with the right slug and sells list', () => {
-  const stores = parseTenants();
-  assert.ok(stores.length > 0, 'parsed at least one store');
-  for (const { name, sells } of stores) {
-    const entry = CATALOGUE.find((s) => s.name === name);
-    assert.ok(entry, `missing from catalogue: ${name}`);
-    assert.equal(entry.slug, storeSlug(name), `slug for ${name}`);
-    assert.deepEqual(entry.sells, sells, `sells for ${name}`);
-  }
-});
-
-test('catalogue has exactly the tenants.ts stores, with unique slugs', () => {
-  const stores = parseTenants();
-  assert.equal(CATALOGUE.length, stores.length);
+test('catalogue: slugs are unique and match the events pattern', () => {
+  assert.ok(CATALOGUE.length > 0);
   assert.equal(new Set(CATALOGUE.map((s) => s.slug)).size, CATALOGUE.length, 'slugs are unique');
+  assert.equal(new Set(CATALOGUE.map((s) => s.id)).size, CATALOGUE.length, 'ids are unique');
   for (const entry of CATALOGUE) {
-    assert.ok(stores.some((s) => s.name === entry.name), `extra catalogue entry: ${entry.name}`);
+    assert.match(entry.slug, EVENT_SLUG);
+    assert.equal(entry.slug, entry.id.replace(/^occ-/, ''), `slug of ${entry.id}`);
     assert.ok(entry.sells.length > 0, `${entry.name} sells something`);
+    assert.ok(['low', 'medium', 'high'].includes(entry.traffic), `tier of ${entry.id}`);
+  }
+  assert.equal(SLUGS.size, CATALOGUE.length);
+  assert.equal(BY_ID.size, CATALOGUE.length);
+});
+
+test('needs: every row belongs to greenfield-commons and to a catalogue id', () => {
+  const lines = fs.readFileSync(path.join(__dirname, '../data/needs.csv'), 'utf8').split('\n').filter((l) => l.trim() !== '');
+  const rows = lines.slice(1).map((l) => l.split(',').map((c) => c.trim()));
+  assert.equal(rows.length, CATALOGUE.length, 'one row per catalogue entry');
+  for (const [map, id] of rows) {
+    assert.equal(map, MAP_ID);
+    assert.ok(BY_ID.has(id), `needs row for an unknown id: ${id}`);
   }
 });
 
-test('storeSlug follows the plan.ts rules', () => {
-  assert.equal(storeSlug("Bob's Burger Club"), 'bobs-burger-club');
-  assert.equal(storeSlug('Mall Office'), 'mall-office');
-  assert.equal(storeSlug('The Korean BBQ Corner'), 'the-korean-bbq-corner');
-  assert.equal(storeSlug("Vanessa's Craft Store"), 'vanessas-craft-store');
-  assert.equal(storeSlug('Gamespot'), 'gamespot');
+test('catalogue: the prompt text lists each slug and marks low-traffic stores quiet', () => {
+  const lines = catalogueText().split('\n');
+  assert.equal(lines.length, CATALOGUE.length);
+  for (const entry of CATALOGUE) {
+    const line = lines.find((l) => l.startsWith(`- ${entry.slug}: `));
+    assert.ok(line, `missing line for ${entry.slug}`);
+    assert.equal(line.includes('[quiet]'), entry.traffic === 'low', entry.slug);
+  }
 });

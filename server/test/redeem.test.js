@@ -30,13 +30,13 @@ const redeem = async (base, body) => {
   const res = await fetch(`${base}/api/redeem`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return { status: res.status, json: await res.json() };
 };
-const good = (extra = {}) => ({ token: signStoreToken('Soap Stop', SECRET), sid: SID, variant: 'nudged', ...extra });
+const good = (extra = {}) => ({ token: signStoreToken('occ-tallow-sage', SECRET), sid: SID, variant: 'nudged', ...extra });
 
-test('accepts a valid token and names the store', async () => {
+test('redeem: a token for a catalogue id is accepted and answers with the display name', async () => {
   await withServer({ now: () => DAY1 }, async (base) => {
     const r = await redeem(base, good({ source: 'deals', coupon: true }));
     assert.equal(r.status, 200);
-    assert.deepEqual(r.json, { ok: true, store: 'Soap Stop', status: 'redeemed' });
+    assert.deepEqual(r.json, { ok: true, id: 'occ-tallow-sage', store: 'Tallow & Sage Soap Works', status: 'redeemed' });
     const sum = await (await fetch(`${base}/api/redeem/summary`)).json();
     assert.deepEqual(sum.verified, { nudged: 1, holdout: 0 });
     assert.deepEqual(sum.redemptions, { nudged: 1, holdout: 0 });
@@ -44,12 +44,24 @@ test('accepts a valid token and names the store', async () => {
   });
 });
 
+test('redeem: a token signed for an old-venue store name is refused', async () => {
+  await withServer({ now: () => DAY1 }, async (base) => {
+    for (const old of ['Soap Stop', 'Bob\'s Burger Club', 'occ-not-a-store']) {
+      const r = await redeem(base, good({ token: signStoreToken(old, SECRET) }));
+      assert.equal(r.status, 403, old);
+      assert.equal(r.json.code, 'invalid-token');
+    }
+    const sum = await (await fetch(`${base}/api/redeem/summary`)).json();
+    assert.equal(sum.checkins, 0);
+  });
+});
+
 test('rejects a forged token', async () => {
   await withServer({ now: () => DAY1 }, async (base) => {
     const forged = [
-      signStoreToken('Soap Stop', 'wrong-secret'),
-      `${Buffer.from('Taco Tuesday').toString('base64url')}.${signStoreToken('Soap Stop', SECRET).split('.')[1]}`,
-      'Soap Stop',
+      signStoreToken('occ-tallow-sage', 'wrong-secret'),
+      `${Buffer.from('occ-cinder-vinyl').toString('base64url')}.${signStoreToken('occ-tallow-sage', SECRET).split('.')[1]}`,
+      'occ-tallow-sage',
       'x.y',
     ];
     for (const token of forged) {

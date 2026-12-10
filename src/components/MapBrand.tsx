@@ -6,10 +6,10 @@ import { TagIcon, cn } from '../ui'
 const BRAND_DELAY_MS = 900
 
 /**
- * "Greenfield Mall" in the map's top-right corner (opens About), with "Deals & events" to its left.
+ * The venue name in the map's top-right corner (opens About), with "Deals & events" to its left.
  * Both fade in once the map settles.
  */
-export function MapBrand({ onOpen, onOpenDeals, dealsCount = 0 }: Readonly<{ onOpen: () => void; onOpenDeals?: () => void; dealsCount?: number }>) {
+export function MapBrand({ name, onOpen, onOpenDeals, dealsCount = 0 }: Readonly<{ name: string; onOpen: () => void; onOpenDeals?: () => void; dealsCount?: number }>) {
   const [shown, setShown] = useState(false)
   useEffect(() => {
     const t = setTimeout(() => setShown(true), BRAND_DELAY_MS)
@@ -19,7 +19,7 @@ export function MapBrand({ onOpen, onOpenDeals, dealsCount = 0 }: Readonly<{ onO
     <button
       type="button"
       onClick={onOpen}
-      aria-label="About Greenfield Mall"
+      aria-label={`About ${name}`}
       aria-haspopup="dialog"
       tabIndex={shown ? 0 : -1}
       className={cn(
@@ -28,7 +28,7 @@ export function MapBrand({ onOpen, onOpenDeals, dealsCount = 0 }: Readonly<{ onO
       )}
     >
       <img src="/favicon.svg" alt="" className="size-7" />
-      <span className="text-[15px] font-bold tracking-tight text-text-emphasis">Greenfield Mall</span>
+      <span className="text-[15px] font-bold tracking-tight text-text-emphasis">{name}</span>
     </button>
   )
 

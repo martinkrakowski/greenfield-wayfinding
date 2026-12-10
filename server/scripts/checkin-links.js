@@ -1,13 +1,21 @@
 'use strict';
 
-// Prints the check-in link to encode as the QR at each till:
-//   CHECKIN_SECRET=... node scripts/checkin-links.js https://app.example "Soap Stop" "Taco Tuesday"
+// Prints the check-in link to encode as the QR at each till. Takes occupant ids, or --all for every store:
+//   CHECKIN_SECRET=... node scripts/checkin-links.js https://app.example occ-cinder-vinyl occ-tallow-sage
+//   CHECKIN_SECRET=... node scripts/checkin-links.js https://app.example --all
 const { signStoreToken, resolveSecret } = require('../lib/checkin');
+const { CATALOGUE, BY_ID } = require('../lib/catalogue');
 
-const [base, ...stores] = process.argv.slice(2);
+const [base, ...args] = process.argv.slice(2);
 const secret = resolveSecret();
-if (!base || stores.length === 0 || !secret) {
-  console.error('usage: CHECKIN_SECRET=... node scripts/checkin-links.js <app-url> <store name>...');
+const ids = args.includes('--all') ? CATALOGUE.map((s) => s.id) : args;
+if (!base || ids.length === 0 || !secret) {
+  console.error('usage: CHECKIN_SECRET=... node scripts/checkin-links.js <app-url> (--all | <occupant id>...)');
   process.exit(1);
 }
-for (const s of stores) console.log(`${s}\t${base.replace(/\/$/, '')}/?checkin=${signStoreToken(s, secret)}`);
+const unknown = ids.filter((id) => !BY_ID.has(id));
+if (unknown.length > 0) {
+  console.error(`not in the catalogue: ${unknown.join(', ')}`);
+  process.exit(1);
+}
+for (const id of ids) console.log(`${BY_ID.get(id).name}\t${base.replace(/\/$/, '')}/?checkin=${signStoreToken(id, secret)}`);

@@ -1,110 +1,99 @@
-# QA checklist: Greenfield wayfinding, first slice
+# QA checklist: Greenfield Commons
 
-Tested 2026-12-04 on a local dev build (`npm run dev`) in Chrome on macOS, and as a production build (`npm run build`).
-Map: Mappedin public demo "Mall Demo – Consumer", main level only.
+Run on 2026-12-10 against the default (cutover) build with the API running, in Chromium driven by Playwright, at 390 x 844 (phone) and 1385 x 900 (desktop), with `?at=14:00&day=1` (Monday 2 pm) unless stated. Screenshots are in [`docs/qa/m6-cutover/`](qa/m6-cutover/). Greenfield Commons is a fictional venue and every name in it is invented.
 
-Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device or real customer data
+Legend: ✅ passed in this run · ⚠️ passed with a note · 🔲 not run by hand (covered by unit tests, or needs a real device or customer data)
 
-## Success criteria (from the brief)
-
-| # | Check | Result |
-|---|---|---|
-| S1 | A visitor opens the app and sees where they are | ✅ "You are here" marker at the chosen parking entrance on first load |
-| S2 | They find a store | ✅ A–Z directory of 24 places, live search, category chips |
-| S3 | They are routed from the parking entrance to that store | ✅ Route drawn and framed; checked from South Parking to Bob's Burger Club and Taco Tuesday |
-| S4 | The instructions can actually be followed | ⚠️ Steps are merged and name nearby stores, and the map turns to face the walking direction. Not yet walked in a real building (see Gaps) |
-
-## Data and routing
+## Load
 
 | # | Check | Result |
 |---|---|---|
-| D1 | Every directory entry can be routed to from the default entrance | ✅ 24 of 24 routed (`scripts/probe-routes.mjs`) |
-| D2 | Places with no space (kiosks, checkout lanes, vending) are left out of the directory | ✅ |
-| D3 | Duplicate names appear once (the map has two "Kiosk" entries) | ✅ |
-| D4 | Emoji in tenant names are stripped for display ("Drug Store⚕️" shows as "Drug Store") | ✅ |
-| D5 | Each of the 3 parking entrances routes to every store | ✅ 72 of 72 routes (3 entrances × 24 places), `node scripts/probe-routes.mjs <mapId> <doorId>` |
-| D6 | The step-free toggle gives a route, or a clear message if there isn't one | ⚠️ The toggle works. The demo map is one level with no stairs, so the step-free route is the same route. It can't really be tested on this map |
-| D7 | No route found shows a message, not a blank panel | ⚠️ The error message exists in code but is unreachable on this map |
+| L1 | No request leaves the origin except `/api/*`; no tile, font or sprite request | ✅ Only `/api/needs?map=greenfield-commons` |
+| L2 | The title, brand, loading screen and About say Greenfield Commons, three levels | ✅ |
+| L3 | Console is clean | ⚠️ Only GPU driver notices from headless WebGL. A `503` from `/api/plan` shows when no model key is set; the on-device planner answers |
+| L4 | Gzipped size of what the default build loads | ✅ About 660 KB of JS, CSS and font (the 1.0 MB noted for the first slice was the old SDK) |
+| L5 | `npm run build` needs no env file and ships no old-venue code | ✅ |
 
-## Instructions
+## Entrances
 
 | # | Check | Result |
 |---|---|---|
-| I1 | Bends of 1–2 m are merged into the walk | ✅ e.g. 10 raw instructions become 6 steps |
-| I2 | Turns name a nearby store when one is within 20 m | ⚠️ About half do, e.g. "Turn right at Mall Reception". Some turns are in open corridors with nothing nearby |
-| I3 | Distances read naturally (rounded to 5 m above 10 m) | ✅ |
-| I4 | In step mode the map turns to face the walking direction, so "left" appears on screen-left | ✅ Checked on steps 2 and 3 |
-| I5 | Back, Next and the arrow keys step through the route | ✅ |
-| I6 | "Done" keeps the visitor at the destination: "You are here" moves there, the map stays on it, and the next route starts from it ("Leave Lyn's Bakery") | ✅ |
-| I7 | "What's nearby" on arrival: nearest restroom, 4 closest stores with walk times, Back to my car, Not now, Esc and Close | ✅ Restroom from Lyn's Bakery: 1 min, 65 m, to the nearer of 2 washrooms |
-| I8 | "Back to my car" routes from the current store to the remembered parking entrance | ✅ From Dan's Thrift Shop to South Parking: 1 min, 85 m |
-| I9 | Reset returns to the parking entrance and the mall overview, keeping the parking bookmark | ✅ |
-| I10 | The parking entrance and "Visited today" survive a page reload; history entries expire after 12 hours | ✅ Reload checked; expiry checked in code, not over time |
-| I11 | The "What's nearby" dialog at phone width | 🔲 Not yet tested: the browser couldn't be set to phone width. Covered by the real-phone test |
-| I12 | "Where I've shopped" lists arrivals with times, routes back on tap, and has Clear; a visit is recorded at the arrival step without Done | ✅ "Bob's Burger Club · arrived 9:04 PM" without tapping Done |
+| E1 | The picker lists three entrances and two parking zones; North Entrance on L1 is the default | ✅ `phone-entrance-*.png`, `desktop-entrance-*.png` |
+| E2 | Each of the five: the "You are here" marker sits at it and the map shows its level (P1 for parking) | ✅ |
+| E3 | `?e=p1-a` starts at Parking P1-A with the sheet at half height; `?e=south` is ignored | ✅ |
+| E4 | A reload keeps the chosen entry; changing the default in settings changes the entry | ✅ |
 
-## Layout and accessibility
+## Level switching
 
 | # | Check | Result |
 |---|---|---|
-| L1 | Phone layout (bottom sheet) at about 700×650 | ✅ The camera leaves room for the sheet, so the route isn't hidden |
-| L2 | Desktop layout (side panel) at 1280×800 | ⚠️ Checked before the camera and sheet changes. Needs a recheck |
-| L3 | Real phones: iOS Safari and Android Chrome | 🔲 Not tested. Device emulation only |
-| L4 | Tap targets are at least 44 px | ✅ Buttons, rows and the switch, by design in `src/ui` |
-| L5 | Search uses 16 px text, so iOS doesn't zoom the page | ✅ |
-| L6 | Keyboard: the search, chips, list, picker and step controls can all be reached | ✅ Native elements and a single focus ring |
-| L7 | Screen reader names: the switch, the icon buttons, the step list and "Step N of M" announcements | ✅ Checked in the accessibility tree. Not tested with VoiceOver |
-| L8 | Reduced motion turns off the pulse and transitions | ✅ In CSS, not checked with the OS setting |
-| L9 | Colour contrast of tokens is ≥ 4.5:1 for text | ✅ Values carried over from Campaign Foundry's measured palette; brand green checked at 6.4:1 |
-| L10 | Phone shelf: dragging the grip or header snaps to collapsed, half or full; a grip tap steps through them; Enter and Space work | ✅ Mouse drags in Chrome at 704×757 |
-| L11 | Full screen shows every step; collapsed shows only the current step (or the walk summary) with Back/Next | ✅ Bob's Burger Club: 6 steps at full; "Walk 9 m, then Turn right at Mall Reception" collapsed |
-| L12 | Touch dragging and fast flicks on a real phone | 🔲 Tested with mouse drags only |
-| L13 | Dragging the shelf doesn't conflict with scrolling the list inside it (iOS Safari) | 🔲 Needs a real iPhone |
+| V1 | The switcher shows L2, L1, P1; a tap changes the map, labels and markers | ✅ |
+| V2 | A store on L2 chosen from L1 marks L1 (you), L2 (destination) and the route's levels | ✅ `phone-levels-overview.png` |
+| V3 | The level changes on the step after the level-change step; a manual tap holds until the next step | ✅ `phone-levels-step*.png`, `phone-levels-manual-p1.png` |
+| V4 | A map click selects only stores on the shown level | 🔲 Covered by `src/map/wayfind/scene.test.ts` |
+| V5 | Anchor names fit their rows and labels | ✅ |
 
-## States
+## Routing and step-free
 
-| # | Check | Result |
-|---|---|---|
-| T1 | Loading screen while the map downloads | ✅ |
-| T2 | Map fails to load (offline, bad key) | ⚠️ Error screen with Retry is built, but the offline case hasn't been triggered |
-| T3 | Search with no results | ✅ Message plus a "Show all stores" action |
+| From → to | Default | Step-free | Result |
+|---|---|---|---|
+| Parking P1-A → Guest Services | West Stairs, 80 m | Atrium Elevator, 125 m | ✅ |
+| North Entrance → Larkspur & Hale | East Stairs, 115 m | East Elevator, 110 m | ✅ |
+| East Entrance → Tallow & Sage Soap Works | Atrium Escalator (up), 135 m | Atrium Elevator, 125 m | ✅ |
+| Transit Plaza → Aldermoor & Fenwick | No level change | Same | ✅ |
+| Spice Route Curry House → Parking P1-A | Escalator down, then West Stairs | Atrium Elevator | 🔲 Covered by `src/venues/commons/pack.test.ts` and the M5 tests |
 
-## Trip planner
+Screenshots: `*-route-*-default.png`, `*-route-*-stepfree.png`.
 
-| # | Check | Result |
-|---|---|---|
-| P1 | AI plan from a natural request (staging) | ✅ "Toys, then lunch, then my car" → Gamespot, Bob's Burger Club, home |
-| P2 | Swap and Remove update the stops and the summary | ✅ |
-| P3 | Trip legs advance, and one visit is recorded per stop | ✅ |
-| P4 | API down or no key → on-device plan with a notice | ✅ |
-| P5 | An off-topic or injection request gets no plan | ✅ |
-| P6 | Closed stores are left out of plans and swaps | ✅ |
-| P7 | The keyboard doesn't cover the sheet on iOS | ⚠️ Built (keyboard inset), not tried on a real iPhone |
+- ✅ Each level change is one step naming the connector and the level.
+- ✅ Toggling step-free re-routes and the time and distance change.
+- 🔲 Progress greying across levels, the 68 degree walking view and reduced-motion camera moves: covered by the M4 and M5 tests, not re-run by hand.
 
-## MapLibre canvas (`VITE_VENUE=commons`)
+## Level-aware ranking
 
-- Hover highlights store spaces only, and labels start at zoom 18, as in the old map (SDK S2 `hover` and `attachOptions`). Both parity gaps of M4 are closed.
-- The SDK's 3D theme and camera director are in the vendored snapshot (P1, P3). The app does not use the 3D theme yet; the map is flat.
-- Multi-floor (M5, `VITE_VENUE=commons`): routes across levels, step-free routes by elevator only, and the shown level following the route steps were checked in a real browser (Playwright, headless Chromium). A level tapped while stepping holds until the next step.
+- ✅ Arriving at Larkspur & Hale offers the L2 restroom as the nearest (`phone-after-done.png`).
+- ⚠️ "What's nearby" lists the sponsored store first when one is near, whatever its level. Level chips show on every row.
+- 🔲 With step-free on from P1-A, quoted walk times match the step-free route: covered by `src/lib/stores.test.ts`.
 
-## Known gaps (what would break in production)
+## Hours
 
-1. **Bundle size is 1.0 MB gzipped.** Almost all of it is the 3D map engine. On a weak signal in a parking garage the first load will be slow. Fixes: a lighter loading screen, caching with a service worker, and checking whether Mappedin offers a lighter 2D mode for phones.
-2. **Parking entrances are hard-coded door IDs.** If Greenfield edits the map in Maker, those IDs can change and the "You are here" marker silently disappears. Fix: tag entrances in the map itself, plus a startup check that warns when a configured door is missing.
-3. **Credentials are in the browser bundle.** They're demo keys here. Production should use a server-side token exchange.
-4. **There is no real positioning.** "You are here" assumes the visitor is at the entrance they picked. Someone who has already walked in gets wrong first steps. Fix: a "Start from a store" option, or QR codes at entrances.
-5. **Landmark quality depends on the map data.** Naming the nearest store isn't always the store you'd notice. Better: landmarks flagged by Greenfield (fountains, escalators, anchors).
-6. **Only one level.** This matches the brief's scope, but Greenfield's real properties are likely to have several floors.
-7. **No analytics.** We can't yet show Greenfield whether it reduces "can't find it" complaints or spreads foot traffic.
-8. **After "Done", the app assumes the visitor followed the route.** "You are here" moves to the destination when the visitor taps Done, not from real positioning. Someone who taps Done early, or wanders off, gets their next route from the wrong place. Reset and the parking picker are the way out.
+- ✅ Bramble Bakehouse shows the closed gate with open alternatives; "Navigate anyway" routes; reselecting shows the gate again (`phone-hours-*.png`).
+- ✅ The until-11:00 offer is absent from the directory at 14:00 and shown at `?at=10:30`. At `?at=09:00` the mall is still closed, so the directory slot skips the store; the Deals list shows the offer with its window at any time.
 
-9. **The AI plan depends on one provider (OpenRouter).** An outage drops it to the on-device planner, which works but is less flexible.
-10. **The planner's rate limit and budget are per pod and in memory,** so they reset on restart. A real deployment needs a shared store.
+## Trip flow
 
-## Before handing to the customer
+- ✅ On-device plan with stops on both levels and "back to my car" from P1-A: each arrival shows "Stop N of M done" with nearby stores, and Continue goes on (`phone-trip-*.png`).
+- ✅ Backing out of a leg shows the Resume banner and Resume works (`phone-trip-resume-banner.png`).
+- ✅ A closed store is left out of the plan, with the reason (`phone-trip-closed-stop-proposal.png`).
+- 🔲 The AI planner needs a model key, so its path was not run; the server prompt and the slug filter are covered by the server tests.
+- ✅ "Just browsing" shows the loop card; the loop starts and its stops are quiet, open stores (`phone-loop-*.png`).
+- ✅ "On your way" offers one quiet store on a route overview and adds it as a stop (`phone-onyourway-*.png`).
+- ✅ Scenic is offered only when it adds under a minute and no level change.
+- ✅ Search for "candles", "toys" and "pizza" finds stores by what they sell (`phone-search-candles.png`).
 
-- [ ] Walk 5 real routes in the building with the app open, from each parking entrance, and fix the instructions people stumble on
-- [ ] Run on real iOS and Android phones on mobile data in the garage
-- [ ] Get the tenant list checked against Greenfield's leasing data
-- [ ] Add a startup check that every configured entrance exists in the map
-- [ ] Recheck the desktop layout at 1280 px (L2)
+## Farewell card
+
+- ✅ Finishing at the car shows the stops done and the places visited (`phone-farewell-car.png`).
+- ✅ From Transit Plaza the card and the buttons name the plaza, not a car (`phone-farewell-transit-plaza.png`).
+
+## Measurement holdout
+
+- ✅ Settings, Measurement group, Holdout: no Discover, no loop card, no "on your way", no scenic offer; routing, step-free and hours still work (`phone-holdout-*.png`). Events post with `forced: true`.
+- ✅ With settings on Automatic and `localStorage['greenfield.variant'] = 'holdout'`: the same experience, events post with `variant: "holdout"` and `forced: false`.
+- ✅ `/api/events/summary` counts the session under the holdout group.
+
+## Storage epoch
+
+- ✅ Seeded old-shape trips, visited, parked spot and check-in; after the first load of the new build they are gone, the session id and variant are unchanged, `greenfield.venue` holds `greenfield-commons`, and nothing errors. A second load changes nothing.
+
+## Check-in, redemption and the report
+
+- ✅ A link from `checkin-links.js` for `occ-cinder-vinyl` opens Deals with the coupon redeemed; a second scan the same day says already redeemed (`phone-f5-*.png`).
+- ✅ A link signed for an old-venue store name shows the invalid message and the API answers 403.
+- ✅ `/report` with the secret lists the Commons tenants (`desktop-report.png`).
+
+## Known gaps
+
+- Live positioning, kiosk mode and voice search are out of scope.
+- The leasing report and the check-in records live in memory: an API restart clears them.
+- A real deployment needs real tenant, hours and promotion feeds; every value here is invented.

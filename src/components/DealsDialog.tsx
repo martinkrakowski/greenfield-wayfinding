@@ -169,7 +169,7 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose, checkin, rede
               <ul className={cn(k === 'coupon' ? 'grid gap-2' : 'divide-y divide-border')}>
                 {items.map((r) => (
                   <li key={r.listing.id}>
-                    {k === 'coupon' ? <CouponCard row={r} now={now} onGo={go} redeemed={r.store.displayName === redeemedStore} /> : <ListingRow row={r} today={today} now={now} onGo={go} />}
+                    {k === 'coupon' ? <CouponCard row={r} now={now} onGo={go} redeemed={r.store.id === redeemedStore} /> : <ListingRow row={r} today={today} now={now} onGo={go} />}
                   </li>
                 ))}
               </ul>
@@ -266,7 +266,7 @@ function CouponCard({ row, now, onGo, redeemed }: Readonly<{ row: Row; now: Date
 }
 
 const CHECKIN_TEXT = {
-  redeemed: (r: Extract<CheckinResult, { kind: 'redeemed' }>) => `Checked in at ${r.store}. Any coupon there is marked redeemed.`,
+  redeemed: (r: Extract<CheckinResult, { kind: 'redeemed' }>) => `Checked in at ${r.name}. Any coupon there is marked redeemed.`,
   already: () => 'You already checked in today. One check-in per device per day.',
   invalid: () => 'That check-in code was not recognised.',
   unavailable: () => 'Check-in is unavailable right now. Try again in a moment.',

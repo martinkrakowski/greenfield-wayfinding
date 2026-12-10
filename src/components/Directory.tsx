@@ -16,6 +16,8 @@ import { useMeasure } from '../lib/useMeasure'
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
 type Props = {
+  /** The venue's name, from the map source: the search field names it. */
+  venueName: string
   stores: Store[]
   onSelect: (store: Store) => void
   onSearchFocus?: () => void
@@ -54,7 +56,7 @@ type Props = {
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard, tripResume, distanceOf, walkLabelOf }: Readonly<Props>) {
+export function Directory({ venueName, stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard, tripResume, distanceOf, walkLabelOf }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -99,7 +101,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 px-4 pt-1 pb-1">
-        <SearchField query={query} onChange={setQuery} onFocus={onSearchFocus} />
+        <SearchField venueName={venueName} query={query} onChange={setQuery} onFocus={onSearchFocus} />
         {onOpenPlanner ? (
           <IconButton label="Plan my trip" onClick={onOpenPlanner} className="text-xl text-brand-primary hover:text-brand-primary">
             <span aria-hidden="true">✨</span>
@@ -159,17 +161,17 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
   )
 }
 
-function SearchField({ query, onChange, onFocus }: Readonly<{ query: string; onChange: (q: string) => void; onFocus?: () => void }>) {
+function SearchField({ venueName, query, onChange, onFocus }: Readonly<{ venueName: string; query: string; onChange: (q: string) => void; onFocus?: () => void }>) {
   return (
     <label className="relative block min-w-0 flex-1">
-      <span className="sr-only">Search Greenfield Mall</span>
+      <span className="sr-only">Search {venueName}</span>
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted" />
       <input
         type="search"
         value={query}
         onChange={(e) => onChange(e.target.value)}
         onFocus={onFocus}
-        placeholder="Search Greenfield Mall"
+        placeholder={`Search ${venueName}`}
         autoComplete="off"
         enterKeyHint="search"
         className="h-12 w-full rounded-full bg-surface-2 pr-11 pl-11 text-base text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-brand-primary/40 focus:outline-none [&::-webkit-search-cancel-button]:hidden"

@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { farewellLead } from '../lib/entryWording'
 import type { Store } from '../lib/stores'
+import type { EntryKind } from '../venues/types'
 import { Button, CarIcon } from '../ui'
 import { GroupDot } from './GroupDot'
 
@@ -11,6 +13,11 @@ type Props = {
   visited: readonly Store[]
   /** Present when a planned trip ended at the car. */
   trip?: FarewellTrip
+  /** The venue's name, from the map source. */
+  venueName: string
+  /** How the visitor came in and the entry's name: a transit stop is named, a car park is "your car". */
+  entry?: EntryKind
+  entryLabel: string
   onClose: () => void
 }
 
@@ -23,7 +30,7 @@ function tripLine(trip: FarewellTrip): string {
  * Shown on arrival at the parked entrance ("Back to my car"): the visit's close. It thanks the
  * visitor, recaps where they went, and has one action. Same native modal <dialog> pattern as NearbyDialog.
  */
-export function FarewellDialog({ visited, trip, onClose }: Readonly<Props>) {
+export function FarewellDialog({ visited, trip, venueName, entry, entryLabel, onClose }: Readonly<Props>) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const doneRef = useRef<HTMLButtonElement>(null)
 
@@ -53,9 +60,9 @@ export function FarewellDialog({ visited, trip, onClose }: Readonly<Props>) {
           <CarIcon />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-text-muted">You’re back at your car</p>
+          <p className="text-[13px] text-text-muted">{farewellLead(entry, entryLabel)}</p>
           <h2 id="farewell-title" className="text-lg leading-tight font-bold text-text-emphasis">
-            Thanks for visiting Greenfield Mall
+            Thanks for visiting {venueName}
           </h2>
         </div>
       </div>

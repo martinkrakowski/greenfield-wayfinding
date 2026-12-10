@@ -1,7 +1,7 @@
 'use strict';
 
-// Signed store tokens for the till QR codes. A token is `<base64url store name>.<base64url HMAC>`;
-// the HMAC (SHA-256) is over the store name with a server-held secret, so a token cannot be
+// Signed store tokens for the till QR codes. A token is `<base64url occupant id>.<base64url HMAC>`;
+// the HMAC (SHA-256) is over the occupant id with a server-held secret, so a token cannot be
 // made up for a store without it. The token carries no shopper data and does not expire: it is a
 // static code printed at the till, and replay is bounded by the one-redemption-per-device-per-day
 // rule in routes/redeem.js, not by the token.
@@ -19,10 +19,10 @@ const resolveSecret = (injected) => {
 
 const sign = (store, secret) => crypto.createHmac('sha256', secret).update(store).digest();
 
-/** The token for a store, to print as a QR at the till. */
+/** The token for a store (its occupant id), to print as a QR at the till. */
 const signStoreToken = (store, secret) => `${b64(store)}.${b64(sign(store, secret))}`;
 
-/** The store name a token is signed for, or null when it is malformed or the signature is wrong. */
+/** The occupant id a token is signed for, or null when it is malformed or the signature is wrong. */
 const verifyStoreToken = (token, secret) => {
   if (typeof token !== 'string' || token.length > 300 || !secret) return null;
   const parts = token.split('.');

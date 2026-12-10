@@ -6,6 +6,7 @@ import { loadCommons } from '../../venue/commons'
 import { catalogueEntries, categoryLabel, groupOf, needsRows, slugOf, tierOf, weekHoursOf } from './derive'
 import { tenantExtras } from './pack'
 
+const CATALOGUE_JSON = fileURLToPath(new URL('../../../server/catalogue.json', import.meta.url))
 const NEEDS_CSV = fileURLToPath(new URL('../../../server/data/needs.csv', import.meta.url))
 /** Set by `npm run venue-data`: rewrite the derived files instead of comparing them. */
 const UPDATE = process.env.UPDATE_VENUE_DATA === '1'
@@ -19,13 +20,21 @@ function occupantWith(ext: Occupant['ext']): Occupant {
 describe('venue data', () => {
   it('venue data: the commons rows of needs.csv equal the derived rows', () => {
     const lines = readFileSync(NEEDS_CSV, 'utf8').split('\n').filter((l) => l.trim() !== '')
-    const prefix = `${venue.meta.id},`
     const derived = needsRows(venue)
     if (UPDATE) {
-      writeFileSync(NEEDS_CSV, [...lines.filter((l) => !l.startsWith(prefix)), ...derived].join('\n') + '\n')
+      writeFileSync(NEEDS_CSV, [lines[0], ...derived].join('\n') + '\n')
       return
     }
-    expect(lines.filter((l) => l.startsWith(prefix))).toEqual(derived)
+    expect(lines.slice(1)).toEqual(derived)
+  })
+
+  it('venue data: server/catalogue.json equals the derived catalogue', () => {
+    const derived = `${JSON.stringify(catalogueEntries(venue, tenantExtras), null, 2)}\n`
+    if (UPDATE) {
+      writeFileSync(CATALOGUE_JSON, derived)
+      return
+    }
+    expect(readFileSync(CATALOGUE_JSON, 'utf8')).toBe(derived)
   })
 
   it('venue data: rows use the demo triple of the occupant tier', () => {

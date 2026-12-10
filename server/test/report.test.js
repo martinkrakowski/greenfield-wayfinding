@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { createApp } = require('../index');
 const { CATALOGUE } = require('../lib/catalogue');
 const { buildReport, toCsv, weekOf } = require('../routes/report');
+const { MAX_BATCH } = require('../routes/events');
 
 const SECRET = 'report-test-secret';
 const SIDS = ['a1b2c3d4-e5f6-4789-8abc-0123456789a1', 'a1b2c3d4-e5f6-4789-8abc-0123456789a2', 'a1b2c3d4-e5f6-4789-8abc-0123456789a3'];
@@ -76,7 +77,9 @@ test('events posted with a store show up in the report; ten simulated loops reac
   await withServer({}, async (base) => {
     for (let i = 0; i < 10; i += 1) {
       const events = QUIET.map((c) => ({ type: 'impression', store: c.slug }));
-      assert.equal((await post(base, SIDS[0], 'nudged', events)).status, 202);
+      for (let at = 0; at < events.length; at += MAX_BATCH) {
+        assert.equal((await post(base, SIDS[0], 'nudged', events.slice(at, at + MAX_BATCH))).status, 202);
+      }
     }
     const res = await get(base, '/api/report', SECRET);
     assert.equal(res.status, 200);

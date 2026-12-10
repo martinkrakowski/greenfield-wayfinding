@@ -1,16 +1,19 @@
 import { mallDay } from './hours'
+import type { Listing } from '../venues/types'
+import { inDateWindow } from '../config/promotions'
 import { sessionId, type Source, type Variant } from './metrics'
 
 /**
- * Redeemable check-in. A till QR opens the app at `?checkin=<signed store token>`; the app posts
+ * Redeemable check-in. A till QR opens the app at `?checkin=<signed store-id token>`; the app posts
  * the token to POST /api/redeem, which verifies it. The device remembers the answer for the mall
  * day so the coupon shows as redeemed and a second check-in is not sent. Nothing here is a nudge:
  * the holdout group checks in the same way.
  */
 
+/** `store` is the store (occupant) id the device checked in at. */
 export type CheckinState = { day: number; store: string }
 export type CheckinResult =
-  | { kind: 'redeemed'; store: string }
+  | { kind: 'redeemed'; store: string; name: string }
   | { kind: 'already'; store?: string }
   | { kind: 'invalid' }
   | { kind: 'unavailable' }
@@ -36,7 +39,7 @@ export function tokenFromSearch(search: string): string | undefined {
   return t && TOKEN_RE.test(t) ? t : undefined
 }
 
-/** The store name inside a token (unverified: the server checks the signature), or undefined. */
+/** The store id (occupant id) inside a token (unverified: the server checks the signature), or undefined. */
 export function storeFromToken(token: string): string | undefined {
   try {
     const b64 = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')
@@ -59,12 +62,24 @@ export function checkedInToday(now: Date, store: Store | undefined = deviceStora
   }
 }
 
-export function rememberCheckin(now: Date, storeName: string, store: Store | undefined = deviceStorage()): void {
+export function rememberCheckin(now: Date, storeId: string, store: Store | undefined = deviceStorage()): void {
   try {
-    store?.setItem(KEY, JSON.stringify({ day: mallDay(now), store: storeName } satisfies CheckinState))
+    store?.setItem(KEY, JSON.stringify({ day: mallDay(now), store: storeId } satisfies CheckinState))
   } catch {
     // Storage blocked: the server still enforces one a day.
   }
+}
+
+function redeemedAnswer(j: unknown): { id: string; name: string } | undefined {
+  if (!j || typeof j !== 'object') return undefined
+  const { id, store } = j as { id?: unknown; store?: unknown }
+  return typeof id === 'string' && typeof store === 'string' ? { id, name: store } : undefined
+}
+
+/** Whether the store the token names has a coupon on offer at `now`: only then is a redemption counted. */
+export function couponOnOffer(token: string, all: readonly Listing[], now: Date): boolean {
+  const storeId = storeFromToken(token)
+  return storeId !== undefined && all.some((l) => l.kind === 'coupon' && l.store === storeId && inDateWindow(l, now))
 }
 
 /** Send a scanned token. Never throws. */
@@ -78,10 +93,10 @@ export async function submitCheckin(token: string, ctx: { variant: Variant; forc
       body: JSON.stringify({ token, sid: sessionId(), variant: ctx.variant, forced: ctx.forced, source: ctx.source, coupon: ctx.coupon }),
     })
     const j: unknown = await res.json().catch(() => undefined)
-    if (res.ok && j && typeof j === 'object' && typeof (j as { store?: unknown }).store === 'string') {
-      const storeName = (j as { store: string }).store
-      rememberCheckin(now, storeName)
-      return { kind: 'redeemed', store: storeName }
+    const answer = redeemedAnswer(j)
+    if (res.ok && answer) {
+      rememberCheckin(now, answer.id)
+      return { kind: 'redeemed', store: answer.id, name: answer.name }
     }
     if (res.status === 409) return { kind: 'already' }
     if (res.status === 403 || res.status === 400) return { kind: 'invalid' }

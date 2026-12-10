@@ -1,29 +1,31 @@
-# Greenfield Mall · Find your way
+# Greenfield Commons · Find your way
 
-An indoor wayfinding web app for Greenfield Mall Group, built on [Mappedin's Web SDK v6](https://developer.mappedin.com/). It gets a first-time visitor from the parking entrance to a store, with instructions they can actually follow.
+An indoor wayfinding web app for Greenfield Commons, a fictional three-level mall, built on the wayfind SDK and MapLibre. It gets a first-time visitor from an entrance or the car park to a store, with instructions they can actually follow.
 
 **Try it live: [wayfinding.martinkrakowski.com](https://wayfinding.martinkrakowski.com)** (designed for a phone; works on desktop too)
 
-> Venue data is Mappedin's public **"Mall Demo – Consumer"** map, standing in for a Greenfield property. "Greenfield Mall" is the fictional customer from the brief.
+> Greenfield Commons is the invented venue of the wayfind SDK fixtures: two shopping levels, 62 stores and a parking level. Every name and offer is demo content.
 
 ## What it does
 
-- **You are here.** The app opens with a pulsing marker at your parking entrance. Choose South, North or East parking from the header.
-- **Find a store.** An A–Z directory built from the map's own tenant data, with instant search (by name or category: "coffee", "fashion") and Shopping / Food / Services filters.
+- **You are here.** The app opens with a pulsing marker at your parking entrance. Choose North Entrance, East Entrance, Transit Plaza or Parking P1-A or P1-B from the header.
+- **Find a store.** An A–Z directory built from the venue's own occupant data, with instant search (by name or category: "coffee", "fashion") and Shopping / Food / Services filters.
 - **Get routed.** Tap a store, in the list or on the map, and the route draws from your entrance. You see the walk time and distance up front.
-- **Follow the steps.** "Walk 9 m, then turn right at Mall Reception." Raw SDK instructions are merged into fewer, clearer steps that name nearby stores. In step mode the map turns to face the way you're walking, so *left* on the screen is your left.
+- **Follow the steps.** "Walk 9 m, then turn right at Mall Reception." Raw route instructions are merged into fewer, clearer steps that name nearby stores. In step mode the map turns to face the way you're walking, so *left* on the screen is your left.
 - **Step-free route** toggle, and **Also nearby** suggestions on arrival, which point people at smaller tenants beyond the anchors.
 - Works on phones (bottom sheet) and desktop (side panel). Keyboard and screen-reader friendly.
 
 ## Run it
 
 ```bash
-npm install
-cp .env.example .env.local   # Mappedin's published demo keys
+npm ci --ignore-scripts
 npm run dev                  # http://localhost:5173
+(cd server && npm ci --ignore-scripts && npm start)   # the API on :8081 (plan, events, check-in, report)
 ```
 
-`npm run build` creates a static production build in `dist/`.
+`npm run build` creates a static production build in `dist/`. The default build is Greenfield Commons.
+
+When the vendored SDK changes, run `npm run vendor-sdk` and then `npm run venue-data`: it rewrites `server/catalogue.json` and the commons rows of `server/data/needs.csv` from the venue, and the same test fails on any drift without it. Till check-in links are printed with `CHECKIN_SECRET=… node server/scripts/checkin-links.js <app-url> --all` (or occupant ids).
 
 ## Deploy
 
@@ -51,25 +53,24 @@ docker run --rm --read-only --tmpfs /tmp -p 8080:8080 greenfield-wayfinding
 
 | Path | What it holds |
 |---|---|
-| `src/config/venue.ts` | Settings for each property: map ID, parking entrances, walking speed. One per Greenfield property. |
-| `src/lib/stores.ts` | Builds the directory from the map's location profiles, plus search |
-| `src/lib/steps.ts` | Turns SDK directions into human steps: merges bends, names landmarks |
+| `src/venues/commons/` | The venue pack: entries, about copy, promotions, corridors and the data derivation. `src/config/venue.ts` reads it. |
+| `src/lib/stores.ts` | Builds the directory from the venue's occupants, plus search |
+| `src/lib/steps.ts` | Turns route instructions into human steps: merges bends, names landmarks |
 | `src/components/` | `MapLayer` (everything drawn on the map), `Directory`, `RoutePanel`, `EntrancePicker` |
 | `src/ui/` | A small UI kit ported from my Campaign Foundry design system and re-themed for Greenfield (tokens in `src/index.css`) |
-| `scripts/probe-*.mjs` | Development scripts that check the map data and route every entrance to every store |
+| `scripts/` | Vendoring and its check; development probes of the venue |
 | `Dockerfile`, `deploy/` | The container: the Vite build served by unprivileged nginx |
 | `.github/workflows/` | CI (`ci.yml`) and the signed image build (`build-image.yml`) |
 
-Stack: Vite, React 19, TypeScript, Tailwind 4, `@mappedin/react-sdk` 6.33.
+Stack: Vite, React 19, TypeScript, Tailwind 4, the vendored wayfind SDK and MapLibre.
 
 ## Scope
 
-**Shipped:** everything in the brief's scope: the main level, routing from parking to any store, a directory with search, step-by-step instructions, and a QA checklist. It also adds a choice of entrance, the heads-up step view, step-free routing and "Also nearby".
+**Shipped:** routing across three levels from five entry points, a directory with search, step-by-step instructions, store hours, deals, trip planning, step-free routing and "What's nearby".
 
 **Left out on purpose:**
-- Multiple floors (the brief says main level)
 - Live positioning or blue dot (needs hardware or a positioning service)
-- Store hours, deals and photos (no data on the demo map)
+- Photos
 - Analytics
 - Kiosk mode
 - Voice search

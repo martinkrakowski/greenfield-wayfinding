@@ -84,7 +84,7 @@ export const commonsPack: VenuePack = {
   about: {
     welcome: 'Welcome to Greenfield Commons',
     intro:
-      'Sixty-two shops and places to eat over two levels, with parking below. Find a store, get walking directions from where you came in, and we’ll remember the way back.',
+      'Sixty-two shops and places to eat over two shopping levels, with parking on a third level below. Find a store, get walking directions from where you came in, and we’ll remember the way back.',
     hours: [
       { days: 'Monday – Saturday', time: '10:00 am – 9:00 pm' },
       { days: 'Sunday', time: '11:00 am – 6:00 pm' },
@@ -92,13 +92,14 @@ export const commonsPack: VenuePack = {
     ],
     hoursNote: 'Holiday hours vary; some stores keep their own hours.',
     amenities: [
-      { icon: '🚻', label: 'Restrooms', detail: 'On every level, with family restrooms on the main level' },
+      { icon: '🚻', label: 'Washrooms', detail: 'On every level, with family washrooms on the main level' },
       { icon: '♿', label: 'Step-free routes', detail: 'Turn on “Step-free route” in directions' },
-      { icon: '🛗', label: 'Lifts and escalators', detail: 'Between the parking level and both shopping levels' },
+      { icon: '🛗', label: 'Lifts and escalators', detail: 'Connecting all three levels, from parking to the upper shops' },
       { icon: '🛒', label: 'Stroller & wheelchair loans', detail: 'Free at Guest Services' },
     ],
     guestServices: {
-      /** Must match a store's display name, so "Show me the way" can route there. */
+      /** The occupant "Show me the way" routes to. */
+      placeId: 'occ-guest-services',
       placeName: 'Guest Services',
       detail: 'Lost and found, gift cards, and anything else you need.',
     },

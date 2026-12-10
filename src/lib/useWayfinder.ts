@@ -145,7 +145,7 @@ export function useWayfinder(runtime: VenueRuntime) {
   /** Where the active trip stands, for the route panel's strip. */
   const tripStrip = useMemo(() => tripStripFor(activeTrip, stores), [activeTrip, stores])
   // Guest services from the About dialog: the directory place with that name, if the map has it.
-  const guestServices = useMemo(() => stores.find((s) => s.displayName === about.guestServices.placeName), [stores])
+  const guestServices = useMemo(() => stores.find((s) => (about.guestServices.placeId ? s.id === about.guestServices.placeId : s.displayName === about.guestServices.placeName)), [stores])
   const distanceFromHere = useDistanceFromHere(source, origin, accessible)
   const walkLabelFromHere = useWalkLabelFromHere(source, origin, accessible, walkSpeed)
 
