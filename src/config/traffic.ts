@@ -48,7 +48,9 @@ export function trafficRank(displayName: string): number {
 }
 
 /**
- * How many metres of extra walk a busier store "costs" when ranking what's nearby, so a quiet store
- * a few steps further beats a busy one next door, but never one across the mall.
+ * How many metres of extra walk a busier store "costs" when ranking what's nearby: the ranking
+ * sorts by walking distance plus this penalty. So a quiet (low) store up to 40 m further than a busy
+ * (high) one next door still outranks it, a steady (medium) one up to 15 m further outranks a
+ * high, and a quiet store across the mall never does. Pinned by `src/lib/here.test.ts`.
  */
 export const TIER_PENALTY_M: Readonly<Record<TrafficTier, number>> = { low: 0, medium: 15, high: 40 }

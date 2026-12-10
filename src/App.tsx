@@ -19,12 +19,12 @@ import { trafficTier } from './config/traffic'
 import { LoopCard } from './components/LoopCard'
 import { listings } from './config/promotions'
 import { about } from './config/about'
-import { alternativesTo, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
+import { alternativesTo, distanceBetween, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
 import { useSheet } from './lib/useSheet'
 import { useNow } from './lib/useNow'
-import { hoursLineFor, openStatus, opensLabel } from './lib/hours'
+import { hoursLineFor, mallDay, openStatus, opensLabel } from './lib/hours'
 import { clearVisits, recordVisit } from './lib/history'
 import { clearTrips, firstPendingStore, isTripTarget, newTripId, tripStripFor } from './lib/trips'
 import type { Trip } from './lib/plan'
@@ -74,7 +74,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   // Where the visitor is now: the parking entrance, or the store they last arrived at.
   const [arrivedAt, setArrivedAt] = useState<Store>()
   const forgetArrival = useCallback(() => setArrivedAt(undefined), [])
-  const { parkedId, parked, parkedDoor, changeParked, clearParked } = useParkedLocation(doors, forgetArrival)
+  const { parkedId, parked, parkedDoor, parkedNotice, changeParked, clearParked } = useParkedLocation(doors, forgetArrival)
   const here = useMemo(() => makeHere(arrivedAt, parked.label, parkedDoor), [arrivedAt, parked.label, parkedDoor])
   const origin = here ? hereTarget(here) : undefined
 
@@ -129,8 +129,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   // "What's nearby" from where the visitor now is: the nearest restroom, and the closest other
   // stores, which points people past the anchors at smaller tenants (the customer's problem).
   const nearbyFromHere = useMemo(
-    () => (arrivedAt ? { nearby: nearbyStores(mapData, stores, arrivedAt), restroom: nearestRestroom(mapData, arrivedAt.space) } : { nearby: [] as NearbyItem[], restroom: undefined }),
-    [arrivedAt, stores, mapData],
+    () => (arrivedAt ? { nearby: nearbyStores(mapData, stores, arrivedAt, (s) => !settings.respectHours || openStatus(s.displayName, now).open), restroom: nearestRestroom(mapData, arrivedAt.space) } : { nearby: [] as NearbyItem[], restroom: undefined }),
+    [arrivedAt, stores, mapData, settings.respectHours, now],
   )
 
   // A closed destination: open stores of the same kind near it, a sponsored one pinned first.
@@ -191,8 +191,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const browseLoop = useMemo(() => {
     if (intent?.id !== 'browse' || !origin) return undefined
     const isOpen = (s: Store) => !settings.respectHours || openStatus(s.displayName, now).open
-    return buildLoop(mapData, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedDoor)
-  }, [intent, origin, mapData, stores, settings.respectHours, now, walkSpeed, parkedDoor])
+    return buildLoop(mapData, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedDoor, { exclude: arrivedAt?.id, seed: mallDay(now) })
+  }, [intent, origin, mapData, stores, settings.respectHours, now, walkSpeed, parkedDoor, arrivedAt])
+  const distanceFromHere = useCallback((s: Store) => (origin ? distanceBetween(mapData, origin, s.space) : Infinity), [origin, mapData])
   const startLoop = useCallback(() => {
     if (!browseLoop) return
     countLoopStart()
@@ -374,6 +375,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         stores={stores}
         intent={intent}
         onIntentChange={setIntent}
+        distanceOf={origin ? distanceFromHere : undefined}
         loopCard={browseLoop ? <LoopCard loop={browseLoop} endLabel={parkedDoor ? parked.label : undefined} onStart={startLoop} /> : undefined}
         onSelect={detour}
         tripResume={activeTrip && tripStrip && !nearbyOpen ? { ...tripStrip, onResume: continueTrip, onEnd: () => finishTrip(activeTrip, 'abandoned') } : undefined}
@@ -397,7 +399,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         onParkedChange={changeParked}
         collapsed={isDesktop && collapsed}
         onToggleCollapsed={isDesktop ? () => setCollapsed((c) => !c) : undefined}
-        banner={arrivedAt ? <ArrivedBanner store={arrivedAt} onBackToCar={parkedDoor ? backToCar : undefined} /> : undefined}
+        banner={arrivedAt ? <ArrivedBanner store={arrivedAt} onBackToCar={parkedDoor ? backToCar : undefined} /> : parkedNotice ? <p role="status" className="mx-2 mb-2 rounded-md bg-surface-2 p-2 text-[13px] text-text-secondary">{parkedNotice}</p> : undefined}
       />
     )
   }

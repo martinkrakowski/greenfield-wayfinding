@@ -18,8 +18,13 @@ export function useParkedLocation(doors: Map<string, Door>, onChange: () => void
   const { settings } = useSettings()
   const [savedParkedId, setSavedParkedId] = useState<string | undefined>(() => loadParkedAt(ENTRANCE_IDS))
   const parkedId = savedParkedId ?? settings.defaultEntrance
-  const parked = venue.parkingEntrances.find((e) => e.id === parkedId)!
+  // The chosen entrance, or (when its door is not on the map) the first entrance whose door is.
+  const chosen = venue.parkingEntrances.find((e) => e.id === parkedId) ?? venue.parkingEntrances[0]
+  const withDoor = venue.parkingEntrances.find((e) => doors.has(e.doorId))
+  const parked = doors.has(chosen.doorId) ? chosen : (withDoor ?? chosen)
   const parkedDoor = doors.get(parked.doorId)
+  // Doors have loaded but none of the entrances is on the map: tell the visitor rather than fail quietly.
+  const parkedNotice = !parkedDoor && doors.size > 0 ? 'None of the parking entrances could be found on the map, so routes from the car are unavailable.' : undefined
 
   const changeParked = useCallback((id: string) => {
     setSavedParkedId(id)
@@ -41,5 +46,5 @@ export function useParkedLocation(doors: Map<string, Door>, onChange: () => void
     clearParked()
   }, [settings.defaultEntrance, clearParked])
 
-  return { parkedId, parked, parkedDoor, changeParked, clearParked }
+  return { parkedId, parked, parkedDoor, parkedNotice, changeParked, clearParked }
 }

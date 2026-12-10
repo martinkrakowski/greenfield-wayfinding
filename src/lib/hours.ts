@@ -18,6 +18,13 @@ export function mallClock(now: Date): { day: number; minutes: number } {
   return { day, minutes: Number(get('hour')) * 60 + Number(get('minute')) }
 }
 
+/** The mall-local calendar day as a whole number (days since 1970-01-01), so it turns over at mall midnight, not UTC midnight. */
+export function mallDay(now: Date): number {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: venue.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value)
+  return Math.floor(Date.UTC(get('year'), get('month') - 1, get('day')) / 86_400_000)
+}
+
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 

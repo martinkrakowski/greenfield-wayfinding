@@ -10,6 +10,8 @@ import type { Intent, IntentId } from '../config/intents'
 import { IntentChips } from './IntentChips'
 import { directorySponsor, discoverStores } from '../lib/discover'
 import { countDiscoverTap } from '../lib/metrics'
+import { useWalkSpeed } from '../lib/settings'
+import { formatWalk } from '../lib/steps'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
@@ -45,10 +47,12 @@ type Props = {
   loopCard?: ReactNode
   /** An active trip with nothing selected: where it stands, with Resume and End trip. */
   tripResume?: { index: number; total: number; next?: string; onResume: () => void; onEnd: () => void }
+  /** Walking distance in metres from where the visitor is to a store; Discover cards show it as minutes. */
+  distanceOf?: (s: Store) => number
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard, tripResume }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard, tripResume, distanceOf }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -59,7 +63,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
 
   const ctx = useMemo(() => ({ query, group, hoursOn, now }), [query, group, hoursOn, now])
   const sponsor = useMemo(() => directorySponsor(stores, ctx), [stores, ctx])
-  const discover = useMemo(() => discoverStores(stores, ctx, intent), [stores, ctx, intent])
+  const discover = useMemo(() => discoverStores(stores, ctx, intent, distanceOf), [stores, ctx, intent, distanceOf])
 
   const count = results.length === 1 ? '1 place' : `${results.length} places`
 
@@ -113,7 +117,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               </EmptyNote>
             ) : (
               <>
-                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} sponsor={sponsor} onSelect={onSelect} />
+                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} distanceOf={distanceOf} sponsor={sponsor} onSelect={onSelect} />
                 <ul className="space-y-0.5">
                   {results.map((s) => (
                     <li key={s.id}>
@@ -207,18 +211,19 @@ type ListTopProps = {
   onIntentChange?: (id: IntentId | undefined) => void
   loopCard?: ReactNode
   discover: Store[]
+  distanceOf?: (s: Store) => number
   sponsor?: Store
   onSelect: (s: Store) => void
 }
 
 /** Above the A–Z list, when not searching: the intent chips, the browsing loop, Discover, then the sponsored slot. */
-function ListTop({ query, intent, onIntentChange, loopCard, discover, sponsor, onSelect }: Readonly<ListTopProps>) {
+function ListTop({ query, intent, onIntentChange, loopCard, discover, distanceOf, sponsor, onSelect }: Readonly<ListTopProps>) {
   const browsing = !query && intent?.id === 'browse'
   return (
     <>
       {!query && onIntentChange ? <IntentChips intent={intent} onChange={onIntentChange} /> : null}
       {browsing && loopCard ? loopCard : null}
-      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} onSelect={onSelect} /> : null}
+      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} distanceOf={distanceOf} onSelect={onSelect} /> : null}
       {sponsor ? <SponsoredRow store={sponsor} onSelect={onSelect} /> : null}
     </>
   )
@@ -268,7 +273,8 @@ function SponsoredRow({ store, onSelect }: Readonly<{ store: Store; onSelect: (s
  * the mall's problem (traffic piling up at the anchors), so it sits where every visitor starts.
  * Shoppers see "local shops", never "low traffic".
  */
-function DiscoverStrip({ stores, hint, onSelect }: Readonly<{ stores: Store[]; hint?: string; onSelect: (s: Store) => void }>) {
+function DiscoverStrip({ stores, hint, distanceOf, onSelect }: Readonly<{ stores: Store[]; hint?: string; distanceOf?: (s: Store) => number; onSelect: (s: Store) => void }>) {
+  const walkSpeed = useWalkSpeed()
   return (
     <section aria-labelledby="discover-title" className="mb-2">
       <div className="flex items-baseline justify-between px-2 pt-1">
@@ -292,7 +298,10 @@ function DiscoverStrip({ stores, hint, onSelect }: Readonly<{ stores: Store[]; h
                 <GroupDot group={s.group} />
                 <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-text-emphasis">{s.displayName}</span>
               </span>
-              <span className="truncate text-[12px] text-text-muted">{s.category}</span>
+              <span className="truncate text-[12px] text-text-muted">
+                {s.category}
+                {distanceOf ? ` · ${formatWalk(distanceOf(s), walkSpeed)} walk` : ''}
+              </span>
               <PromoLine storeName={s.displayName} />
             </button>
           </li>
