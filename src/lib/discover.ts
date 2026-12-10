@@ -28,10 +28,10 @@ export function discoverStores(stores: readonly Store[], c: ListContext, intent?
   if (c.query || intent?.hideDiscover) return []
   const fits = intent?.fits
   const eligible = (s: Store) =>
-    fits ? fits(s) && trafficTier(s.displayName) !== 'high' && s.group !== 'Services' : trafficTier(s.displayName) === 'low'
+    fits ? fits(s) && trafficTier(s) !== 'high' && s.group !== 'Services' : trafficTier(s) === 'low'
   const picked = stores.filter((s) => inGroup(s, c.group) && eligible(s))
   if (picked.length === 0) return []
   const shift = mallDay(c.now) % picked.length
   const rotated = [...picked.slice(shift), ...picked.slice(0, shift)].filter((s) => isOpen(s, c) && (!distanceOf || Number.isFinite(distanceOf(s))))
-  return fits ? rotated.sort((a, b) => trafficRank(a.displayName) - trafficRank(b.displayName)) : rotated
+  return fits ? rotated.sort((a, b) => trafficRank(a) - trafficRank(b)) : rotated
 }

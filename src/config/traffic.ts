@@ -4,47 +4,46 @@
  * people to them.
  *
  * Invented for the demo. In production this comes from the mall's door counters, Wi-Fi analytics or
- * leasing data, refreshed weekly, so a store that recovers stops being boosted.
+ * leasing data, refreshed weekly, so a store that recovers stops being boosted. The data lives in
+ * src/data/tenants.json (keyed by Mappedin store id); this file is a thin reader.
  */
-export type TrafficTier = 'high' | 'medium' | 'low'
+import type { Store } from '../lib/stores'
+import { tenantRecord, type TrafficTier } from './tenants'
 
-const TIERS: Readonly<Record<string, TrafficTier>> = {
-  // Anchors and destination stores: busy without help.
-  'Grocery Store': 'high',
-  'Drug Store': 'high',
-  Gamespot: 'high',
-  'Electronics Lab': 'high',
-  "Bob's Burger Club": 'high',
-  'Fill Your Closets': 'high',
-  // Steady.
-  'Discount Shop': 'medium',
-  'Pancake Stack': 'medium',
-  'Taco Tuesday': 'medium',
-  'The Calzone Zone': 'medium',
-  'Sun Restaurant': 'medium',
-  "Ron's Construction Depot": 'medium',
-  'Mediterranean Tonite': 'medium',
-  // Quiet: the tenants at risk of leaving, and the ones the app should send people to.
-  'Bead Boutique': 'low',
-  'Soap Stop': 'low',
-  'Paper and Stationary': 'low',
-  "Vanessa's Craft Store": 'low',
-  'Confectionary Goods': 'low',
-  "Dan's Thrift Shop": 'low',
-  "Lyn's Bakery": 'low',
-  'The Korean BBQ Corner': 'low',
+export type { TrafficTier }
+
+const warned = new Set<string>()
+
+/** Accepts a Store (looked up by id) or a bare display name (looked up by name, as before). */
+type StoreRef = Pick<Store, 'id' | 'displayName'> | string
+
+function recordFor(ref: StoreRef) {
+  if (typeof ref === 'string') return tenantRecord('', ref)
+  const hit = tenantRecord(ref.id, ref.displayName)
+  if (hit?.viaName && import.meta.env.DEV && !warned.has(ref.displayName)) {
+    warned.add(ref.displayName)
+    console.warn(`traffic: no tenant record for store id "${ref.id}"; matched "${ref.displayName}" by name`)
+  }
+  return hit
 }
 
 /** Unknown stores count as medium: never boosted, never buried. */
-export function trafficTier(displayName: string): TrafficTier {
-  return TIERS[displayName] ?? 'medium'
+export function trafficTier(store: StoreRef): TrafficTier {
+  return recordFor(store)?.record.need.tier ?? 'medium'
 }
 
 const RANK: Readonly<Record<TrafficTier, number>> = { low: 0, medium: 1, high: 2 }
 
 /** For sorting: quieter stores first. */
-export function trafficRank(displayName: string): number {
-  return RANK[trafficTier(displayName)]
+export function trafficRank(store: StoreRef): number {
+  return RANK[trafficTier(store)]
+}
+
+const TIER_SCORE: Readonly<Record<TrafficTier, number>> = { low: 0.9, medium: 0.5, high: 0.1 }
+
+/** How much a store needs visits, 0 (busy without help) to 1 (needs them most): quiet tiers score high. */
+export function needScore(store: StoreRef): number {
+  return recordFor(store)?.record.need.score ?? TIER_SCORE[trafficTier(store)]
 }
 
 /**

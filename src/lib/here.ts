@@ -68,7 +68,7 @@ export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, park
 }
 
 /** The closest other stores (not services) to where the visitor is, nearest first. */
-const weighted = (n: { store: Store; distance: number }) => n.distance + TIER_PENALTY_M[trafficTier(n.store.displayName)]
+const weighted = (n: { store: Store; distance: number }) => n.distance + TIER_PENALTY_M[trafficTier(n.store)]
 
 export type NearbyStore = { store: Store; distance: number; featured?: boolean }
 
@@ -83,7 +83,7 @@ export function nearbyStores(mapData: MapData, stores: Store[], at: Store, isOpe
     .map((s) => ({ store: s, distance: distanceBetween(mapData, at.space, s.space) }))
     // Quieter stores rank ahead of busier ones a few steps closer (see TIER_PENALTY_M).
     .sort((a, b) => weighted(a) - weighted(b))
-  const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && trafficTier(n.store.displayName) === 'low' && promoFor(n.store.displayName)?.sponsored)
+  const featured = sorted.find((n) => n.distance <= FEATURED_RADIUS_M && trafficTier(n.store) === 'low' && promoFor(n.store.displayName)?.sponsored)
   if (!featured) return sorted.slice(0, count)
   return [{ ...featured, featured: true }, ...sorted.filter((n) => n !== featured)].slice(0, count)
 }

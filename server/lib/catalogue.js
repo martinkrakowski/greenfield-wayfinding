@@ -1,4 +1,4 @@
-// The mall's store catalogue, generated from src/config/tenants.ts into catalogue.json.
+// The mall's store catalogue, generated from src/data/tenants.json into catalogue.json by `npm run catalogue` (scripts/build-catalogue.mjs).
 // storeSlug must match src/lib/plan.ts exactly: the client keys stops by the same slug.
 const CATALOGUE = require('../catalogue.json');
 
