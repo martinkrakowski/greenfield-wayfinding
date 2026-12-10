@@ -5,7 +5,7 @@ import { loadCommons } from '../../venue/commons'
 import { tenantExtras } from '../../venues/commons/pack'
 import type { Here } from '../../lib/here'
 import type { WalkRoute } from '../types'
-import { areaM2, createHoverPredicate, createLabeler, LABEL_LOCALES, LABEL_MIN_ZOOM, listedSteps, MIN_LABEL_AREA_M2, overviewBearing, progressM, stepManeuvers } from './scene'
+import { areaM2, createHoverPredicate, createLabeler, fittingBearing, LABEL_LOCALES, LABEL_MIN_ZOOM, listedSteps, MIN_LABEL_AREA_M2, overviewBearing, progressM, stepManeuvers } from './scene'
 import { createWayfindSource } from './source'
 
 const venue = loadCommons()
@@ -79,5 +79,13 @@ describe('scene', () => {
   it('scene: labels start at zoom 18 in English', () => {
     expect(LABEL_MIN_ZOOM).toBe(18)
     expect(LABEL_LOCALES).toEqual(['en'])
+  })
+
+  it('scene: a wide mall in a tall window turns a quarter to run along the long side; in a wide window it stays', () => {
+    const none = { top: 0, right: 0, bottom: 0, left: 0 }
+    const tall = fittingBearing(venue, venue.defaultLevelId, 0, { viewport: { width: 390, height: 844 }, padding: none, pitch: 45 })
+    const wide = fittingBearing(venue, venue.defaultLevelId, 0, { viewport: { width: 1400, height: 500 }, padding: none, pitch: 45 })
+    expect([90, 270]).toContain(tall)
+    expect(wide).toBe(0)
   })
 })
