@@ -1,4 +1,5 @@
 import { INTENTS } from '../config/intents'
+import { fetchCheckinSummary, type CheckinSummary } from '../lib/checkin'
 import { SOURCES, SOURCE_LABEL, clearMetrics, effectiveVariant, fetchSummary, liftOf, readMetrics, summaryFromMetrics, type Summary } from '../lib/metrics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { venue } from '../config/venue'
@@ -308,6 +309,7 @@ function Insights() {
   const [m, setM] = useState(readMetrics)
   const [remote, setRemote] = useState<Summary>()
   const [state, setState] = useState<'loading' | 'server' | 'device'>('loading')
+  const [checkins, setCheckins] = useState<CheckinSummary>()
   const { settings } = useSettings()
   const { variant, forced } = effectiveVariant(settings.variant)
   useEffect(() => {
@@ -317,6 +319,7 @@ function Insights() {
       setRemote(r)
       setState(r ? 'server' : 'device')
     })
+    void fetchCheckinSummary(ctrl.signal).then((r) => !ctrl.signal.aborted && setCheckins(r))
     return () => ctrl.abort()
   }, [])
   const chosen = INTENTS.map((i) => ({ i, n: m.intents[i.id] ?? 0 }))
@@ -368,6 +371,19 @@ function Insights() {
         <Stat label="Loops completed" value={String(sum.loop.completed)} />
         <Stat label="Trips abandoned" value={String(sum.tripsAbandoned)} />
       </dl>
+      <div>
+        <p className="mb-1.5 text-[13px] font-semibold text-text-emphasis">Till check-ins (verified by a signed store code)</p>
+        {checkins ? (
+          <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+            <Stat label="Verified, nudged" value={String(checkins.verified.nudged)} />
+            <Stat label="Verified, holdout" value={String(checkins.verified.holdout)} />
+            <Stat label="Redemptions, nudged" value={String(checkins.redemptions.nudged)} />
+            <Stat label="Redemptions, holdout" value={String(checkins.redemptions.holdout)} />
+          </dl>
+        ) : (
+          <p className="text-[13px] text-text-muted">Unavailable while the server is unreachable.</p>
+        )}
+      </div>
       <div>
         <p className="mb-1.5 text-[13px] font-semibold text-text-emphasis">What visitors came for (this device)</p>
         <ul className="space-y-1">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { activeAt, inDateWindow, listings, promoFor, sponsoredStores, windowLabel, type Listing } from '../config/promotions'
+import type { CheckinResult } from '../lib/checkin'
 import { formatTime, mallClock, openStatus, opensLabel } from '../lib/hours'
 import type { Store } from '../lib/stores'
 import { CloseIcon, IconButton, NextIcon, TagIcon, cn } from '../ui'
@@ -24,6 +25,10 @@ type Props = {
   /** Route to a store; the dialog closes. */
   onGo: (store: Store) => void
   onClose: () => void
+  /** The answer to a till check-in link, shown as a note at the top. */
+  checkin?: CheckinResult
+  /** The store this device checked in at today: its coupon shows as redeemed. */
+  redeemedStore?: string
 }
 
 type Row = { listing: Listing; store: Store; closedText?: string }
@@ -37,7 +42,7 @@ type Row = { listing: Listing; store: Store; closedText?: string }
  * but is muted and sorted last, with when it opens, so nobody walks to a shut door. A line at the
  * bottom says what Sponsored means.
  */
-export function DealsDialog({ stores, now, hoursOn, onGo, onClose }: Readonly<Props>) {
+export function DealsDialog({ stores, now, hoursOn, onGo, onClose, checkin, redeemedStore }: Readonly<Props>) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const [filter, setFilter] = useState<Filter>('all')
@@ -130,6 +135,8 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose }: Readonly<Pr
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {checkin ? <CheckinNote result={checkin} /> : null}
+
         {showFeatured ? (
           <Section title="Featured stores">
             <ul className="grid gap-2 sm:grid-cols-2">
@@ -162,7 +169,7 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose }: Readonly<Pr
               <ul className={cn(k === 'coupon' ? 'grid gap-2' : 'divide-y divide-border')}>
                 {items.map((r) => (
                   <li key={r.listing.id}>
-                    {k === 'coupon' ? <CouponCard row={r} now={now} onGo={go} /> : <ListingRow row={r} today={today} now={now} onGo={go} />}
+                    {k === 'coupon' ? <CouponCard row={r} now={now} onGo={go} redeemed={r.store.displayName === redeemedStore} /> : <ListingRow row={r} today={today} now={now} onGo={go} />}
                   </li>
                 ))}
               </ul>
@@ -226,7 +233,7 @@ function ListingRow({ row, today, now, onGo }: Readonly<{ row: Row; today: numbe
 }
 
 /** A coupon looks like one: a ticket with a dashed tear line, the code to show at the till, and directions. */
-function CouponCard({ row, now, onGo }: Readonly<{ row: Row; now: Date; onGo: (s: Store) => void }>) {
+function CouponCard({ row, now, onGo, redeemed }: Readonly<{ row: Row; now: Date; onGo: (s: Store) => void; redeemed: boolean }>) {
   const { listing: l, store, closedText } = row
   return (
     <div className={cn('flex overflow-hidden rounded-lg border border-border', closedText && 'opacity-60')}>
@@ -242,11 +249,35 @@ function CouponCard({ row, now, onGo }: Readonly<{ row: Row; now: Date; onGo: (s
           Directions <NextIcon size={14} />
         </button>
       </div>
-      <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-border bg-surface-2 px-2 text-center">
-        <span className="text-[10px] font-semibold tracking-eyebrow text-text-muted uppercase">Code</span>
-        <span className="font-mono text-[14px] font-bold tracking-wide break-all text-text-emphasis select-all">{l.code}</span>
-        <span className="text-[10px] leading-tight text-text-muted">Show at the till</span>
-      </div>
+      {redeemed ? (
+        <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-border bg-brand-tint px-2 text-center" data-testid="coupon-redeemed">
+          <span className="text-[14px] font-bold text-brand-on-tint">Redeemed</span>
+          <span className="text-[10px] leading-tight text-text-muted">Checked in at the till today</span>
+        </div>
+      ) : (
+        <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-border bg-surface-2 px-2 text-center">
+          <span className="text-[10px] font-semibold tracking-eyebrow text-text-muted uppercase">Code</span>
+          <span className="font-mono text-[14px] font-bold tracking-wide break-all text-text-emphasis select-all">{l.code}</span>
+          <span className="text-[10px] leading-tight text-text-muted">Show at the till</span>
+        </div>
+      )}
     </div>
+  )
+}
+
+const CHECKIN_TEXT = {
+  redeemed: (r: Extract<CheckinResult, { kind: 'redeemed' }>) => `Checked in at ${r.store}. Any coupon there is marked redeemed.`,
+  already: () => 'You already checked in today. One check-in per device per day.',
+  invalid: () => 'That check-in code was not recognised.',
+  unavailable: () => 'Check-in is unavailable right now. Try again in a moment.',
+} as const
+
+/** The outcome of scanning a till code. */
+function CheckinNote({ result }: Readonly<{ result: CheckinResult }>) {
+  const text = result.kind === 'redeemed' ? CHECKIN_TEXT.redeemed(result) : CHECKIN_TEXT[result.kind]()
+  return (
+    <p role="status" className={cn('mx-2 mt-2 rounded-md px-3 py-2 text-[13px]', result.kind === 'redeemed' ? 'bg-brand-tint text-brand-on-tint' : 'bg-surface-2 text-text-secondary')}>
+      {text}
+    </p>
   )
 }

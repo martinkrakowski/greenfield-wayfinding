@@ -1,11 +1,13 @@
 // Plan API server: POST /api/plan (trip planner), POST /api/events and GET /api/events/summary
-// (anonymous measurement), GET /api/needs (tenant-need scores), and GET /api/health. Listens on PORT (default
+// (anonymous measurement), GET /api/needs (tenant-need scores), POST /api/redeem and GET /api/redeem/summary
+// (till check-ins), and GET /api/health. Listens on PORT (default
 // 8081). createApp(deps) is exported so tests can drive the real app with an injected fetch.
 const express = require('express');
 const config = require('./lib/config');
 const { createPlanRouter, planAvailable } = require('./routes/plan');
 const { createEventsRouter } = require('./routes/events');
 const { createNeedsRouter } = require('./routes/needs');
+const { createRedeemRouter } = require('./routes/redeem');
 
 const createApp = (deps = {}) => {
   const cfg = deps.config || config;
@@ -18,6 +20,7 @@ const createApp = (deps = {}) => {
   app.use('/api', createPlanRouter(deps));
   app.use('/api', createEventsRouter(deps));
   app.use('/api', createNeedsRouter(deps));
+  app.use('/api', createRedeemRouter(deps));
 
   // Contract answers only: a body-parser error (malformed or oversized JSON, including a 4kb+
   // body) is 400 invalid; anything else is 503 unavailable. Never an HTML page.

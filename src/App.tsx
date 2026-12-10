@@ -12,6 +12,7 @@ import { ShoppedList } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { AboutDialog } from './components/AboutDialog'
 import { DealsDialog } from './components/DealsDialog'
+import { useCheckin } from './hooks/useCheckin'
 import { useIntent } from './hooks/useIntent'
 import { buildLoop } from './lib/loop'
 import { LOOP_TRIP_TEXT, noteSource, resolveSource, takeSource, type Source } from './lib/metrics'
@@ -118,6 +119,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   // Opening hours: a closed store asks before routing ("Navigate anyway"); open ones show when they close.
   const { now, source: clockSource } = useNow()
   const { intent, setIntent } = useIntent(now)
+  const checkin = useCheckin(now, settings.variant, () => setDealsOpen(true))
   const [goAnywayId, setGoAnywayId] = useState<string>()
   const selectedStatus = settings.respectHours && selected && stores.some((s) => s.id === selected.id) ? openStatus(selected.displayName, now) : undefined
   // A closed store, trip stop or not, asks first ("Navigate anyway"); the trip stays active through the gate.
@@ -491,7 +493,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       {dealsOpen ? <DealsDialog stores={stores} now={now} hoursOn={settings.respectHours} onGo={(s) => {
         noteSource('deals')
         detour(s)
-      }} onClose={() => setDealsOpen(false)} /> : null}
+      }} onClose={() => setDealsOpen(false)} checkin={checkin.result} redeemedStore={checkin.store} /> : null}
 
       {aboutOpen ? (
         <AboutDialog
