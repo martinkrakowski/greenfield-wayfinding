@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { countIntent } from '../lib/metrics'
+import { useMeasure } from '../lib/useMeasure'
 import { intentById, type Intent, type IntentId } from '../config/intents'
 
 const KEY = 'greenfield.intent'
@@ -29,6 +29,7 @@ export function activeIntent(stored: Stored | undefined, nowMs: number): Intent 
  */
 export function useIntent(now: Date): { intent: Intent | undefined; setIntent: (id: IntentId | undefined) => void } {
   const [stored, setStored] = useState<Stored | undefined>(load)
+  const { track } = useMeasure()
   const nowRef = useRef(now)
   useEffect(() => {
     nowRef.current = now
@@ -37,13 +38,13 @@ export function useIntent(now: Date): { intent: Intent | undefined; setIntent: (
     const next = intentById(id)
     const at = nowRef.current.getTime()
     setStored(next ? { id: next.id, at } : undefined)
-    if (next) countIntent(next.id)
+    if (next) track({ type: 'intent', intent: next.id })
     try {
       if (next) localStorage.setItem(KEY, JSON.stringify({ id: next.id, at }))
       else localStorage.removeItem(KEY)
     } catch {
       // Private mode: the choice still applies for this page load.
     }
-  }, [])
+  }, [track])
   return { intent: activeIntent(stored, now.getTime()), setIntent: choose }
 }

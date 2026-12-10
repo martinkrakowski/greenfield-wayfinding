@@ -1,10 +1,10 @@
 import { INTENTS } from '../config/intents'
-import { clearMetrics, readMetrics } from '../lib/metrics'
+import { SOURCES, SOURCE_LABEL, clearMetrics, effectiveVariant, fetchSummary, liftOf, readMetrics, summaryFromMetrics, type Summary } from '../lib/metrics'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { venue } from '../config/venue'
 import { tenants } from '../config/tenants'
 import { DAY_NAMES, clockLabel, formatTime, hoursFor, mallClock } from '../lib/hours'
-import { useSettings, type WalkPace } from '../lib/settings'
+import { useSettings, type VariantOverride, type WalkPace } from '../lib/settings'
 import type { ClockSource } from '../lib/useNow'
 import { Button, ChevronDownIcon, CloseIcon, IconButton, SwitchRow, cn } from '../ui'
 
@@ -22,6 +22,12 @@ const PRESETS: { label: string; detail: string; day: number; time: string }[] = 
   { label: 'Afternoon', detail: 'Mon 2 pm', day: 1, time: '14:00' },
   { label: 'Sunday', detail: 'Sun noon', day: 0, time: '12:00' },
   { label: 'After close', detail: 'Mon 10 pm', day: 1, time: '22:00' },
+]
+
+const VARIANTS: { id: VariantOverride; label: string }[] = [
+  { id: 'auto', label: 'Automatic' },
+  { id: 'nudged', label: 'Nudged' },
+  { id: 'holdout', label: 'Holdout' },
 ]
 
 const PACES: { id: WalkPace; label: string }[] = [
@@ -154,6 +160,13 @@ export function SettingsDialog({ now, source, onClearParked, onClearVisits, onSi
           </SwitchRow>
         </Section>
 
+        <Section id="set-variant" title="Measurement group" description="Automatic keeps this device in its own group (10% of devices are held out of every nudge). Forcing one is a demo control: it is left out of the lift.">
+          <div role="radiogroup" aria-label="Measurement group" className="grid grid-cols-3 gap-2">
+            {VARIANTS.map((v) => <Choice key={v.id} checked={s.variant === v.id} onClick={() => update({ variant: v.id })}>{v.label}</Choice>)}
+          </div>
+          <p className="mt-2 text-[13px] text-text-muted">Holdout hides Discover and the browsing loop, ranks nearby stores by distance alone, and plans trips on this device with no quiet bias.</p>
+        </Section>
+
         <Section id="set-sample" title="Sample visit" description="Fill in a parking spot and three recent stores, to show “Back to my car” and “Where I’ve shopped”.">
           <Button variant="secondary" className="w-full whitespace-nowrap" onClick={() => { onSimulate(); flash('Sample parking spot and history added') }}>Add sample data</Button>
         </Section>
@@ -165,7 +178,7 @@ export function SettingsDialog({ now, source, onClearParked, onClearVisits, onSi
           </details>
         </Section>
 
-        <Section id="set-insights" title="Visit insights" description="Counted on this device only. In production these go to the mall’s analytics, and the number to watch is the share of visits that reach a quieter store.">
+        <Section id="set-insights" title="Visit insights" description="Anonymous counts from every device, read from the server; this device’s own counts when it is unavailable. The number to watch is the lift in quiet-store arrivals.">
           <Insights />
         </Section>
 
@@ -283,16 +296,80 @@ function StoreTable({ day }: Readonly<{ day: number }>) {
 }
 
 
-/** "What visitors came for": the mock analytics view, from this device's counts. */
+/** The lift as share points with its 95% interval, e.g. "+6.0 points (95% CI -2.1 to +14.1)". */
+const points = (x: number) => `${x >= 0 ? '+' : '-'}${Math.abs(x * 100).toFixed(1)}`
+const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : '–')
+
+/**
+ * "What visitors came for": the measurement view. It reads the API's summary (every device) and,
+ * when the API is unavailable, falls back to this device's own counts.
+ */
 function Insights() {
   const [m, setM] = useState(readMetrics)
+  const [remote, setRemote] = useState<Summary>()
+  const [state, setState] = useState<'loading' | 'server' | 'device'>('loading')
+  const { settings } = useSettings()
+  const { variant, forced } = effectiveVariant(settings.variant)
+  useEffect(() => {
+    const ctrl = new AbortController()
+    void fetchSummary(ctrl.signal).then((r) => {
+      if (ctrl.signal.aborted) return
+      setRemote(r)
+      setState(r ? 'server' : 'device')
+    })
+    return () => ctrl.abort()
+  }, [])
   const chosen = INTENTS.map((i) => ({ i, n: m.intents[i.id] ?? 0 }))
   const top = Math.max(1, ...chosen.map((c) => c.n))
-  const share = m.arrivals ? Math.round((m.quietArrivals / m.arrivals) * 100) : 0
+  const sum = state === 'server' && remote ? remote : summaryFromMetrics(m, variant)
+  const lift = liftOf(sum)
+  const regular = SOURCES.filter((x) => x !== 'loop')
   return (
     <div className="space-y-4">
+      <p className="text-[13px] text-text-muted">
+        This device is in the <strong className="font-semibold text-text-primary">{variant === 'nudged' ? 'nudged' : 'holdout'}</strong> group{forced ? ' (forced by the setting below; left out of the lift)' : ''}.{' '}
+        {state === 'server' ? 'Counts are from every device.' : state === 'device' ? 'The server is unavailable, so these are this device’s counts only.' : 'Loading…'}
+      </p>
       <div>
-        <p className="mb-1.5 text-[13px] font-semibold text-text-emphasis">What visitors came for</p>
+        <p className="mb-1.5 text-[13px] font-semibold text-text-emphasis">Quiet-store arrivals: nudged vs holdout</p>
+        <dl className="grid grid-cols-2 gap-2 text-center">
+          {(['nudged', 'holdout'] as const).map((k) => (
+            <Stat key={k} label={k === 'nudged' ? 'Nudged' : 'Holdout'} value={pct(sum.variants[k].quietArrivals, sum.variants[k].arrivals)} detail={`${sum.variants[k].quietArrivals} of ${sum.variants[k].arrivals} arrivals, ${sum.variants[k].sessions} ${sum.variants[k].sessions === 1 ? 'device' : 'devices'}`} />
+          ))}
+        </dl>
+        <p className="mt-1.5 text-[13px] text-text-secondary">
+          {lift ? (
+            <>
+              Lift: <strong className="font-semibold text-text-primary">{points(lift.lift)} points</strong> (95% CI {points(lift.low)} to {points(lift.high)}).
+              {lift.low <= 0 && lift.high >= 0 ? ' The interval includes zero: no lift is shown yet.' : ''}
+            </>
+          ) : (
+            'Lift needs at least one arrival in each group.'
+          )}
+        </p>
+      </div>
+      <div>
+        <p className="mb-1.5 text-[13px] font-semibold text-text-emphasis">Arrivals by source</p>
+        <table className="w-full text-[13px]">
+          <thead>
+            <tr className="text-left text-[11px] text-text-muted"><th className="font-normal">Source</th><th className="text-right font-normal">Chosen</th><th className="text-right font-normal">Arrived</th><th className="text-right font-normal">Quiet</th></tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {regular.map((k) => (
+              <tr key={k}><td className="text-text-secondary">{SOURCE_LABEL[k]}</td><td className="text-right">{sum.sources[k].selections}</td><td className="text-right">{sum.sources[k].arrivals}</td><td className="text-right">{pct(sum.sources[k].quietArrivals, sum.sources[k].arrivals)}</td></tr>
+            ))}
+            <tr className="border-t border-border"><td className="pt-1 text-text-secondary">{SOURCE_LABEL.loop} (separate)</td><td className="pt-1 text-right">{sum.sources.loop.selections}</td><td className="pt-1 text-right">{sum.sources.loop.arrivals}</td><td className="pt-1 text-right">{pct(sum.sources.loop.quietArrivals, sum.sources.loop.arrivals)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+        <Stat label="Discover taps" value={String(sum.discoverTaps)} />
+        <Stat label="Loops started" value={String(sum.loop.started)} />
+        <Stat label="Loops completed" value={String(sum.loop.completed)} />
+        <Stat label="Trips abandoned" value={String(sum.tripsAbandoned)} />
+      </dl>
+      <div>
+        <p className="mb-1.5 text-[13px] font-semibold text-text-emphasis">What visitors came for (this device)</p>
         <ul className="space-y-1">
           {chosen.map(({ i, n }) => (
             <li key={i.id} className="flex items-center gap-2 text-[13px]">
@@ -307,13 +384,8 @@ function Insights() {
           ))}
         </ul>
       </div>
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        <Stat label="Quiet-store visits" value={`${share}%`} detail={`${m.quietArrivals} of ${m.arrivals}`} />
-        <Stat label="Discover taps" value={String(m.discoverTaps)} />
-        <Stat label="Loops started" value={String(m.loopsStarted)} />
-      </dl>
       <button type="button" className="text-[13px] font-semibold text-brand-primary" onClick={() => { clearMetrics(); setM(readMetrics()) }}>
-        Reset counts
+        Reset this device’s counts
       </button>
     </div>
   )

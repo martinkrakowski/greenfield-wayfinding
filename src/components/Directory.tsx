@@ -9,7 +9,8 @@ import { PromoLine, SponsoredTag } from './Promo'
 import type { Intent, IntentId } from '../config/intents'
 import { IntentChips } from './IntentChips'
 import { directorySponsor, discoverStores } from '../lib/discover'
-import { countDiscoverTap } from '../lib/metrics'
+import { noteSource } from '../lib/metrics'
+import { useMeasure } from '../lib/useMeasure'
 import { useWalkSpeed } from '../lib/settings'
 import { formatWalk } from '../lib/steps'
 
@@ -63,7 +64,23 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
 
   const ctx = useMemo(() => ({ query, group, hoursOn, now }), [query, group, hoursOn, now])
   const sponsor = useMemo(() => directorySponsor(stores, ctx), [stores, ctx])
-  const discover = useMemo(() => discoverStores(stores, ctx, intent, distanceOf), [stores, ctx, intent, distanceOf])
+  // The measurement holdout sees no Discover strip.
+  const { nudged, track } = useMeasure()
+  const discover = useMemo(() => (nudged ? discoverStores(stores, ctx, intent, distanceOf) : []), [nudged, stores, ctx, intent, distanceOf])
+  // Each surface names itself before the selection, so the arrival can say where it came from.
+  const fromDiscover = (s: Store) => {
+    track({ type: 'discover_tap' })
+    noteSource('discover')
+    onSelect(s)
+  }
+  const fromSponsored = (s: Store) => {
+    noteSource('sponsored')
+    onSelect(s)
+  }
+  const fromList = (s: Store) => {
+    noteSource('search')
+    onSelect(s)
+  }
 
   const count = results.length === 1 ? '1 place' : `${results.length} places`
 
@@ -117,11 +134,11 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               </EmptyNote>
             ) : (
               <>
-                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} distanceOf={distanceOf} sponsor={sponsor} now={now} onSelect={onSelect} />
+                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} distanceOf={distanceOf} sponsor={sponsor} now={now} onDiscover={fromDiscover} onSponsored={fromSponsored} />
                 <ul className="space-y-0.5">
                   {results.map((s) => (
                     <li key={s.id}>
-                      <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s.displayName, now).open} onSelect={onSelect} />
+                      <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s.displayName, now).open} onSelect={fromList} />
                     </li>
                   ))}
                 </ul>
@@ -214,18 +231,19 @@ type ListTopProps = {
   distanceOf?: (s: Store) => number
   sponsor?: Store
   now: Date
-  onSelect: (s: Store) => void
+  onDiscover: (s: Store) => void
+  onSponsored: (s: Store) => void
 }
 
 /** Above the A–Z list, when not searching: the intent chips, the browsing loop, Discover, then the sponsored slot. */
-function ListTop({ query, intent, onIntentChange, loopCard, discover, distanceOf, sponsor, now, onSelect }: Readonly<ListTopProps>) {
+function ListTop({ query, intent, onIntentChange, loopCard, discover, distanceOf, sponsor, now, onDiscover, onSponsored }: Readonly<ListTopProps>) {
   const browsing = !query && intent?.id === 'browse'
   return (
     <>
       {!query && onIntentChange ? <IntentChips intent={intent} onChange={onIntentChange} /> : null}
       {browsing && loopCard ? loopCard : null}
-      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} distanceOf={distanceOf} now={now} onSelect={onSelect} /> : null}
-      {sponsor ? <SponsoredRow store={sponsor} now={now} onSelect={onSelect} /> : null}
+      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} distanceOf={distanceOf} now={now} onSelect={onDiscover} /> : null}
+      {sponsor ? <SponsoredRow store={sponsor} now={now} onSelect={onSponsored} /> : null}
     </>
   )
 }
@@ -308,7 +326,6 @@ function DiscoverStrip({ stores, hint, distanceOf, now, onSelect }: Readonly<{ s
             <button
               type="button"
               onClick={() => {
-                countDiscoverTap()
                 onSelect(s)
               }}
               className="flex h-full w-40 flex-col gap-0.5 rounded-lg border border-border bg-surface-2/60 p-2.5 text-left transition-colors hover:border-brand-primary/30 hover:bg-brand-tint/40"
