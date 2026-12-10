@@ -52,6 +52,12 @@ describe('commons pack', () => {
     expect(referenced.filter((id) => !occupantIds.has(id))).toEqual([])
   })
 
+  it('commons pack: guest services is an occupant and the about copy names three levels', () => {
+    expect(occupantIds.has(commonsPack.about.guestServices.placeId ?? '')).toBe(true)
+    expect(commonsPack.about.intro).toContain('third level')
+    expect(source.levels).toHaveLength(3)
+  })
+
   it('commons pack: sponsored stores are low tier', () => {
     const sponsored = Object.entries(commonsPack.promotions).filter(([, p]) => p.sponsored)
     expect(sponsored).toHaveLength(3)

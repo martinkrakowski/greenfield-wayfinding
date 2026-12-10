@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { checkedInToday, fetchCheckinSummary, rememberCheckin, storeFromToken, submitCheckin, tokenFromSearch } from './checkin'
+import type { Listing } from '../venues/types'
+import { checkedInToday, couponOnOffer, fetchCheckinSummary, rememberCheckin, storeFromToken, submitCheckin, tokenFromSearch } from './checkin'
 
 const memory = () => {
   const m = new Map<string, string>()
@@ -20,9 +21,9 @@ describe('check-in link', () => {
 })
 
 describe('token', () => {
-  it('reads the store name out of a token, including non-ASCII', () => {
+  it('reads the store id out of a token, including non-ASCII', () => {
     const enc = (t: string) => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-    expect(storeFromToken(`${enc("Fir Thrift")}.sig`)).toBe("Fir Thrift")
+    expect(storeFromToken(`${enc('occ-cinder-vinyl')}.sig`)).toBe('occ-cinder-vinyl')
     expect(storeFromToken(`${enc('Café')}.sig`)).toBe('Café')
     expect(storeFromToken('!!!')).toBeUndefined()
   })
@@ -32,17 +33,17 @@ describe('device check-in memory', () => {
   it('lasts for the mall day and no longer', () => {
     const store = memory()
     expect(checkedInToday(NOW, store)).toBeUndefined()
-    rememberCheckin(NOW, 'Birch Soap', store)
-    expect(checkedInToday(NOW, store)).toBe('Birch Soap')
+    rememberCheckin(NOW, 'occ-tallow-sage', store)
+    expect(checkedInToday(NOW, store)).toBe('occ-tallow-sage')
     expect(checkedInToday(NEXT_DAY, store)).toBeUndefined()
   })
 })
 
 describe('submitCheckin', () => {
   it('a check-in link shows the coupon as redeemed: the server answer names the store', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, store: 'Birch Soap', status: 'redeemed' }), { status: 200 })))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true, id: 'occ-tallow-sage', store: 'Tallow & Sage Soap Works', status: 'redeemed' }), { status: 200 })))
     const r = await submitCheckin('a.b', ctx, NOW)
-    expect(r).toEqual({ kind: 'redeemed', store: 'Birch Soap' })
+    expect(r).toEqual({ kind: 'redeemed', store: 'occ-tallow-sage', name: 'Tallow & Sage Soap Works' })
     const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body as string)
     expect(body).toMatchObject({ token: 'a.b', variant: 'holdout', source: 'deals', coupon: true })
   })
@@ -61,5 +62,17 @@ describe('submitCheckin', () => {
     expect(await fetchCheckinSummary()).toEqual({ verified: { nudged: 3, holdout: 1 }, redemptions: { nudged: 2, holdout: 0 } })
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
     expect(await fetchCheckinSummary()).toBeUndefined()
+  })
+})
+
+describe('coupon check', () => {
+  const enc = (t: string) => btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const coupon: Listing = { id: 'cp-cinder', store: 'occ-cinder-vinyl', kind: 'coupon', title: '$5 off' }
+
+  it('checkin: the coupon check uses the store id in the token', () => {
+    expect(couponOnOffer(`${enc('occ-cinder-vinyl')}.sig`, [coupon], NOW)).toBe(true)
+    expect(couponOnOffer(`${enc('occ-tallow-sage')}.sig`, [coupon], NOW)).toBe(false)
+    expect(couponOnOffer(`${enc('Cinder Vinyl')}.sig`, [coupon], NOW)).toBe(false)
+    expect(couponOnOffer('!!!', [coupon], NOW)).toBe(false)
   })
 })

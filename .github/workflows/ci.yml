@@ -27,7 +27,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: cp .env.example .env.production && npm run build
-      - run: VITE_VENUE=commons npm run build
+      - run: VITE_VENUE=legacy npm run build
   server:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

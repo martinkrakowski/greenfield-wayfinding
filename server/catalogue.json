@@ -1,194 +1,233 @@
 [
   {
-    "slug": "bead-boutique",
-    "name": "Bead Boutique",
+    "id": "occ-aldermoor-fenwick",
+    "slug": "aldermoor-fenwick",
+    "name": "Aldermoor & Fenwick Department Store and Home Galleries",
     "sells": [
-      "jewelry",
-      "jewellery",
-      "necklaces",
-      "bracelets",
-      "earrings",
-      "beads",
-      "gifts",
-      "rings"
-    ],
-    "traffic": "low"
-  },
-  {
-    "slug": "bobs-burger-club",
-    "name": "Bob's Burger Club",
-    "sells": [
-      "burgers",
-      "fries",
-      "milkshakes",
-      "lunch",
-      "dinner",
-      "vegetarian"
+      "clothing",
+      "homeware",
+      "jackets",
+      "accessories",
+      "gifts"
     ],
     "traffic": "high"
   },
   {
-    "slug": "confectionary-goods",
-    "name": "Confectionary Goods",
+    "id": "occ-larkspur-hale",
+    "slug": "larkspur-hale",
+    "name": "Larkspur & Hale Home, Garden and Living Emporium",
     "sells": [
-      "candy",
-      "chocolate",
-      "sweets",
-      "gummies",
-      "treats",
-      "gifts",
-      "party favours"
+      "home decor",
+      "garden supplies",
+      "furniture",
+      "kitchenware",
+      "gifts"
     ],
-    "traffic": "low"
+    "traffic": "high"
   },
   {
-    "slug": "dans-thrift-shop",
-    "name": "Dan's Thrift Shop",
+    "id": "occ-thistle-thread",
+    "slug": "thistle-thread",
+    "name": "Thistle & Thread",
     "sells": [
-      "second-hand clothing",
-      "vintage",
-      "jackets",
-      "books",
-      "records",
-      "used clothes"
-    ],
-    "traffic": "low"
-  },
-  {
-    "slug": "discount-shop",
-    "name": "Discount Shop",
-    "sells": [
-      "household goods",
-      "party supplies",
-      "cleaning supplies",
-      "snacks",
-      "toys",
-      "seasonal decor",
-      "batteries"
+      "clothing",
+      "knitwear",
+      "jeans",
+      "accessories"
     ],
     "traffic": "medium"
   },
   {
-    "slug": "drug-store",
-    "name": "Drug Store",
+    "id": "occ-oakmere-optical",
+    "slug": "oakmere-optical",
+    "name": "Oakmere Optical",
+    "sells": [
+      "eye tests",
+      "glasses",
+      "sunglasses",
+      "contact lenses"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-bramble-bakehouse",
+    "slug": "bramble-bakehouse",
+    "name": "Bramble Bakehouse",
+    "sells": [
+      "bread",
+      "pastries",
+      "coffee",
+      "breakfast",
+      "cakes"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-sundial-watches",
+    "slug": "sundial-watches",
+    "name": "Sundial Watch Co.",
+    "sells": [
+      "watches",
+      "watch straps",
+      "jewellery",
+      "gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-pinecone-toys",
+    "slug": "pinecone-toys",
+    "name": "Pinecone Toy Emporium",
+    "sells": [
+      "toys",
+      "games",
+      "puzzles",
+      "kids gifts"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-velvet-orchid",
+    "slug": "velvet-orchid",
+    "name": "Velvet Orchid Beauty",
+    "sells": [
+      "beauty",
+      "skincare",
+      "makeup",
+      "perfume",
+      "gifts"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-copperleaf-electronics",
+    "slug": "copperleaf-electronics",
+    "name": "Copperleaf Electronics",
+    "sells": [
+      "electronics",
+      "headphones",
+      "cameras",
+      "chargers",
+      "phone accessories"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-hollow-reed-books",
+    "slug": "hollow-reed-books",
+    "name": "Hollow Reed Books",
+    "sells": [
+      "books",
+      "magazines",
+      "stationery",
+      "greeting cards"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-marlow-finch-shoes",
+    "slug": "marlow-finch-shoes",
+    "name": "Marlow & Finch Shoes",
+    "sells": [
+      "shoes",
+      "boots",
+      "trainers",
+      "socks"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-ginger-spoon",
+    "slug": "ginger-spoon",
+    "name": "Ginger & Spoon Creamery",
+    "sells": [
+      "ice cream",
+      "sundaes",
+      "dessert",
+      "treats"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-harvest-lane-market",
+    "slug": "harvest-lane-market",
+    "name": "Harvest Lane Market",
+    "sells": [
+      "groceries",
+      "fresh produce",
+      "snacks",
+      "drinks"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-quill-ink-stationers",
+    "slug": "quill-ink-stationers",
+    "name": "Quill & Ink Stationers",
+    "sells": [
+      "stationery",
+      "notebooks",
+      "pens",
+      "greeting cards"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-juniper-pharmacy",
+    "slug": "juniper-pharmacy",
+    "name": "Juniper Pharmacy",
     "sells": [
       "pharmacy",
       "prescriptions",
       "vitamins",
       "first aid",
-      "sunscreen",
-      "toiletries",
-      "baby supplies",
-      "magazines",
-      "greeting cards"
+      "toiletries"
     ],
     "traffic": "high"
   },
   {
-    "slug": "electronics-lab",
-    "name": "Electronics Lab",
+    "id": "occ-guest-services",
+    "slug": "guest-services",
+    "name": "Guest Services",
     "sells": [
-      "cameras",
-      "photography",
-      "lenses",
-      "phone accessories",
-      "chargers",
-      "headphones",
-      "batteries",
-      "memory cards"
-    ],
-    "traffic": "high"
-  },
-  {
-    "slug": "fill-your-closets",
-    "name": "Fill Your Closets",
-    "sells": [
-      "clothing",
-      "jeans",
-      "t-shirts",
-      "jackets",
-      "shoes",
-      "unisex fashion",
-      "hats"
-    ],
-    "traffic": "high"
-  },
-  {
-    "slug": "gamespot",
-    "name": "Gamespot",
-    "sells": [
-      "video games",
-      "consoles",
-      "board games",
-      "children’s toys",
-      "kids toys",
-      "toys",
-      "collectibles",
-      "trading cards"
-    ],
-    "traffic": "high"
-  },
-  {
-    "slug": "grocery-store",
-    "name": "Grocery Store",
-    "sells": [
-      "groceries",
-      "produce",
-      "bread",
-      "milk",
-      "flowers",
-      "magazines",
-      "snacks",
-      "drinks",
-      "baby food"
-    ],
-    "traffic": "high"
-  },
-  {
-    "slug": "lyns-bakery",
-    "name": "Lyn's Bakery",
-    "sells": [
-      "bread",
-      "pastries",
-      "cakes",
-      "birthday cakes",
-      "coffee",
-      "croissants",
-      "breakfast"
-    ],
-    "traffic": "low"
-  },
-  {
-    "slug": "mall-office",
-    "name": "Mall Office",
-    "sells": [
-      "leasing",
-      "management",
-      "lost and found"
-    ],
-    "traffic": "medium"
-  },
-  {
-    "slug": "mall-reception",
-    "name": "Mall Reception",
-    "sells": [
-      "gift cards",
       "information",
-      "stroller rental",
-      "wheelchair loan",
       "lost and found",
-      "phone charging"
+      "gift cards",
+      "wheelchair loans"
     ],
     "traffic": "medium"
   },
   {
-    "slug": "mediterranean-tonite",
-    "name": "Mediterranean Tonite",
+    "id": "occ-saltwater-sports",
+    "slug": "saltwater-sports",
+    "name": "Saltwater Sports",
     "sells": [
-      "shawarma",
-      "falafel",
-      "hummus",
-      "salads",
+      "sportswear",
+      "swimwear",
+      "sports gear",
+      "trainers"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-ember-oak-grill",
+    "slug": "ember-oak-grill",
+    "name": "Ember & Oak Grill",
+    "sells": [
+      "steak",
+      "burgers",
+      "dinner",
+      "lunch"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-noodle-lantern",
+    "slug": "noodle-lantern",
+    "name": "Noodle Lantern",
+    "sells": [
+      "noodles",
+      "ramen",
       "lunch",
       "dinner",
       "vegetarian"
@@ -196,69 +235,441 @@
     "traffic": "medium"
   },
   {
-    "slug": "pancake-stack",
-    "name": "Pancake Stack",
+    "id": "occ-tidepool-pets",
+    "slug": "tidepool-pets",
+    "name": "Tidepool Pet Supply",
     "sells": [
-      "pancakes",
-      "waffles",
+      "pet food",
+      "pet toys",
+      "aquariums",
+      "pet supplies"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-amber-wick",
+    "slug": "amber-wick",
+    "name": "Amber Wick Candles",
+    "sells": [
+      "candles",
+      "home fragrance",
+      "gifts",
+      "candle holders"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-lark-stitch-fabrics",
+    "slug": "lark-stitch-fabrics",
+    "name": "Lark & Stitch Fabrics",
+    "sells": [
+      "fabrics",
+      "sewing supplies",
+      "yarn",
+      "craft supplies",
+      "crafts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-fable-kids",
+    "slug": "fable-kids",
+    "name": "Fable Kids Clothing",
+    "sells": [
+      "kids clothing",
+      "pyjamas",
+      "baby clothes",
+      "kids gifts"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-brightbyte-phones",
+    "slug": "brightbyte-phones",
+    "name": "Brightbyte Phones",
+    "sells": [
+      "phones",
+      "phone plans",
+      "phone accessories",
+      "chargers"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-mossgate-gifts",
+    "slug": "mossgate-gifts",
+    "name": "Mossgate Gifts",
+    "sells": [
+      "gifts",
+      "cards",
+      "candles",
+      "home decor",
+      "souvenirs"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-wren-nest-jewellers",
+    "slug": "wren-nest-jewellers",
+    "name": "Wren & Nest Jewellers",
+    "sells": [
+      "jewellery",
+      "rings",
+      "necklaces",
+      "watches",
+      "gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-tangerine-smoothie-bar",
+    "slug": "tangerine-smoothie-bar",
+    "name": "Tangerine Smoothie Bar",
+    "sells": [
+      "smoothies",
+      "juice",
+      "snacks",
+      "breakfast"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-corner-cobbler",
+    "slug": "corner-cobbler",
+    "name": "Corner Cobbler & Keys",
+    "sells": [
+      "shoe repair",
+      "key cutting",
+      "engraving",
+      "heel repair"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-petal-press",
+    "slug": "petal-press",
+    "name": "Petal & Press Florist",
+    "sells": [
+      "flowers",
+      "bouquets",
+      "florist",
+      "plants",
+      "gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-northbound-outfitters",
+    "slug": "northbound-outfitters",
+    "name": "Northbound Outfitters",
+    "sells": [
+      "outdoor clothing",
+      "jackets",
+      "boots",
+      "camping gear"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-cinder-vinyl",
+    "slug": "cinder-vinyl",
+    "name": "Cinder Vinyl Records",
+    "sells": [
+      "records",
+      "vinyl",
+      "turntables",
+      "music gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-lumen-lighting",
+    "slug": "lumen-lighting",
+    "name": "Lumen Lighting House",
+    "sells": [
+      "lamps",
+      "light fittings",
+      "light bulbs",
+      "home decor"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-glasshouse-plants",
+    "slug": "glasshouse-plants",
+    "name": "Glasshouse Plants",
+    "sells": [
+      "plants",
+      "succulents",
+      "pots",
+      "plant care",
+      "gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-tallow-sage",
+    "slug": "tallow-sage",
+    "name": "Tallow & Sage Soap Works",
+    "sells": [
+      "soap",
+      "bath bombs",
+      "candles",
+      "beauty",
+      "gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-paper-kite-toys",
+    "slug": "paper-kite-toys",
+    "name": "Paper Kite Toys",
+    "sells": [
+      "toys",
+      "kites",
+      "craft kits",
+      "kids gifts",
+      "crafts"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-hearthstone-homeware",
+    "slug": "hearthstone-homeware",
+    "name": "Hearthstone Homeware",
+    "sells": [
+      "kitchenware",
+      "cookware",
+      "tableware",
+      "home decor"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-almond-tree-cafe",
+    "slug": "almond-tree-cafe",
+    "name": "Almond Tree Café",
+    "sells": [
+      "coffee",
+      "pastries",
       "breakfast",
-      "brunch",
+      "light lunch"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-sunbeam-activewear",
+    "slug": "sunbeam-activewear",
+    "name": "Sunbeam Activewear",
+    "sells": [
+      "activewear",
+      "yoga wear",
+      "sports bras",
+      "trainers"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-pageturner-comics",
+    "slug": "pageturner-comics",
+    "name": "Pageturner Comics",
+    "sells": [
+      "comics",
+      "graphic novels",
+      "collectibles",
+      "board games"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-gadget-garage",
+    "slug": "gadget-garage",
+    "name": "Gadget Garage",
+    "sells": [
+      "gadgets",
+      "headphones",
+      "smart home",
+      "chargers"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-ivory-lace-bridal",
+    "slug": "ivory-lace-bridal",
+    "name": "Ivory Lace Bridal",
+    "sells": [
+      "bridal gowns",
+      "wedding dresses",
+      "veils",
+      "formal wear"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-stitch-in-time",
+    "slug": "stitch-in-time",
+    "name": "Stitch in Time Tailors",
+    "sells": [
+      "alterations",
+      "tailoring",
+      "hemming",
+      "clothing repair"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-orbit-gaming",
+    "slug": "orbit-gaming",
+    "name": "Orbit Gaming",
+    "sells": [
+      "video games",
+      "consoles",
+      "controllers",
+      "gaming accessories"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-honeycomb-beauty",
+    "slug": "honeycomb-beauty",
+    "name": "Honeycomb Beauty Bar",
+    "sells": [
+      "beauty",
+      "nails",
+      "makeup",
+      "brows",
+      "gifts"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-rainbow-block-toys",
+    "slug": "rainbow-block-toys",
+    "name": "Rainbow Block Toys",
+    "sells": [
+      "toys",
+      "building blocks",
+      "games",
+      "kids gifts"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-ridgeline-travel",
+    "slug": "ridgeline-travel",
+    "name": "Ridgeline Travel",
+    "sells": [
+      "travel bookings",
+      "holidays",
+      "flights",
+      "travel insurance"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-cobalt-dental",
+    "slug": "cobalt-dental",
+    "name": "Cobalt Dental Clinic",
+    "sells": [
+      "dentist",
+      "dental check-ups",
+      "teeth cleaning",
+      "dental care"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-pretzel-post",
+    "slug": "pretzel-post",
+    "name": "Pretzel Post",
+    "sells": [
+      "pretzels",
+      "quick bite",
+      "snacks",
+      "lunch"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-charge-and-go",
+    "slug": "charge-and-go",
+    "name": "Charge & Go",
+    "sells": [
+      "phone chargers",
+      "power banks",
+      "cables",
+      "phone accessories"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-lucky-charm-cart",
+    "slug": "lucky-charm-cart",
+    "name": "Lucky Charm Cart",
+    "sells": [
+      "charms",
+      "charm bracelets",
+      "jewellery",
+      "gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-fresh-press-juice",
+    "slug": "fresh-press-juice",
+    "name": "Fresh Press Juice",
+    "sells": [
+      "juice",
+      "smoothies",
+      "cold-pressed juice",
+      "snacks"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-gilded-nib",
+    "slug": "gilded-nib",
+    "name": "Gilded Nib Pen Cart",
+    "sells": [
+      "pens",
+      "fountain pens",
+      "ink",
+      "stationery",
+      "gifts"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-snap-and-shine",
+    "slug": "snap-and-shine",
+    "name": "Snap & Shine Phone Cases",
+    "sells": [
+      "phone cases",
+      "screen protectors",
+      "phone accessories",
+      "chargers"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-cocoa-cart",
+    "slug": "cocoa-cart",
+    "name": "Cocoa Cart",
+    "sells": [
+      "hot chocolate",
+      "cocoa",
+      "sweets",
+      "treats",
       "coffee"
     ],
     "traffic": "medium"
   },
   {
-    "slug": "paper-and-stationary",
-    "name": "Paper and Stationary",
+    "id": "occ-saffron-table",
+    "slug": "saffron-table",
+    "name": "Saffron Table",
     "sells": [
-      "stationery",
-      "notebooks",
-      "pens",
-      "greeting cards",
-      "magazines",
-      "books",
-      "gift wrap",
-      "art supplies",
-      "school supplies"
-    ],
-    "traffic": "low"
-  },
-  {
-    "slug": "rons-construction-depot",
-    "name": "Ron's Construction Depot",
-    "sells": [
-      "tools",
-      "hardware",
-      "paint",
-      "lumber",
-      "garden supplies",
-      "light bulbs",
-      "batteries"
-    ],
-    "traffic": "medium"
-  },
-  {
-    "slug": "soap-stop",
-    "name": "Soap Stop",
-    "sells": [
-      "soap",
-      "bath bombs",
-      "skincare",
-      "lotion",
-      "candles",
-      "gifts",
-      "beauty"
-    ],
-    "traffic": "low"
-  },
-  {
-    "slug": "sun-restaurant",
-    "name": "Sun Restaurant",
-    "sells": [
-      "chinese food",
-      "dumplings",
-      "noodles",
-      "rice",
+      "curry",
       "lunch",
       "dinner",
       "vegetarian"
@@ -266,72 +677,92 @@
     "traffic": "medium"
   },
   {
-    "slug": "taco-tuesday",
-    "name": "Taco Tuesday",
+    "id": "occ-barrel-bun-burgers",
+    "slug": "barrel-bun-burgers",
+    "name": "Barrel & Bun Burgers",
     "sells": [
-      "tacos",
-      "burritos",
-      "nachos",
-      "mexican food",
-      "lunch",
-      "dinner",
-      "vegetarian"
-    ],
-    "traffic": "medium"
-  },
-  {
-    "slug": "the-calzone-zone",
-    "name": "The Calzone Zone",
-    "sells": [
-      "calzones",
-      "pizza",
-      "italian food",
-      "salads",
-      "lunch",
-      "dinner",
-      "vegetarian"
-    ],
-    "traffic": "medium"
-  },
-  {
-    "slug": "the-korean-bbq-corner",
-    "name": "The Korean BBQ Corner",
-    "sells": [
-      "korean bbq",
-      "bibimbap",
-      "kimchi",
-      "rice bowls",
+      "burgers",
+      "fries",
+      "milkshakes",
       "lunch",
       "dinner"
     ],
-    "traffic": "low"
+    "traffic": "high"
   },
   {
-    "slug": "vanessas-craft-store",
-    "name": "Vanessa's Craft Store",
+    "id": "occ-steamed-sealed",
+    "slug": "steamed-sealed",
+    "name": "Steamed & Sealed Dumplings",
     "sells": [
-      "arts and crafts",
-      "yarn",
-      "knitting",
-      "paint",
-      "art supplies",
-      "children’s crafts",
-      "kids crafts",
-      "scrapbooking",
-      "fabric"
-    ],
-    "traffic": "low"
-  },
-  {
-    "slug": "washroom",
-    "name": "Washroom",
-    "sells": [
-      "restroom",
-      "toilet",
-      "bathroom",
-      "family room",
-      "baby changing"
+      "dumplings",
+      "lunch",
+      "dinner",
+      "quick bite",
+      "vegetarian"
     ],
     "traffic": "medium"
+  },
+  {
+    "id": "occ-knotted-crust-pizza",
+    "slug": "knotted-crust-pizza",
+    "name": "Knotted Crust Pizza",
+    "sells": [
+      "pizza",
+      "slices",
+      "lunch",
+      "dinner",
+      "quick bite"
+    ],
+    "traffic": "high"
+  },
+  {
+    "id": "occ-honey-crumb-waffles",
+    "slug": "honey-crumb-waffles",
+    "name": "Honey Crumb Waffles",
+    "sells": [
+      "waffles",
+      "sweets",
+      "dessert",
+      "coffee",
+      "treats"
+    ],
+    "traffic": "medium"
+  },
+  {
+    "id": "occ-greenbowl-salads",
+    "slug": "greenbowl-salads",
+    "name": "Greenbowl Salads",
+    "sells": [
+      "salads",
+      "grain bowls",
+      "lunch",
+      "quick bite",
+      "vegetarian"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-mango-tide",
+    "slug": "mango-tide",
+    "name": "Mango Tide Juice Co.",
+    "sells": [
+      "juice",
+      "smoothies",
+      "tropical fruit",
+      "snacks"
+    ],
+    "traffic": "low"
+  },
+  {
+    "id": "occ-spice-route-curry",
+    "slug": "spice-route-curry",
+    "name": "Spice Route Curry House",
+    "sells": [
+      "curry",
+      "lunch",
+      "dinner",
+      "vegetarian"
+    ],
+    "traffic": "high"
   }
 ]

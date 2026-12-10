@@ -9,7 +9,6 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "catalogue": "node scripts/build-catalogue.mjs",
     "vendor-sdk": "node scripts/vendor-sdk.mjs",
     "check:vendor": "node scripts/check-vendor.mjs",
     "venue-data": "UPDATE_VENUE_DATA=1 vitest run src/venues/commons/data.test.ts"

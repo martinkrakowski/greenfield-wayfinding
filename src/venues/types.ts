@@ -43,7 +43,8 @@ export type AboutCopy = {
   hours: readonly { days: string; time: string }[]
   hoursNote: string
   amenities: readonly { icon: string; label: string; detail: string }[]
-  guestServices: { placeName: string; detail: string }
+  /** `placeId` (a store id) is preferred; `placeName` must match a display name when there is none. */
+  guestServices: { placeName: string; placeId?: string; detail: string }
   demoNote: string
 }
 

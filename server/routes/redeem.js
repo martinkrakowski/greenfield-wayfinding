@@ -9,7 +9,7 @@ const rateLimit = require('express-rate-limit');
 const { ipKey } = require('../lib/prompt-gate');
 const { resolveSecret, verifyStoreToken } = require('../lib/checkin');
 const { SOURCES, VARIANTS } = require('./events');
-const { storeSlug } = require('../lib/catalogue');
+const { BY_ID } = require('../lib/catalogue');
 
 const MAX_BODY = '2kb';
 const DEFAULT_CAP = 10_000;
@@ -74,8 +74,10 @@ const createRedeemRouter = (deps = {}) => {
     if (!secret) return res.status(503).json({ code: 'unavailable' });
     const body = parseBody(req.body);
     if (!body) return res.status(400).json({ code: 'invalid' });
-    const storeName = verifyStoreToken(body.token, secret);
-    if (!storeName) return res.status(403).json({ code: 'invalid-token' });
+    // A token is signed for an occupant id; an id the catalogue does not hold (every old-venue code) is refused.
+    const storeId = verifyStoreToken(body.token, secret);
+    const entry = storeId ? BY_ID.get(storeId) : undefined;
+    if (!entry) return res.status(403).json({ code: 'invalid-token' });
     const day = mallDate(clock());
     if (day !== seenDay) {
       seenDay = day;
@@ -84,10 +86,10 @@ const createRedeemRouter = (deps = {}) => {
     const key = `${body.sid}|${day}`;
     if (seen.has(key)) return res.status(409).json({ code: 'already-redeemed' });
     seen.add(key);
-    store.push({ sid: body.sid, variant: body.variant, forced: body.forced, source: body.source, coupon: body.coupon, day, store: storeSlug(storeName), at: clock().getTime() });
+    store.push({ sid: body.sid, variant: body.variant, forced: body.forced, source: body.source, coupon: body.coupon, day, store: entry.slug, at: clock().getTime() });
     if (store.length > cap) store.splice(0, store.length - cap);
     log({ event: 'redeem', accepted: 1 });
-    return res.status(200).json({ ok: true, store: storeName, status: 'redeemed' });
+    return res.status(200).json({ ok: true, id: entry.id, store: entry.name, status: 'redeemed' });
   });
 
   router.get('/redeem/summary', limit(60), (req, res) => {

@@ -93,17 +93,17 @@ const withServer = async (opts, fn) => {
 };
 
 const HAPPY_PIECES = [
-  'Try Gamespot for toys',
+  'Try Paper Kite Toys for toys',
   '. Then lunch.\n',
-  'PLAN: gamespot=toys; nope-store=x; bobs-burger-club=lunch; gamespot=again; ',
-  'drug-store=pharmacy; grocery-store=milk; taco-tuesday=dinner; mall-office=leasing; HOME',
+  'PLAN: paper-kite-toys=toys; nope-store=x; greenbowl-salads=lunch; paper-kite-toys=again; ',
+  'juniper-pharmacy=pharmacy; harvest-lane-market=milk; noodle-lantern=dinner; ember-oak-grill=leasing; HOME',
 ];
 const HAPPY_STOPS = [
-  { slug: 'gamespot', need: 'toys' },
-  { slug: 'bobs-burger-club', need: 'lunch' },
-  { slug: 'drug-store', need: 'pharmacy' },
-  { slug: 'grocery-store', need: 'milk' },
-  { slug: 'taco-tuesday', need: 'dinner' },
+  { slug: 'paper-kite-toys', need: 'toys' },
+  { slug: 'greenbowl-salads', need: 'lunch' },
+  { slug: 'juniper-pharmacy', need: 'pharmacy' },
+  { slug: 'harvest-lane-market', need: 'milk' },
+  { slug: 'noodle-lantern', need: 'dinner' },
 ];
 
 test('400 invalid for a missing, non-string, or blank text', async () => {
@@ -121,7 +121,7 @@ test('400 invalid for a missing, non-string, or blank text', async () => {
 });
 
 test('400 invalid when the text is longer than 300 characters after trimming', async () => {
-  await withServer({ fetchImpl: () => okResponse(['Ok. ', 'PLAN: gamespot=toys']) }, async ({ base, calls }) => {
+  await withServer({ fetchImpl: () => okResponse(['Ok. ', 'PLAN: paper-kite-toys=toys']) }, async ({ base, calls }) => {
     const r = await post(base, { text: 'a'.repeat(301) });
     assert.equal(r.status, 400);
     assert.deepEqual(r.json, { code: 'invalid' });
@@ -170,7 +170,7 @@ test('503 unavailable when the primary or fallback model is refused or unlisted'
 });
 
 test('429 rate-limited after 10 requests a minute from one client', async () => {
-  const fetchImpl = () => okResponse(['Hello. ', 'PLAN: gamespot=toys']);
+  const fetchImpl = () => okResponse(['Hello. ', 'PLAN: paper-kite-toys=toys']);
   await withServer({ fetchImpl }, async ({ base }) => {
     for (let i = 0; i < 10; i += 1) {
       const r = await post(base, { text: 'toys' });
@@ -183,7 +183,7 @@ test('429 rate-limited after 10 requests a minute from one client', async () => 
 });
 
 test('429 over-budget once the daily budget is spent', async () => {
-  const fetchImpl = () => okResponse(['Hi. ', 'PLAN: gamespot=toys']);
+  const fetchImpl = () => okResponse(['Hi. ', 'PLAN: paper-kite-toys=toys']);
   await withServer({ config: baseConfig({ PLAN_DAILY_LIMIT: 2, PLAN_IP_DAILY_SHARE: 1 }), fetchImpl }, async ({ base }) => {
     assert.equal((await post(base, { text: 'toys' })).status, 200);
     assert.equal((await post(base, { text: 'toys' })).status, 200);
@@ -195,7 +195,7 @@ test('429 over-budget once the daily budget is spent', async () => {
 
 test('429 over-budget when one client uses its per-IP share', async () => {
   // 20 a day with a 0.1 share: 2 requests per IP per day, well under the daily total.
-  const fetchImpl = () => okResponse(['Hi. ', 'PLAN: gamespot=toys']);
+  const fetchImpl = () => okResponse(['Hi. ', 'PLAN: paper-kite-toys=toys']);
   await withServer({ config: baseConfig({ PLAN_DAILY_LIMIT: 20, PLAN_IP_DAILY_SHARE: 0.1 }), fetchImpl }, async ({ base }) => {
     assert.equal((await post(base, { text: 'toys' })).status, 200);
     assert.equal((await post(base, { text: 'toys' })).status, 200);
@@ -214,7 +214,7 @@ test('happy path: prose deltas, PLAN line never leaked, done with filtered, dedu
 
     const deltas = r.events.filter((e) => e.type === 'delta');
     const prose = deltas.map((e) => e.text).join('');
-    assert.equal(prose, 'Try Gamespot for toys. Then lunch.'); // the newline before the directive goes with it
+    assert.equal(prose, 'Try Paper Kite Toys for toys. Then lunch.'); // the newline before the directive goes with it
     assert.ok(!r.text.includes('PLAN'), 'the directive is never sent as prose');
 
     const done = r.events.filter((e) => e.type === 'done');
@@ -228,8 +228,8 @@ test('happy path: prose deltas, PLAN line never leaked, done with filtered, dedu
     assert.equal(upstream.body.stream, true);
     assert.equal(upstream.body.temperature, 0);
     assert.equal(upstream.body.max_tokens, 220);
-    assert.match(upstream.body.messages[0].content, /gamespot: Gamespot\. Sells: /);
-    assert.match(upstream.body.messages[0].content, /PLAN: gamespot=toys; bobs-burger-club=lunch; HOME/);
+    assert.match(upstream.body.messages[0].content, /paper-kite-toys: Paper Kite Toys\. Sells: /);
+    assert.match(upstream.body.messages[0].content, /PLAN: paper-kite-toys=toys; greenbowl-salads=lunch; HOME/);
     assert.doesNotMatch(upstream.body.messages[0].content, /PLAN: slug=/);
     assert.equal(upstream.body.messages[1].content, 'I want toys and then lunch');
     assert.equal(upstream.opts.headers.Authorization, `Bearer ${KEY}`);
@@ -262,13 +262,13 @@ test('no-plan when no PLAN line is present, or none of its slugs are known', asy
 });
 
 test('primary failure before any prose retries once on the fallback model', async () => {
-  const fetchImpl = (n) => (n === 1 ? failResponse() : okResponse(['Go to Gamespot.\n', 'PLAN: gamespot=toys']));
+  const fetchImpl = (n) => (n === 1 ? failResponse() : okResponse(['Go to Paper Kite Toys.\n', 'PLAN: paper-kite-toys=toys']));
   await withServer({ fetchImpl }, async ({ base, calls, logs }) => {
     const r = await post(base, { text: 'toys' });
     assert.equal(calls.length, 2);
     assert.equal(calls[0].body.model, 'openai/gpt-4o-mini');
     assert.equal(calls[1].body.model, FALLBACK);
-    assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'gamespot', need: 'toys' }], home: false } });
+    assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'paper-kite-toys', need: 'toys' }], home: false } });
     assert.equal(logs[0].model, FALLBACK);
   });
 });
@@ -300,15 +300,15 @@ test('error on a stream that failed after prose was sent is error upstream', asy
 });
 
 test('parsePlan keeps the last PLAN line, drops unknown and duplicate slugs, and caps at five', () => {
-  const plan = parsePlan('Text.\nPLAN: taco-tuesday=dinner\nPLAN: gamespot=toys; gamespot=x; bogus=y; washroom=wc; drug-store=a; grocery-store=b; sun-restaurant=c; lyns-bakery=d');
-  assert.deepEqual(plan.stops.map((s) => s.slug), ['gamespot', 'washroom', 'drug-store', 'grocery-store', 'sun-restaurant']);
+  const plan = parsePlan('Text.\nPLAN: noodle-lantern=dinner\nPLAN: paper-kite-toys=toys; paper-kite-toys=x; bogus=y; cinder-vinyl=wc; juniper-pharmacy=a; harvest-lane-market=b; saffron-table=c; bramble-bakehouse=d');
+  assert.deepEqual(plan.stops.map((s) => s.slug), ['paper-kite-toys', 'cinder-vinyl', 'juniper-pharmacy', 'harvest-lane-market', 'saffron-table']);
   assert.equal(plan.home, false);
   assert.equal(parsePlan('no directive here'), null);
 });
 
 test('prose filter holds a PLAN line split across chunks and releases normal lines', () => {
   const filter = createProseFilter();
-  const out = ['  Sure', '!\nPL', 'AN: gamespot', '=toys\n', 'Thanks'].map((c) => filter.push(c)).join('') + filter.flush();
+  const out = ['  Sure', '!\nPL', 'AN: paper-kite-toys', '=toys\n', 'Thanks'].map((c) => filter.push(c)).join('') + filter.flush();
   assert.equal(out, '  Sure!', 'everything from the directive on is held back');
   const plain = createProseFilter();
   assert.equal(['Hello', ' there.\n', 'Bye'].map((c) => plain.push(c)).join('') + plain.flush(), 'Hello there.\nBye');
@@ -318,10 +318,10 @@ test('prose filter holds a PLAN line split across chunks and releases normal lin
 
 test('PLAN: anywhere in the reply, any case, with markdown marks, is held back and still parsed', async () => {
   const forms = [
-    ['Have fun! PL', 'AN: gamespot=toys; HOME'],
-    ['Ok. **PL', 'AN:** gamespot=toys; HOME'],
-    ['Sure.\n- PL', 'AN: gamespot=toys; HOME'],
-    ['Right. Plan: gamespot=toys', '; HOME'],
+    ['Have fun! PL', 'AN: paper-kite-toys=toys; HOME'],
+    ['Ok. **PL', 'AN:** paper-kite-toys=toys; HOME'],
+    ['Sure.\n- PL', 'AN: paper-kite-toys=toys; HOME'],
+    ['Right. Plan: paper-kite-toys=toys', '; HOME'],
   ];
   let current = 0;
   await withServer({ fetchImpl: () => okResponse(forms[current]) }, async ({ base }) => {
@@ -330,35 +330,35 @@ test('PLAN: anywhere in the reply, any case, with markdown marks, is held back a
       const r = await post(base, { text: 'toys' });
       const prose = r.events.filter((e) => e.type === 'delta').map((e) => e.text).join('');
       assert.ok(!/plan:/i.test(prose), `no directive in prose for ${JSON.stringify(forms[i])}: ${JSON.stringify(prose)}`);
-      assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'gamespot', need: 'toys' }], home: true } }, String(i));
+      assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'paper-kite-toys', need: 'toys' }], home: true } }, String(i));
     }
   });
 });
 
 test('parsePlan finds a directive mid-line, strips markdown, and ignores words that only end in plan', () => {
-  assert.deepEqual(parsePlan('Have fun! PLAN: gamespot=toys; HOME'), { stops: [{ slug: 'gamespot', need: 'toys' }], home: true });
-  assert.deepEqual(parsePlan('**PLAN:** gamespot=toys**; drug-store=pharmacy'), {
-    stops: [{ slug: 'gamespot', need: 'toys' }, { slug: 'drug-store', need: 'pharmacy' }],
+  assert.deepEqual(parsePlan('Have fun! PLAN: paper-kite-toys=toys; HOME'), { stops: [{ slug: 'paper-kite-toys', need: 'toys' }], home: true });
+  assert.deepEqual(parsePlan('**PLAN:** paper-kite-toys=toys**; juniper-pharmacy=pharmacy'), {
+    stops: [{ slug: 'paper-kite-toys', need: 'toys' }, { slug: 'juniper-pharmacy', need: 'pharmacy' }],
     home: false,
   });
-  assert.equal(parsePlan('My airplan: gamespot=toys'), null);
+  assert.equal(parsePlan('My airplan: paper-kite-toys=toys'), null);
 });
 
 test('whitespace before PLAN: is consistent: a vertical-tab-indented directive does not leak and is parsed', async () => {
-  await withServer({ fetchImpl: () => okResponse(['Hi there.\n\u000b  PLAN: gamespot=toys']) }, async ({ base }) => {
+  await withServer({ fetchImpl: () => okResponse(['Hi there.\n\u000b  PLAN: paper-kite-toys=toys']) }, async ({ base }) => {
     const r = await post(base, { text: 'toys' });
     const prose = r.events.filter((e) => e.type === 'delta').map((e) => e.text).join('');
     assert.equal(prose, 'Hi there.');
-    assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'gamespot', need: 'toys' }], home: false } });
+    assert.deepEqual(r.events.at(-1), { type: 'done', plan: { stops: [{ slug: 'paper-kite-toys', need: 'toys' }], home: false } });
   });
-  assert.deepEqual(parsePlan('Hi.\n\u000b PLAN: gamespot=toys').stops, [{ slug: 'gamespot', need: 'toys' }]);
+  assert.deepEqual(parsePlan('Hi.\n\u000b PLAN: paper-kite-toys=toys').stops, [{ slug: 'paper-kite-toys', need: 'toys' }]);
 });
 
 test('HOME with trailing punctuation still means home', () => {
   for (const tail of ['HOME.', 'home!', 'Home,', '**HOME**']) {
-    assert.equal(parsePlan(`PLAN: gamespot=toys; ${tail}`).home, true, tail);
+    assert.equal(parsePlan(`PLAN: paper-kite-toys=toys; ${tail}`).home, true, tail);
   }
-  assert.equal(parsePlan('PLAN: gamespot=toys; homework').home, false);
+  assert.equal(parsePlan('PLAN: paper-kite-toys=toys; homework').home, false);
 });
 
 test('refusals log the status they answer with', async () => {
@@ -371,7 +371,7 @@ test('refusals log the status they answer with', async () => {
     await post(base, { text: '' });
     assert.equal(logs.at(-1).status, 400);
   });
-  await withServer({ fetchImpl: () => okResponse(['Hi. ', 'PLAN: gamespot=toys']) }, async ({ base, logs }) => {
+  await withServer({ fetchImpl: () => okResponse(['Hi. ', 'PLAN: paper-kite-toys=toys']) }, async ({ base, logs }) => {
     for (let i = 0; i < 10; i += 1) await post(base, { text: 'toys' });
     assert.equal(logs.at(-1).status, 200);
     await post(base, { text: 'toys' });
@@ -392,7 +392,7 @@ test('a body over 4kb is a 400 invalid, not 413', async () => {
 test('a fallback call counts against the daily budget', async () => {
   // Budget 2: one request that needs the fallback spends both units, so the next is refused.
   let n = 0;
-  const fetchImpl = () => (++n === 1 ? failResponse() : okResponse(['Go.\n', 'PLAN: gamespot=toys']));
+  const fetchImpl = () => (++n === 1 ? failResponse() : okResponse(['Go.\n', 'PLAN: paper-kite-toys=toys']));
   await withServer({ config: baseConfig({ PLAN_DAILY_LIMIT: 2, PLAN_IP_DAILY_SHARE: 1 }), fetchImpl }, async ({ base }) => {
     assert.equal((await post(base, { text: 'toys' })).status, 200);
     const r = await post(base, { text: 'toys' });
@@ -406,4 +406,16 @@ test('every invisible format character is stripped before the gate', () => {
   // Soft hyphen, word joiner, Mongolian vowel separator, zero-width space, bidi override, a tag character.
   assert.equal(normalizeUserInput('t\u00ADo\u2060y\u180Es\u200B \u202Efor\u{E0041} kids'), 'toys for kids');
   assert.equal(normalizeUserInput('café'), 'café');
+});
+
+test('plan: the prompt lists commons slugs and marks low-traffic stores quiet', async () => {
+  await withServer({ fetchImpl: () => okResponse(['Ok. ', 'PLAN: paper-kite-toys=toys']) }, async ({ base, calls }) => {
+    await post(base, { text: 'toys please' });
+    const prompt = calls[0].body.messages[0].content;
+    assert.match(prompt, /Greenfield Commons/);
+    assert.doesNotMatch(prompt, /Greenfield Mall/);
+    assert.match(prompt, /^- oakmere-optical: Oakmere Optical \[quiet\]\./m);
+    assert.match(prompt, /^- paper-kite-toys: Paper Kite Toys\. Sells: /m);
+    assert.doesNotMatch(prompt, /^- paper-kite-toys: .*\[quiet\]/m);
+  });
 });

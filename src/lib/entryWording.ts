@@ -41,3 +41,8 @@ export function groupEntries(entries: readonly ParkingEntrance[]): EntryGroup[] 
     { label: 'Parking', entries: parking },
   ].filter((g) => g.entries.length > 0)
 }
+
+/** The small line at the top of the farewell card: where the visitor has ended up. */
+export function farewellLead(entry: EntryKind | undefined, label: string): string {
+  return entry === 'transit' ? `You’re back at ${label}` : 'You’re back at your car'
+}

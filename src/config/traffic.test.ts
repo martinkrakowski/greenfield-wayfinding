@@ -25,8 +25,8 @@ describe('tenant registry', () => {
 
 describe('venue pack tenant data', () => {
   it('has a record keyed by its own id for every store', () => {
-    expect(pack.tenants).toHaveLength(24)
-    expect(new Set(pack.tenants.map((r) => r.id)).size).toBe(24)
+    expect(pack.tenants).toHaveLength(62)
+    expect(new Set(pack.tenants.map((r) => r.id)).size).toBe(62)
   })
   it('every promotion and listing names a store of the pack', () => {
     const ids = new Set(pack.tenants.map((r) => r.id))
