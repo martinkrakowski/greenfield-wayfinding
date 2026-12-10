@@ -13,6 +13,8 @@ export type ClosedGateInfo = {
   onNavigateAnyway: () => void
   alternatives: { store: Store; featured?: boolean }[]
   onPickAlternative: (s: Store) => void
+  /** On a trip, when this is the trip's pending stop: mark it skipped and go on. */
+  onSkipStop?: () => void
 }
 
 type Props = {
@@ -225,6 +227,11 @@ function ClosedGate({ header, store, gate, onBack }: Readonly<{ header: ReactNod
         <Button size="lg" className="flex-1" onClick={gate.onNavigateAnyway}>
           Navigate anyway
         </Button>
+        {gate.onSkipStop ? (
+          <Button size="lg" variant="secondary" className="flex-1" onClick={gate.onSkipStop}>
+            Skip this stop
+          </Button>
+        ) : null}
         <Button size="lg" variant="secondary" className="flex-1" onClick={onBack}>
           Find another store
         </Button>

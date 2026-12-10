@@ -20,7 +20,7 @@ const STATUS: readonly Trip['status'][] = ['active', 'done', 'abandoned']
 function validStop(x: unknown): x is TripStop {
   if (!x || typeof x !== 'object') return false
   const s = x as Record<string, unknown>
-  return typeof s.id === 'string' && ID.test(s.id) && typeof s.need === 'string' && typeof s.done === 'boolean'
+  return typeof s.id === 'string' && ID.test(s.id) && typeof s.need === 'string' && typeof s.done === 'boolean' && (s.skipped === undefined || typeof s.skipped === 'boolean')
 }
 
 /** A stored trip in its checked form (text and stops capped), or undefined if it is malformed. */

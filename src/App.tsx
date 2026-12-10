@@ -148,6 +148,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setNearbyOpen(false)
     setShowShopped(false)
     setShowTrips(false)
+    setGoAnywayId(undefined)
     setSnap('half')
     ;(document.activeElement as HTMLElement | null)?.blur()
   }, [setSnap])
@@ -156,6 +157,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     if (activeTrip && !isTripTarget(activeTrip, s)) finishTrip(activeTrip, 'abandoned')
     pick(s)
   }, [activeTrip, finishTrip, pick])
+  // A store chosen from a list or the map: on a trip it is a detour (the trip stays active), else a plain selection.
+  const detour = useCallback((s: Store) => (activeTrip ? pick(s) : select(s)), [activeTrip, pick, select])
   /**
    * Start a trip: route to its first stop not yet done, and save it. Returns false, changing
    * nothing, when no stop resolves to a store on the map.
@@ -242,14 +245,26 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     setNearbyOpen(true)
   }, [selected, stores, activeTrip, finishTrip, persistTrip, setSnap, setActiveTrip, setVisits])
   /** The "Stop done" card's Continue: on to the next stop, then the car if the trip ends there, else finish. */
-  const continueTrip = useCallback(() => {
+  const advanceFrom = useCallback((trip: Trip) => {
     setNearbyOpen(false)
-    if (!activeTrip) return
-    const next = firstPendingStore(activeTrip.stops, stores)
+    const next = firstPendingStore(trip.stops, stores)
     if (next) return pick(next)
-    if (activeTrip.home && parkedDoor) return pick(parkingDestination(parked.label, parked.detail, parkedDoor))
-    finishTrip(activeTrip, 'done')
-  }, [activeTrip, stores, pick, parkedDoor, parked, finishTrip])
+    if (trip.home && parkedDoor) return pick(parkingDestination(parked.label, parked.detail, parkedDoor))
+    setSelected(undefined)
+    finishTrip(trip, 'done')
+  }, [stores, pick, parkedDoor, parked, finishTrip])
+  const continueTrip = useCallback(() => {
+    if (activeTrip) advanceFrom(activeTrip)
+    else setNearbyOpen(false)
+  }, [activeTrip, advanceFrom])
+  /** The closed gate's "Skip this stop": the current stop is done (skipped), then on to the next. */
+  const skipStop = useCallback(() => {
+    if (!activeTrip || !selected) return
+    const trip: Trip = { ...activeTrip, stops: activeTrip.stops.map((s) => (!s.done && s.id === selected.id ? { ...s, done: true, skipped: true } : s)) }
+    setActiveTrip(trip)
+    persistTrip(trip)
+    advanceFrom(trip)
+  }, [activeTrip, selected, setActiveTrip, persistTrip, advanceFrom])
   const tripProgress = useMemo(() => {
     if (!activeTrip) return undefined
     const next = firstPendingStore(activeTrip.stops, stores)
@@ -325,7 +340,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
                 opensText: opensLabel(selectedStatus),
                 onNavigateAnyway: () => setGoAnywayId(selected.id),
                 alternatives: closedAlternatives,
-                onPickAlternative: select,
+                onPickAlternative: detour,
+                onSkipStop: activeTrip?.stops.some((s) => !s.done && s.id === selected.id) ? skipStop : undefined,
               }
             : undefined
         }
@@ -359,7 +375,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         intent={intent}
         onIntentChange={setIntent}
         loopCard={browseLoop ? <LoopCard loop={browseLoop} endLabel={parkedDoor ? parked.label : undefined} onStart={startLoop} /> : undefined}
-        onSelect={select}
+        onSelect={detour}
+        tripResume={activeTrip && tripStrip && !nearbyOpen ? { ...tripStrip, onResume: continueTrip, onEnd: () => finishTrip(activeTrip, 'abandoned') } : undefined}
         onSearchFocus={() => (isDesktop ? setCollapsed(false) : setSnap('full'))}
         shoppedCount={shopped.length}
         onOpenShopped={() => {
@@ -396,7 +413,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
             directions={directions}
             steps={steps}
             activeStep={activeStep}
-            onSelectStore={select}
+            onSelectStore={detour}
             inset={inset}
             recenterKey={recenterKey}
             actionsRef={mapActions}
@@ -424,7 +441,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         onStartOver={startOver}
       />
 
-      {dealsOpen ? <DealsDialog stores={stores} now={now} hoursOn={settings.respectHours} onGo={select} onClose={() => setDealsOpen(false)} /> : null}
+      {dealsOpen ? <DealsDialog stores={stores} now={now} hoursOn={settings.respectHours} onGo={detour} onClose={() => setDealsOpen(false)} /> : null}
 
       {aboutOpen ? (
         <AboutDialog
@@ -482,7 +499,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
           nearby={nearbyFromHere.nearby}
           parkedLabel={parkedDoor ? parked.label : undefined}
           // On a trip, a nearby store is a detour: the trip stays active and its card returns on arrival.
-          onGo={tripProgress ? pick : select}
+          onGo={detour}
           onBackToCar={backToCar}
           onClose={() => setNearbyOpen(false)}
           trip={tripProgress}
