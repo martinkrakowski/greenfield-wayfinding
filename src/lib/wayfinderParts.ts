@@ -46,12 +46,12 @@ export function useRouteView(a: RouteViewArgs) {
   const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id
   // Picking the store the visitor is standing in: say so rather than route it to itself (no steps).
   const alreadyHere = !!selected && !!arrivedAt && selected.id === arrivedAt.id
-  const scenic = useScenic(source, stores, origin, selected, nudged, track)
+  const scenic = useScenic(source, stores, origin, selected, nudged, track, accessible)
   const skipRoute = closedGated || alreadyHere
   const route = useRoute(source, origin, skipRoute ? undefined : selected, accessible, scenic.via)
   const directions = route.walk
   const routeError = alreadyHere ? `You’re already at ${selected.displayName}.` : route.error
-  const steps = useMemo(() => routeSteps(directions, selected, here, route.scenicVia), [directions, selected, here, route.scenicVia])
+  const steps = useMemo(() => routeSteps(directions, selected, here, route.scenicVia, source.levels.length > 1 ? source.levels : []), [directions, selected, here, route.scenicVia, source])
   return { selectedStatus, closedGated, alreadyHere, scenic, route, directions, routeError, steps, onList }
 }
 
@@ -75,7 +75,7 @@ export function useVisitOnArrival(selected: Store | undefined, activeStep: numbe
   }, [activeStep, selected, stepCount, onList, setVisits])
 }
 
-type NearbyArgs = { source: VenueSource; stores: Store[]; arrivedAt?: Store; selected?: Store; closedGated: boolean; respectHours: boolean; now: Date; nudged: boolean }
+type NearbyArgs = { source: VenueSource; stores: Store[]; arrivedAt?: Store; selected?: Store; closedGated: boolean; respectHours: boolean; now: Date; nudged: boolean; accessible: boolean }
 
 /**
  * "What's nearby" from where the visitor now is (the nearest restroom and the closest other stores,
@@ -83,29 +83,29 @@ type NearbyArgs = { source: VenueSource; stores: Store[]; arrivedAt?: Store; sel
  * stores of the same kind near it with a sponsored one pinned first.
  */
 export function useNearbyViews(a: NearbyArgs) {
-  const { source, stores, arrivedAt, selected, closedGated, respectHours, now, nudged } = a
+  const { source, stores, arrivedAt, selected, closedGated, respectHours, now, nudged, accessible } = a
   const nearbyFromHere = useMemo(() => {
     if (!arrivedAt) return { nearby: [] as NearbyItem[], restroom: undefined }
     const isOpen = (s: Store) => !respectHours || openStatus(s, now).open
-    return { nearby: nearbyStores(source, stores, arrivedAt, isOpen, 4, nudged), restroom: nearestRestroom(source, arrivedAt.target) }
-  }, [arrivedAt, stores, source, respectHours, now, nudged])
+    return { nearby: nearbyStores(source, stores, arrivedAt, isOpen, 4, nudged, undefined, accessible), restroom: nearestRestroom(source, arrivedAt.target, undefined, accessible) }
+  }, [arrivedAt, stores, source, respectHours, now, nudged, accessible])
   const closedAlternatives = useMemo(
-    () => (closedGated && selected ? alternativesTo(source, stores, selected, (s) => openStatus(s, now).open, 3, nudged) : []),
-    [closedGated, selected, source, stores, now, nudged],
+    () => (closedGated && selected ? alternativesTo(source, stores, selected, (s) => openStatus(s, now).open, 3, nudged, undefined, accessible) : []),
+    [closedGated, selected, source, stores, now, nudged, accessible],
   )
   return { nearbyFromHere, closedAlternatives }
 }
 
-type LoopArgs = { nudged: boolean; intent?: Intent; origin?: string; source: VenueSource; stores: Store[]; respectHours: boolean; now: Date; walkSpeed: number; parkedPlace?: string; arrivedAt?: Store }
+type LoopArgs = { nudged: boolean; intent?: Intent; origin?: string; source: VenueSource; stores: Store[]; respectHours: boolean; now: Date; walkSpeed: number; parkedPlace?: string; arrivedAt?: Store; accessible: boolean }
 
 /** "Just browsing": a walk past the quiet shops, about LOOP_BUDGET_MIN of walking, from where the visitor is. */
 export function useBrowseLoop(a: LoopArgs) {
-  const { nudged, intent, origin, source, stores, respectHours, now, walkSpeed, parkedPlace, arrivedAt } = a
+  const { nudged, intent, origin, source, stores, respectHours, now, walkSpeed, parkedPlace, arrivedAt, accessible } = a
   return useMemo(() => {
     if (!nudged || intent?.id !== 'browse' || !origin) return undefined
     const isOpen = (s: Store) => !respectHours || openStatus(s, now).open
-    return buildLoop(source, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedPlace, { exclude: arrivedAt?.id, seed: mallDay(now), exposure: recentExposure() })
-  }, [nudged, intent, origin, source, stores, respectHours, now, walkSpeed, parkedPlace, arrivedAt])
+    return buildLoop(source, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedPlace, { exclude: arrivedAt?.id, seed: mallDay(now), exposure: recentExposure(), stepFree: accessible })
+  }, [nudged, intent, origin, source, stores, respectHours, now, walkSpeed, parkedPlace, arrivedAt, accessible])
 }
 
 type OnTheWayArgs = { source: VenueSource; stores: Store[]; origin?: string; hasRoute: boolean; selected?: Store; arrivedAt?: Store; activeTrip?: Trip; respectHours: boolean; now: Date; accessible: boolean }

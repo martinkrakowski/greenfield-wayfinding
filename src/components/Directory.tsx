@@ -5,14 +5,13 @@ import { openStatus } from '../lib/hours'
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, EmptyNote, HistoryIcon, Button, IconButton, SearchIcon, WalkIcon, cn } from '../ui'
 import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
+import { LevelChip } from './LevelChip'
 import { PromoLine, SponsoredTag } from './Promo'
 import type { Intent, IntentId } from '../config/intents'
 import { IntentChips } from './IntentChips'
 import { directorySponsor, discoverStores } from '../lib/discover'
 import { noteSource } from '../lib/metrics'
 import { useMeasure } from '../lib/useMeasure'
-import { useWalkSpeed } from '../lib/settings'
-import { formatWalk } from '../lib/steps'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
@@ -50,10 +49,12 @@ type Props = {
   tripResume?: { index: number; total: number; next?: string; onResume: () => void; onEnd: () => void }
   /** Walking distance in metres from where the visitor is to a store; Discover cards show it as minutes. */
   distanceOf?: (s: Store) => number
+  /** The walking time to a store for display, from the walk the visitor can take. */
+  walkLabelOf?: (s: Store) => string | undefined
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard, tripResume, distanceOf }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard, tripResume, distanceOf, walkLabelOf }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -140,7 +141,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               </EmptyNote>
             ) : (
               <>
-                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} distanceOf={distanceOf} sponsor={sponsor} now={now} onDiscover={fromDiscover} onSponsored={fromSponsored} />
+                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} walkLabelOf={walkLabelOf} sponsor={sponsor} now={now} onDiscover={fromDiscover} onSponsored={fromSponsored} />
                 <ul className="space-y-0.5">
                   {listed.map((s) => (
                     <li key={s.id}>
@@ -234,7 +235,7 @@ type ListTopProps = {
   onIntentChange?: (id: IntentId | undefined) => void
   loopCard?: ReactNode
   discover: Store[]
-  distanceOf?: (s: Store) => number
+  walkLabelOf?: (s: Store) => string | undefined
   sponsor?: Store
   now: Date
   onDiscover: (s: Store) => void
@@ -242,13 +243,13 @@ type ListTopProps = {
 }
 
 /** Above the A–Z list, when not searching: the intent chips, the browsing loop, Discover, then the sponsored slot. */
-function ListTop({ query, intent, onIntentChange, loopCard, discover, distanceOf, sponsor, now, onDiscover, onSponsored }: Readonly<ListTopProps>) {
+function ListTop({ query, intent, onIntentChange, loopCard, discover, walkLabelOf, sponsor, now, onDiscover, onSponsored }: Readonly<ListTopProps>) {
   const browsing = !query && intent?.id === 'browse'
   return (
     <>
       {!query && onIntentChange ? <IntentChips intent={intent} onChange={onIntentChange} /> : null}
       {browsing && loopCard ? loopCard : null}
-      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} distanceOf={distanceOf} now={now} onSelect={onDiscover} /> : null}
+      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} walkLabelOf={walkLabelOf} now={now} onSelect={onDiscover} /> : null}
       {sponsor ? <SponsoredRow store={sponsor} now={now} onSelect={onSponsored} /> : null}
     </>
   )
@@ -263,6 +264,7 @@ function StoreRow({ store, item, closed, onSelect }: Readonly<{ store: Store; it
         <span className={cn('block truncate text-base', closed ? 'text-text-secondary' : 'text-text-primary')}>{store.displayName}</span>
         {item ? <span className="block truncate text-[13px] text-brand-primary">Sells {item}</span> : null}
       </span>
+      <LevelChip levelId={store.levelId} />
       {closed ? (
         <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-medium text-text-muted">Closed</span>
       ) : (
@@ -288,6 +290,7 @@ function SponsoredRow({ store, now, onSelect }: Readonly<{ store: Store; now: Da
         </span>
         <PromoLine storeId={store.id} now={now} />
       </span>
+      <LevelChip levelId={store.levelId} />
       <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{store.category}</span>
     </button>
   )
@@ -298,8 +301,7 @@ function SponsoredRow({ store, now, onSelect }: Readonly<{ store: Store; now: Da
  * the mall's problem (traffic piling up at the anchors), so it sits where every visitor starts.
  * Shoppers see "local shops", never "low traffic".
  */
-function DiscoverStrip({ stores, hint, distanceOf, now, onSelect }: Readonly<{ stores: Store[]; hint?: string; distanceOf?: (s: Store) => number; now: Date; onSelect: (s: Store) => void }>) {
-  const walkSpeed = useWalkSpeed()
+function DiscoverStrip({ stores, hint, walkLabelOf, now, onSelect }: Readonly<{ stores: Store[]; hint?: string; walkLabelOf?: (s: Store) => string | undefined; now: Date; onSelect: (s: Store) => void }>) {
   const [why, setWhy] = useState(false)
   return (
     <section aria-labelledby="discover-title" className="mb-2">
@@ -339,10 +341,11 @@ function DiscoverStrip({ stores, hint, distanceOf, now, onSelect }: Readonly<{ s
               <span className="flex items-center gap-2">
                 <GroupDot group={s.group} />
                 <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-text-emphasis">{s.displayName}</span>
+                <LevelChip levelId={s.levelId} />
               </span>
               <span className="truncate text-[12px] text-text-muted">
                 {s.category}
-                {distanceOf ? ` · ${formatWalk(distanceOf(s), walkSpeed)} walk` : ''}
+                {walkLabelOf?.(s) ? ` · ${walkLabelOf(s)} walk` : ''}
               </span>
               <PromoLine storeId={s.id} now={now} />
             </button>

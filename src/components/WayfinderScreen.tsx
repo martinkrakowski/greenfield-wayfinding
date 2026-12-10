@@ -1,11 +1,14 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { inDateWindow, listings } from '../config/promotions'
 import { hoursLineFor, opensLabel } from '../lib/hours'
 import { clearVisits } from '../lib/history'
 import { followedLevel, useShownLevel } from '../lib/level'
+import { LevelNamesContext, levelNames } from '../lib/levelNames'
+import { backLabel } from '../lib/entryWording'
 import { hereTarget } from '../lib/here'
 import { noteSource } from '../lib/metrics'
 import { canAddStop } from '../lib/onTheWay'
+import { viaConnectors } from '../lib/steps'
 import { clearTrips, newTripId } from '../lib/trips'
 import type { Store } from '../lib/stores'
 import type { Wayfinder } from '../lib/useWayfinder'
@@ -57,7 +60,7 @@ function onTheWayFor(w: Wayfinder) {
 /** What sits above the directory: where the visitor arrived, or why routes from the car are unavailable. */
 function bannerFor(w: Wayfinder): ReactNode {
   const { arrivedAt, parkedPlace, backToCar, parkedNotice } = w
-  if (arrivedAt) return <ArrivedBanner store={arrivedAt} onBackToCar={parkedPlace ? backToCar : undefined} />
+  if (arrivedAt) return <ArrivedBanner store={arrivedAt} onBackToCar={parkedPlace ? backToCar : undefined} backText={backLabel(w.parked.kind, w.parked.label)} />
   if (!parkedNotice) return undefined
   return <output className="mx-2 mb-2 block rounded-md bg-surface-2 p-2 text-[13px] text-text-secondary">{parkedNotice}</output>
 }
@@ -73,6 +76,8 @@ function RouteBody({ w }: Props) {
       fromParking={here?.kind !== 'store'}
       steps={w.steps}
       totalDistance={w.route.distance}
+      totalTransferS={w.route.transferS}
+      via={viaConnectors(w.directions)}
       activeStep={w.activeStep}
       accessible={w.accessible}
       routeError={w.routeError}
@@ -109,6 +114,7 @@ function DirectoryBody({ w }: Props) {
       intent={w.intent}
       onIntentChange={w.setIntent}
       distanceOf={w.origin ? w.distanceFromHere : undefined}
+      walkLabelOf={w.origin ? w.walkLabelFromHere : undefined}
       loopCard={browseLoop ? <LoopCard loop={browseLoop} endLabel={parkedPlace ? parked.label : undefined} onStart={w.startLoop} /> : undefined}
       onSelect={w.detour}
       tripResume={resumable ? { ...tripStrip, onResume: w.continueTrip, onEnd: () => w.finishTrip(activeTrip, 'abandoned') } : undefined}
@@ -230,6 +236,7 @@ function FlowDialogs({ w }: Props) {
           restroom={nearbyFromHere.restroom}
           nearby={nearbyFromHere.nearby}
           parkedLabel={parkedPlace ? parked.label : undefined}
+          backText={backLabel(parked.kind, parked.label)}
           // On a trip, a nearby store is a detour: the trip stays active and its card returns on arrival.
           onGo={(s) => {
             noteSource('nearby')
@@ -267,7 +274,9 @@ export function WayfinderScreen({ w }: Props) {
   const { sheet, viewport, settings } = w
   const level = useMapLevel(w)
   const { levels } = w.runtime.source
+  const names = useMemo(() => levelNames(levels), [levels])
   return (
+    <LevelNamesContext.Provider value={names}>
     <div className="relative h-full w-full overflow-hidden bg-surface">
       <div className="absolute inset-0">
         <MapCanvas
@@ -324,5 +333,6 @@ export function WayfinderScreen({ w }: Props) {
       <InfoDialogs w={w} />
       <FlowDialogs w={w} />
     </div>
+    </LevelNamesContext.Provider>
   )
 }

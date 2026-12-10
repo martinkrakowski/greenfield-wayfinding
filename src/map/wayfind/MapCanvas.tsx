@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
@@ -8,7 +8,7 @@ import { RouteLayer, VenueMapView, WayfindProvider, useVenueMap, type CreatedMap
 import { GROUP_COLOR } from '../../lib/colors'
 import { hereTarget } from '../../lib/here'
 import type { MapActions, MapCanvasProps, RawStep } from '../types'
-import { createLabeler, FIRST_MOVE_DELAY_MS, IDLE_DEBOUNCE_MS, listedSteps, MAX_PITCH, overviewBearing, progressM, SCENE_THEME, stepManeuvers, TILT_PITCH, WALK_PITCH } from './scene'
+import { createHoverPredicate, createLabeler, FIRST_MOVE_DELAY_MS, LABEL_LOCALES, LABEL_MIN_ZOOM, IDLE_DEBOUNCE_MS, listedSteps, MAX_PITCH, overviewBearing, progressM, SCENE_THEME, stepManeuvers, TILT_PITCH, WALK_PITCH } from './scene'
 
 const CANVAS_STYLE = { width: '100%', height: '100%' } as const
 const FIT_PADDING_PX = 40
@@ -111,21 +111,31 @@ type CameraProps = Readonly<{
   walkingView: boolean
 }>
 
-/** Overview of the route, or the active step: heads-up, or standing in the corridor in the walking view. */
+/**
+ * Overview of the route, or the active step: heads-up, or standing in the corridor in the walking view.
+ * The overview follows the shown level; a step does not, so a level the visitor taps while stepping is
+ * not undone by the step's own camera move.
+ */
 function useRouteCamera(controller: VenueMapController | null, p: CameraProps, bearing: number): void {
   const { route, steps, activeStep, inset, recenterKey, tilt3d, walkingView, levelId } = p
   const maneuvers = useMemo(() => stepManeuvers(steps), [steps])
+  const stepping = activeStep !== null && maneuvers[activeStep] !== undefined
+  const levelRef = useRef(levelId)
   useEffect(() => {
-    if (!controller || !route) return
+    levelRef.current = levelId
+  }, [levelId])
+  useEffect(() => {
+    if (!controller || !route || stepping) return
     controller.setLevel(levelId)
-    if (activeStep === null || !maneuvers[activeStep]) {
-      fitRoute(controller, route, { padding: inset, bearingDeg: bearing, pitchDeg: 0, durationMs: OVERVIEW_MS, levelId })
-      return
-    }
+    fitRoute(controller, route, { padding: inset, bearingDeg: bearing, pitchDeg: 0, durationMs: OVERVIEW_MS, levelId })
+  }, [controller, route, stepping, inset, bearing, recenterKey, levelId])
+  useEffect(() => {
+    if (!controller || !route || !stepping || activeStep === null) return
+    controller.setLevel(levelRef.current)
     const mode = walkingView ? 'walking' : 'heads-up'
     const pitchDeg = walkingView ? WALK_PITCH : headsUpPitch(tilt3d)
     focusManeuver(controller, maneuvers, activeStep, { mode, padding: inset, pitchDeg, durationMs: walkingView ? WALKING_MS : STEP_MS })
-  }, [controller, route, maneuvers, activeStep, inset, bearing, recenterKey, tilt3d, walkingView, levelId])
+  }, [controller, route, maneuvers, stepping, activeStep, inset, recenterKey, tilt3d, walkingView])
 }
 
 function headsUpPitch(tilt3d: boolean): number {
@@ -198,6 +208,7 @@ export function MapCanvas({ venue, stores, here, selected, route, activeStep, on
     [venue],
   )
   const labels = useMemo(() => createLabeler(venue), [venue])
+  const attachOptions = useMemo(() => ({ hover: createHoverPredicate(venue), labelMinZoom: LABEL_MIN_ZOOM, labelLocales: LABEL_LOCALES }), [venue])
   const onClick = useCallback(
     (event: VenueClickEvent) => {
       const id = event.occupants[0]?.id
@@ -211,7 +222,7 @@ export function MapCanvas({ venue, stores, here, selected, route, activeStep, on
   const progress = showProgress ? progressM(listed, activeStep) : null
   return (
     <WayfindProvider venue={venue}>
-      <VenueMapView createMap={createMap} Marker={MARKER} levelId={levelId} onLevelChange={onLevelChange} theme={SCENE_THEME} labels={labels} onClick={onClick} style={CANVAS_STYLE}>
+      <VenueMapView createMap={createMap} Marker={MARKER} levelId={levelId} onLevelChange={onLevelChange} theme={SCENE_THEME} labels={labels} attachOptions={attachOptions} onClick={onClick} style={CANVAS_STYLE}>
         <RouteLayer route={native ?? null} progressM={progress} />
         <SpaceStates stores={stores} here={here} selected={selected} />
         <Markers venue={venue} here={here} steps={listed} activeStep={activeStep} />

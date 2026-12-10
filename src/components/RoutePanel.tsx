@@ -7,7 +7,8 @@ import { formatDetour } from '../lib/onTheWay'
 import { GroupDot } from './GroupDot'
 import { PlacementTag, PromoLine } from './Promo'
 import type { PlacementBasis } from '../lib/placements'
-import { BackIcon, Button, CarIcon, FlagIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, WalkIcon, cn } from '../ui'
+import { LevelChip } from './LevelChip'
+import { BackIcon, Button, CarIcon, ElevatorIcon, EscalatorIcon, FlagIcon, StairsIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, WalkIcon, cn } from '../ui'
 
 /** The closed-store prompt: when it opens, and open stores of the same kind to go to instead. */
 export type ClosedGateInfo = {
@@ -28,6 +29,10 @@ type Props = {
   fromParking: boolean
   steps: Step[]
   totalDistance: number
+  /** Seconds spent on lifts and escalators, added to the walking time. */
+  totalTransferS?: number
+  /** The connectors the route takes, by name, when it changes level. */
+  via?: readonly string[]
   activeStep: number | null
   accessible: boolean
   routeError?: string
@@ -97,13 +102,14 @@ export function RoutePanel(p: Readonly<Props>) {
       {p.routeError || activeStep !== null || p.compact ? null : (
         <div className="mx-4 mt-3 flex items-center gap-4 rounded-lg bg-brand-tint px-4 py-3 text-brand-on-tint">
           <div>
-            <div className="text-2xl leading-none font-bold">{formatWalk(p.totalDistance, walkSpeed)}</div>
+            <div className="text-2xl leading-none font-bold">{formatWalk(p.totalDistance, walkSpeed, p.totalTransferS)}</div>
             <div className="mt-1 text-[13px]">walk · {formatDistance(p.totalDistance)}</div>
           </div>
           <div className="min-w-0 flex-1 border-l border-brand-on-tint/20 pl-4 text-[13px] leading-snug">
             From <span className="font-semibold">{p.originLabel}</span>
             <br />
             {steps.length - 1} steps
+            {p.via?.length ? <><br />via {p.via.join(', ')}</> : null}
           </div>
         </div>
       )}
@@ -193,7 +199,10 @@ function PanelHeader({ store, hoursLine, onBack }: Readonly<{ store: Store; hour
         <BackIcon />
       </IconButton>
       <div className="min-w-0 flex-1 pt-1.5">
-        <h2 className="truncate text-lg leading-tight font-semibold text-text-emphasis">{store.displayName}</h2>
+        <h2 className="flex items-center gap-2 text-lg leading-tight font-semibold text-text-emphasis">
+          <span className="truncate">{store.displayName}</span>
+          <LevelChip levelId={store.levelId} />
+        </h2>
         <p className="text-sm text-text-muted">
           {store.category}
           {hoursLine ? (
@@ -269,7 +278,7 @@ function CompactNow(p: Readonly<Props>) {
   if (!step) {
     return (
       <p className="mx-4 mt-2 flex-1 text-[15px] text-text-secondary">
-        <span className="font-bold text-text-emphasis">{formatWalk(p.totalDistance, walkSpeed)}</span> walk · {formatDistance(p.totalDistance)} from {p.originLabel}
+        <span className="font-bold text-text-emphasis">{formatWalk(p.totalDistance, walkSpeed, p.totalTransferS)}</span> walk · {formatDistance(p.totalDistance)} from {p.originLabel}{p.via?.length ? ` via ${p.via.join(', ')}` : ''}
       </p>
     )
   }
@@ -293,6 +302,9 @@ function StepGlyph({ kind, fromParking }: Readonly<{ kind: StepKind; fromParking
     case 'right': return <TurnRightIcon size={18} />
     case 'back': return <UTurnIcon size={18} />
     case 'arrive': return <FlagIcon size={18} />
+    case 'elevator': return <ElevatorIcon size={18} />
+    case 'escalator': return <EscalatorIcon size={18} />
+    case 'stairs': return <StairsIcon size={18} />
     default: return <StraightIcon size={18} />
   }
 }

@@ -1,5 +1,6 @@
 import { tenantRecord } from '../config/tenants'
 import type { TrafficTier, VenueSource, WeekHours } from '../map/types'
+import type { EntryKind } from '../venues/types'
 import { storeSlug } from './plan'
 
 export type Store = {
@@ -24,6 +25,8 @@ export type Store = {
   hours?: WeekHours
   /** Set for the parking-entrance destination, which is not a store and has no map fill. */
   kind?: 'parking'
+  /** For the parking-entrance destination: how the visitor came in, which words the way back. */
+  entry?: EntryKind
 }
 
 export type CategoryGroup = 'Food' | 'Shopping' | 'Services'

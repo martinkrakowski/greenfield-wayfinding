@@ -169,7 +169,7 @@ export function usePlanner(opts: { stores: Store[]; now: Date; useAi: boolean; r
       notice: [draft.notice, leftOutNotice(draft.dropped)].filter(Boolean).join(' ') || undefined,
       home: draft.home,
       homeLabel,
-      stops: draft.stops.map((s) => ({ slug: s.store.slug, name: s.store.displayName, need: s.need, suggested: s.suggested })),
+      stops: draft.stops.map((s) => ({ slug: s.store.slug, name: s.store.displayName, levelId: s.store.levelId, need: s.need, suggested: s.suggested })),
     }
 
   return { open, busy, streamed, openSheet, close, submit, swap, remove, toTrip, proposal }

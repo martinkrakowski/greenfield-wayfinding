@@ -28,12 +28,13 @@ export function useScenic(
   destination: Store | undefined,
   nudged: boolean,
   track: (e: TrackedEvent) => void,
+  stepFree = false,
 ): ScenicState {
   const speed = useWalkSpeed()
   const [askedFor, setAskedFor] = useState<string>()
   const offer = useMemo(
-    () => (nudged && origin && destination && destination.kind !== 'parking' ? pickScenic(source, stores, origin, destination, speed) : undefined),
-    [nudged, source, stores, origin, destination, speed],
+    () => (nudged && origin && destination && destination.kind !== 'parking' ? pickScenic(source, stores, origin, destination, speed, undefined, undefined, stepFree) : undefined),
+    [nudged, source, stores, origin, destination, speed, stepFree],
   )
   const on = !!offer && !!destination && askedFor === destination.id
   const setOn = useCallback((v: boolean) => setAskedFor(v ? destination?.id : undefined), [destination])

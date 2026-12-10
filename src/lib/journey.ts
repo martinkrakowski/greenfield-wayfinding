@@ -3,10 +3,12 @@ import { ENTRANCE_IDS } from '../hooks/useParkedLocation'
 import { trafficTier } from '../config/traffic'
 import type { FarewellTrip } from '../components/FarewellDialog'
 import type { VenueSource } from '../map/types'
+import type { EntryKind } from '../venues/types'
 import { pack } from '../config/pack'
 import { recordVisit } from './history'
 import { LOOP_TRIP_TEXT, noteSource, resolveSource, takeSource, type Source, type TrackedEvent } from './metrics'
 import { canAddStop, withDetourStop, type OnTheWay } from './onTheWay'
+import { headBackLabel } from './entryWording'
 import { parkingDestination } from './here'
 import { firstPendingStore, isTripTarget, newTripId } from './trips'
 import type { Trip } from './plan'
@@ -20,7 +22,7 @@ type Setter<T> = Dispatch<SetStateAction<T>>
 export type JourneyDeps = {
   source: VenueSource
   stores: Store[]
-  parked: { label: string; detail: string }
+  parked: { label: string; detail: string; kind?: EntryKind }
   parkedPlace?: string
   arrivedAt?: Store
   setArrivedAt: Setter<Store | undefined>
@@ -91,7 +93,7 @@ export function useStartTrip(d: JourneyDeps, pick: (s: Store) => void) {
     // A stop where the visitor already is counts as done: routing a store to itself has no steps.
     const trip: Trip = { ...planned, stops: planned.stops.map((s) => (s.id === arrivedAt?.id ? { ...s, done: true } : s)) }
     const first = firstPendingStore(trip.stops, stores)
-    const target = first ?? (trip.home && parkedPlace ? parkingDestination(source, parked.label, parked.detail, parkedPlace) : undefined)
+    const target = first ?? (trip.home && parkedPlace ? parkingDestination(source, parked.label, parked.detail, parkedPlace, parked.kind) : undefined)
     if (!target) {
       finishTrip(trip, 'done')
       return true
@@ -193,7 +195,7 @@ export function useTripNav(d: JourneyDeps, pick: (s: Store) => void) {
   const advanceFrom = useCallback((trip: Trip) => {
     setNearbyOpen(false)
     const next = firstPendingStore(trip.stops, stores)
-    const home = trip.home && parkedPlace ? parkingDestination(source, parked.label, parked.detail, parkedPlace) : undefined
+    const home = trip.home && parkedPlace ? parkingDestination(source, parked.label, parked.detail, parkedPlace, parked.kind) : undefined
     const target = next ?? home
     if (!target) {
       setSelected(undefined)
@@ -220,15 +222,15 @@ export function useTripNav(d: JourneyDeps, pick: (s: Store) => void) {
 
 /** The "Stop done" card's trip strip: how far along, and what Continue does. */
 export function useTripProgress(d: JourneyDeps, continueTrip: () => void) {
-  const { activeTrip, stores, parkedPlace } = d
+  const { activeTrip, stores, parkedPlace, parked } = d
   return useMemo(() => {
     if (!activeTrip) return undefined
     const next = firstPendingStore(activeTrip.stops, stores)
     let continueLabel = 'Finish trip'
     if (next) continueLabel = `Continue to ${next.displayName}`
-    else if (activeTrip.home && parkedPlace) continueLabel = 'Head back to my car'
+    else if (activeTrip.home && parkedPlace) continueLabel = headBackLabel(parked.kind, parked.label)
     return { done: activeTrip.stops.filter((s) => s.done).length, total: activeTrip.stops.length, continueLabel, onContinue: continueTrip }
-  }, [activeTrip, stores, parkedPlace, continueTrip])
+  }, [activeTrip, stores, parkedPlace, parked, continueTrip])
 }
 
 /** Closing a route, starting over, going back to the car and the demo's sample visit. */
@@ -254,10 +256,10 @@ export function useJourneyControls(d: JourneyDeps, select: (s: Store) => void, c
     }
   }, [arrivedAt, selected, reset, setConfirmReset, setRecenterKey])
   const backToCar = useCallback(() => {
-    if (parkedPlace) select(parkingDestination(source, parked.label, parked.detail, parkedPlace))
+    if (parkedPlace) select(parkingDestination(source, parked.label, parked.detail, parkedPlace, parked.kind))
   }, [parkedPlace, parked, select, source])
   const simulateVisit = useCallback(() => {
-    const sample = ['north', ...ENTRANCE_IDS].find((id) => id !== defaultEntrance) ?? ENTRANCE_IDS[0]
+    const sample = ENTRANCE_IDS.find((id) => id !== defaultEntrance) ?? ENTRANCE_IDS[0]
     changeParked(sample)
     const picks = pack.simulatedVisit.map((id) => stores.find((s) => s.id === id)).filter((s): s is Store => !!s)
     let v = visits

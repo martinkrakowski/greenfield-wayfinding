@@ -11,13 +11,13 @@ const venueData = loadCommons()
 const AS_OF = '2026-12-10'
 const NEED_SOURCE = 'venue ext.greenfield.traffic'
 
-/** The five ways into the building: three entrances and the two parking areas on P1. */
+/** The five ways into the building, in picker order: the first is the default. */
 const PARKING_ENTRANCES: readonly ParkingEntrance[] = [
-  { id: 'north', label: 'North Entrance', detail: 'Main doors on the north side', placeId: 'op-north-entrance' },
-  { id: 'east', label: 'East Entrance', detail: 'Doors on the east side', placeId: 'op-east-entrance' },
-  { id: 'transit', label: 'Transit Plaza', detail: 'By the bus and rail stops', placeId: 'op-transit-plaza' },
-  { id: 'p1-a', label: 'Parking P1-A', detail: 'Lower level, west car park', placeId: 'sp-p1-a' },
-  { id: 'p1-b', label: 'Parking P1-B', detail: 'Lower level, east car park', placeId: 'sp-p1-b' },
+  { id: 'north-entrance', label: 'North Entrance', detail: 'Street level, north side', placeId: 'op-north-entrance', kind: 'entrance' },
+  { id: 'east-entrance', label: 'East Entrance', detail: 'Street level, east end', placeId: 'op-east-entrance', kind: 'entrance' },
+  { id: 'transit-plaza', label: 'Transit Plaza', detail: 'Bus and tram stop, south side', placeId: 'op-transit-plaza', kind: 'transit' },
+  { id: 'p1-a', label: 'Parking P1-A', detail: 'Underground, west', placeId: 'sp-p1-a', kind: 'parking' },
+  { id: 'p1-b', label: 'Parking P1-B', detail: 'Underground, south-east', placeId: 'sp-p1-b', kind: 'parking' },
 ]
 
 /** Quiet-corridor waypoints for the scenic route, as occupant ids. */

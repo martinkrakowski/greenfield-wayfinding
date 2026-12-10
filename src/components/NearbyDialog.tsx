@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react'
+import type { Walk } from '../map/types'
 import type { Store } from '../lib/stores'
-import { formatWalk } from '../lib/steps'
+import { formatWalk, formatWalkOf } from '../lib/steps'
 import { useWalkSpeed } from '../lib/settings'
 import { Button, CarIcon, CloseIcon, IconButton, NextIcon, PinIcon } from '../ui'
 import { GroupDot } from './GroupDot'
+import { LevelChip } from './LevelChip'
 import { PlacementTag, PromoLine } from './Promo'
 import type { PlacementBasis } from '../lib/placements'
 
-export type NearbyItem = { store: Store; distance: number; placement?: PlacementBasis }
+export type NearbyItem = { store: Store; distance: number; walk?: Walk; placement?: PlacementBasis }
 
 /** On a planned trip: where it stands, and the one action that moves it on. */
 export type TripProgress = {
@@ -29,6 +31,8 @@ type Props = {
   parkedLabel?: string
   onGo: (store: Store) => void
   onBackToCar: () => void
+  /** "Back to my car", or the transit stop's name. */
+  backText?: string
   onClose: () => void
   /** Present on a planned trip: the card says "Stop 1 of 3 done" and offers Continue instead of Not now. */
   trip?: TripProgress
@@ -41,7 +45,7 @@ type Props = {
  */
 // The ::backdrop colour is a literal (slate-900 at 40%): in some browsers ::backdrop doesn't
 // inherit custom properties, so the scrim token wouldn't apply.
-export function NearbyDialog({ hereLabel, now, restroom, nearby, parkedLabel, onGo, onBackToCar, onClose, trip }: Readonly<Props>) {
+export function NearbyDialog({ hereLabel, now, restroom, nearby, parkedLabel, backText = 'Back to my car', onGo, onBackToCar, onClose, trip }: Readonly<Props>) {
   // On a trip every way out (Esc, backdrop, Close) continues it, so the shopper is never left
   // with an active trip and no route on screen.
   const dismiss = trip ? trip.onContinue : onClose
@@ -100,7 +104,8 @@ export function NearbyDialog({ hereLabel, now, restroom, nearby, parkedLabel, on
           >
             <GroupDot group="Services" />
             <span className="min-w-0 flex-1 text-base text-text-primary">Nearest restroom</span>
-            <span className="shrink-0 text-sm text-text-muted">{formatWalk(restroom.distance, walkSpeed)}</span>
+            <LevelChip levelId={restroom.store.levelId} />
+            <span className="shrink-0 text-sm text-text-muted">{walkText(restroom, walkSpeed)}</span>
             <NextIcon className="text-text-muted" />
           </button>
         ) : null}
@@ -119,7 +124,7 @@ export function NearbyDialog({ hereLabel, now, restroom, nearby, parkedLabel, on
                   >
                     <GroupDot group={n.store.group} />
                     <NearbyLabel item={n} now={now} />
-                    <span className="shrink-0 text-sm text-text-muted">{formatWalk(n.distance, walkSpeed)}</span>
+                    <span className="shrink-0 text-sm text-text-muted">{walkText(n, walkSpeed)}</span>
                     <NextIcon className="text-text-muted" />
                   </button>
                 </li>
@@ -136,7 +141,7 @@ export function NearbyDialog({ hereLabel, now, restroom, nearby, parkedLabel, on
         <div className="mt-3 flex gap-2">
           {parkedLabel ? (
             <Button variant="secondary" className="flex-1" onClick={onBackToCar}>
-              <CarIcon size={18} /> Back to my car
+              <CarIcon size={18} /> {backText}
             </Button>
           ) : null}
           <Button variant="ghost" className="flex-1" onClick={onClose}>
@@ -148,12 +153,18 @@ export function NearbyDialog({ hereLabel, now, restroom, nearby, parkedLabel, on
   )
 }
 
+/** The walking time of a nearby item: its measured walk when it has one, else its effective metres. */
+function walkText(item: NearbyItem, speed: number): string {
+  return item.walk ? formatWalkOf(item.walk, speed) : formatWalk(item.distance, speed)
+}
+
 /** A nearby store's name, with a Sponsored tag for a paid placement and its current offer or event. */
 function NearbyLabel({ item, now }: Readonly<{ item: NearbyItem; now: Date }>) {
   return (
     <span className="min-w-0 flex-1">
       <span className="flex items-center gap-2">
         <span className="truncate text-base text-text-primary">{item.store.displayName}</span>
+        <LevelChip levelId={item.store.levelId} />
         <PlacementTag basis={item.placement} />
       </span>
       <PromoLine storeId={item.store.id} now={now} />

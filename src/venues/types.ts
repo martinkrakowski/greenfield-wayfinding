@@ -25,10 +25,14 @@ export type Need = { tier: TrafficTier; score: number; asOf: string; source: str
 /** One tenant record of a venue pack, keyed by store id. */
 export type TenantRecord = { id: string; name: string; sells: string[]; hours: WeekHours | null; need: Need }
 
+/** How the visitor gets in: through a street door, from the transit stop, or from underground parking. Unset keeps the original single-level wording. */
+export type EntryKind = 'entrance' | 'transit' | 'parking'
+
 export type ParkingEntrance = {
   id: string
   label: string
   detail: string
+  kind?: EntryKind
   /** The place the route starts from. */
   placeId: string
 }

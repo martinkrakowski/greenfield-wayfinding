@@ -47,21 +47,22 @@ export function buildLoop(
   isOpen: (s: Store) => boolean,
   budgetM: number,
   returnTo?: string,
-  opts: { exclude?: string; seed?: number; exposure?: Readonly<Record<string, number>> } = {},
+  opts: { exclude?: string; seed?: number; exposure?: Readonly<Record<string, number>>; stepFree?: boolean } = {},
 ): Loop {
   const pool = stores.filter((s) => s.id !== opts.exclude && isHighNeed(s) && s.group !== 'Services' && isOpen(s))
   const stops: Store[] = []
+  const walk = { stepFree: opts.stepFree ?? false }
   let at: string = origin
   let walkM = 0
   while (stops.length < MAX_STOPS) {
     const candidates = pool
       .filter((s) => !stops.includes(s))
-      .map((s) => ({ s, d: distanceBetween(source, at, s.target) }))
+      .map((s) => ({ s, d: distanceBetween(source, at, s.target, walk) }))
       .filter((x) => Number.isFinite(x.d))
       .sort((a, b) => a.d - b.d)
     const next = pickNext(candidates, (s) => rotationWeight(s, opts.exposure), stops.length === 0 ? (opts.seed ?? 0) : undefined)
     if (!next) break
-    const back = returnTo ? distanceBetween(source, next.s.target, returnTo) : 0
+    const back = returnTo ? distanceBetween(source, next.s.target, returnTo, walk) : 0
     // Stop adding once the next shop, plus the walk back, would run past the budget (always keep one).
     if (stops.length > 0 && walkM + next.d + (Number.isFinite(back) ? back : 0) > budgetM) break
     stops.push(next.s)
@@ -69,7 +70,7 @@ export function buildLoop(
     at = next.s.target
   }
   if (returnTo && stops.length > 0) {
-    const back = distanceBetween(source, at, returnTo)
+    const back = distanceBetween(source, at, returnTo, walk)
     if (Number.isFinite(back)) walkM += back
   }
   return { stops, walkM }

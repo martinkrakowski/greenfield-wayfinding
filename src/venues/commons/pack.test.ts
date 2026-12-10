@@ -25,6 +25,23 @@ describe('commons pack', () => {
     }
   })
 
+  it('commons pack: five entries in picker order, the first is the default', () => {
+    expect(commonsPack.venue.parkingEntrances.map((e) => [e.id, e.label, e.placeId, e.kind])).toEqual([
+      ['north-entrance', 'North Entrance', 'op-north-entrance', 'entrance'],
+      ['east-entrance', 'East Entrance', 'op-east-entrance', 'entrance'],
+      ['transit-plaza', 'Transit Plaza', 'op-transit-plaza', 'transit'],
+      ['p1-a', 'Parking P1-A', 'sp-p1-a', 'parking'],
+      ['p1-b', 'Parking P1-B', 'sp-p1-b', 'parking'],
+    ])
+    expect(commonsPack.venue.parkingEntrances.map((e) => e.detail)).toEqual([
+      'Street level, north side',
+      'Street level, east end',
+      'Bus and tram stop, south side',
+      'Underground, west',
+      'Underground, south-east',
+    ])
+  })
+
   it('commons pack: every corridor, promotion and listing id is an occupant id', () => {
     const referenced = [
       ...commonsPack.venue.corridors,

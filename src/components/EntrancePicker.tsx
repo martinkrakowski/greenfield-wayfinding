@@ -1,4 +1,5 @@
 import { venue } from '../config/venue'
+import { groupEntries } from '../lib/entryWording'
 import { ChevronDownIcon } from '../ui'
 
 /**
@@ -10,11 +11,20 @@ export function EntrancePicker({ value, onChange }: Readonly<{ value: string; on
     <label className="relative flex h-11 shrink-0 items-center gap-1 rounded-md px-2 text-[15px] text-text-secondary focus-within:ring-2 focus-within:ring-brand-primary/30">
       <span className="sr-only">Where I parked</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
-        {venue.parkingEntrances.map((e) => (
-          <option key={e.id} value={e.id}>
-            {e.label} · {e.detail}
-          </option>
-        ))}
+        {groupEntries(venue.parkingEntrances).map((g) => {
+          const options = g.entries.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.label} · {e.detail}
+            </option>
+          ))
+          return g.label ? (
+            <optgroup key={g.label} label={g.label}>
+              {options}
+            </optgroup>
+          ) : (
+            options
+          )
+        })}
       </select>
       <span aria-hidden="true">
         from <span className="font-bold text-brand-primary">{venue.parkingEntrances.find((e) => e.id === value)?.label}</span>

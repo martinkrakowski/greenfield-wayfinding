@@ -15,6 +15,7 @@ type Props = {
 export function AboutDialog({ onGuestServices, onClose }: Readonly<Props>) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const grouped = venue.parkingEntrances.some((e) => e.kind !== undefined)
 
   useEffect(() => {
     const d = dialogRef.current
@@ -67,7 +68,7 @@ export function AboutDialog({ onGuestServices, onClose }: Readonly<Props>) {
 
         <section aria-labelledby="about-parking">
           <h3 id="about-parking" className="text-[13px] font-semibold tracking-eyebrow text-text-muted uppercase">
-            Parking
+            {grouped ? 'Getting in' : 'Parking'}
           </h3>
           <ul className="mt-2 space-y-1.5">
             {venue.parkingEntrances.map((e) => (
@@ -78,7 +79,9 @@ export function AboutDialog({ onGuestServices, onClose }: Readonly<Props>) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[13px] text-text-muted">Free parking. Pick where you parked and we’ll guide you from there.</p>
+          <p className="mt-2 text-[13px] text-text-muted">
+            {grouped ? 'Pick where you came in and we’ll guide you from there.' : 'Free parking. Pick where you parked and we’ll guide you from there.'}
+          </p>
         </section>
 
         <section aria-labelledby="about-amenities">

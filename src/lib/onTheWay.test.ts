@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeSource, store } from '../test/fakes'
 import type { Trip } from './plan'
-import { MAX_DETOUR_M, canAddStop, findOnTheWay, firstWithPath, formatDetour, onTheWayCandidates, withDetourStop } from './onTheWay'
+import { MAX_DETOUR_M, canAddStop, findOnTheWay, formatDetour, onTheWayCandidates, withDetourStop } from './onTheWay'
 
 const origin = 'O'
 const open = () => true
@@ -44,11 +44,16 @@ describe('onTheWay', () => {
     expect(onTheWayCandidates(map, [bead], origin, dest, open, new Set([bead.id]))).toEqual([])
   })
 
-  it('firstWithPath skips candidates without a step-free path', async () => {
-    const cands = [{ store: bead, detour: 5 }, { store: soap, detour: 10 }]
-    expect((await firstWithPath(cands, async (c) => c.store.id === 'Birch Soap'))?.store.id).toBe('Birch Soap')
-    expect(await firstWithPath(cands, async () => false)).toBeUndefined()
-    expect(await firstWithPath(cands, async () => { throw new Error('x') })).toBeUndefined()
+  it('onTheWay: a candidate with no step-free walk on either leg is skipped', () => {
+    const stepFreeOnlySoap = { ...direct, 'O|Birch Soap': 50, 'Birch Soap|Iron Grocery': 55 }
+    const both = { ...stepFreeOnlySoap, 'O|Alder Beads': 55, 'Alder Beads|Iron Grocery': 50 }
+    const map = fakeSource(both, stepFreeOnlySoap)
+    const cands = (stepFree: boolean) => onTheWayCandidates(map, [bead, soap], origin, dest, open, new Set(), MAX_DETOUR_M, stepFree).map((c) => c.store.id)
+    expect(cands(false)).toEqual(['Alder Beads', 'Birch Soap'])
+    expect(cands(true)).toEqual(['Birch Soap'])
+    // One leg missing is as good as both: the second leg of Alder Beads has no step-free walk.
+    const half = fakeSource(both, { ...direct, 'O|Alder Beads': 55 })
+    expect(onTheWayCandidates(half, [bead], origin, dest, open, new Set(), MAX_DETOUR_M, true)).toEqual([])
   })
 
   it('formats the detour', () => {

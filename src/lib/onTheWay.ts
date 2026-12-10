@@ -17,7 +17,8 @@ export function highNeed(s: Store): boolean {
 }
 
 /**
- * Open, high-need stores that add at most `max` metres to the walk from `origin` to `destination`,
+ * Open, high-need stores that add at most `max` metres to the walk from `origin` to `destination`
+ * (`stepFree`: measured on step-free walks, so a store with no step-free walk on either leg is skipped),
  * least detour first. The detour is distance(origin, store) + distance(store, destination) - the
  * direct distance; a store the map can't measure is never suggested. `exclude` ids are skipped
  * (the origin store, stops already on the trip).
@@ -30,12 +31,15 @@ export function onTheWayCandidates(
   isOpen: (s: Store) => boolean,
   exclude: ReadonlySet<string> = new Set(),
   max = MAX_DETOUR_M,
+  stepFree = false,
 ): OnTheWay[] {
-  const direct = distanceBetween(source, origin, destination.target)
+  const walk = { stepFree }
+  const direct = distanceBetween(source, origin, destination.target, walk)
   if (!Number.isFinite(direct)) return []
   return stores
     .filter((s) => s.id !== destination.id && !exclude.has(s.id) && s.group !== 'Services' && highNeed(s) && isOpen(s))
-    .map((s) => ({ store: s, detour: Math.max(0, distanceBetween(source, origin, s.target) + distanceBetween(source, s.target, destination.target) - direct) }))
+    .map((s) => ({ store: s, detour: Math.max(0, distanceBetween(source, origin, s.target, walk) + distanceBetween(source, s.target, destination.target, walk) - direct) }))
+    // With step-free on, a candidate needs a defined step-free walk on both legs: an undefined one measures Infinity.
     .filter((c) => Number.isFinite(c.detour) && c.detour <= max)
     .sort((a, b) => a.detour - b.detour)
 }
@@ -43,17 +47,6 @@ export function onTheWayCandidates(
 /** The best suggestion, or undefined. */
 export function findOnTheWay(...args: Parameters<typeof onTheWayCandidates>): OnTheWay | undefined {
   return onTheWayCandidates(...args)[0]
-}
-
-/**
- * The first candidate whose two legs both have a step-free path, according to `hasPath`
- * (a candidate whose check fails is skipped, so a step-free route never gets a stop it cannot reach).
- */
-export async function firstWithPath(candidates: readonly OnTheWay[], hasPath: (c: OnTheWay) => Promise<boolean>): Promise<OnTheWay | undefined> {
-  for (const c of candidates) {
-    if (await hasPath(c).catch(() => false)) return c
-  }
-  return undefined
 }
 
 /** "40 seconds" under a minute and a half, else "2 min". */

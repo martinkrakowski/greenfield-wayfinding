@@ -5,7 +5,7 @@ import { loadCommons } from '../../venue/commons'
 import { tenantExtras } from '../../venues/commons/pack'
 import type { Here } from '../../lib/here'
 import type { WalkRoute } from '../types'
-import { areaM2, createLabeler, listedSteps, MIN_LABEL_AREA_M2, overviewBearing, progressM, stepManeuvers } from './scene'
+import { areaM2, createHoverPredicate, createLabeler, LABEL_LOCALES, LABEL_MIN_ZOOM, listedSteps, MIN_LABEL_AREA_M2, overviewBearing, progressM, stepManeuvers } from './scene'
 import { createWayfindSource } from './source'
 
 const venue = loadCommons()
@@ -63,5 +63,21 @@ describe('scene', () => {
     const maneuvers = stepManeuvers(steps)
     expect(maneuvers).toHaveLength(steps.length)
     expect(maneuvers[1]?.at).toEqual(steps[1]?.at)
+  })
+
+  it('scene: hover accepts store spaces only', () => {
+    const hover = createHoverPredicate(venue)
+    const storeSpace = spaceOf(venue.occupants.find((o) => o.id === 'occ-cocoa-cart')?.spaceIds[0] ?? '')
+    expect(hover(storeSpace)).toBe(true)
+    expect(hover(spaceOf(ids.restroomP1))).toBe(false)
+    expect(hover(spaceOf(ids.parkingA))).toBe(false)
+    const withoutOccupants = venue.spaces.filter((s) => venue.occupantsOfSpace(s.id).length === 0)
+    expect(withoutOccupants.length).toBeGreaterThan(0)
+    expect(withoutOccupants.every((s) => !hover(s))).toBe(true)
+  })
+
+  it('scene: labels start at zoom 18 in English', () => {
+    expect(LABEL_MIN_ZOOM).toBe(18)
+    expect(LABEL_LOCALES).toEqual(['en'])
   })
 })

@@ -16,4 +16,10 @@ describe('urlEntrance', () => {
     expect(urlEntrance(valid, '?e=North')).toBeUndefined()
     expect(urlEntrance(valid, '?e=constructor')).toBeUndefined()
   })
+  it('urlEntry: an old-venue entry id is ignored', () => {
+    const commons = ['north-entrance', 'east-entrance', 'transit-plaza', 'p1-a', 'p1-b']
+    expect(urlEntrance(commons, '?e=south')).toBeUndefined()
+    expect(urlEntrance(commons, '?e=north')).toBeUndefined()
+    expect(urlEntrance(commons, '?e=p1-b')).toBe('p1-b')
+  })
 })

@@ -13,6 +13,7 @@ import type { Source } from './metrics'
 import { tripStripFor } from './trips'
 import { distanceBetween } from '../map/distance'
 import type { VenueSource } from '../map/types'
+import { formatWalkOf } from './steps'
 import { buildDirectory, type Store } from './stores'
 import { useMeasure } from './useMeasure'
 import { useNow } from './useNow'
@@ -70,8 +71,19 @@ function useWayfinderSheet(selected: Store | undefined) {
 }
 
 /** The effective metres from where the visitor is to a store, or Infinity when there is no start. */
-function useDistanceFromHere(source: VenueSource, origin: string | undefined) {
-  return useCallback((s: Store) => (origin ? distanceBetween(source, origin, s.target) : Infinity), [origin, source])
+function useDistanceFromHere(source: VenueSource, origin: string | undefined, stepFree: boolean) {
+  return useCallback((s: Store) => (origin ? distanceBetween(source, origin, s.target, { stepFree }) : Infinity), [origin, source, stepFree])
+}
+
+/** The walking time from where the visitor is to a store, at their pace, on the walk they can take. */
+function useWalkLabelFromHere(source: VenueSource, origin: string | undefined, stepFree: boolean, speed: number) {
+  return useCallback(
+    (s: Store) => {
+      const walk = origin ? source.walk(origin, s.target, { stepFree }) : undefined
+      return walk ? formatWalkOf(walk, speed) : undefined
+    },
+    [source, origin, stepFree, speed],
+  )
 }
 
 /** Every piece of state and behaviour the wayfinder screen draws, in one place for its components. */
@@ -90,7 +102,7 @@ export function useWayfinder(runtime: VenueRuntime) {
   const forgetArrival = useCallback(() => setArrivedAt(undefined), [setArrivedAt])
   const parkedState = useParkedLocation(source, forgetArrival)
   const { parked, parkedPlace } = parkedState
-  const here = useMemo(() => makeHere(arrivedAt, parked.label, parkedPlace), [arrivedAt, parked.label, parkedPlace])
+  const here = useMemo(() => makeHere(arrivedAt, parked.label, parkedPlace, parked.kind), [arrivedAt, parked.label, parkedPlace, parked.kind])
   const origin = here ? hereTarget(here) : undefined
   const sheet = useWayfinderSheet(selected)
   const { visits, setVisits, shopped } = useVisits(stores)
@@ -107,8 +119,8 @@ export function useWayfinder(runtime: VenueRuntime) {
   const { directions, steps } = view
   useEffect(() => setActiveStep(null), [directions, setActiveStep])
   useVisitOnArrival(selected, activeStep, steps.length, view.onList, setVisits)
-  const nearby = useNearbyViews({ source, stores, arrivedAt, selected, closedGated: view.closedGated, respectHours, now, nudged })
-  const browseLoop = useBrowseLoop({ nudged, intent, origin, source, stores, respectHours, now, walkSpeed, parkedPlace, arrivedAt })
+  const nearby = useNearbyViews({ source, stores, arrivedAt, selected, closedGated: view.closedGated, respectHours, now, nudged, accessible })
+  const browseLoop = useBrowseLoop({ nudged, intent, origin, source, stores, respectHours, now, walkSpeed, parkedPlace, arrivedAt, accessible })
   const otw = useOnTheWaySuggestion({ source, stores, origin, hasRoute: !!directions, selected, arrivedAt, activeTrip, respectHours, now, accessible })
   const planner = usePlanner({ stores, now, useAi: settings.planner === 'ai', respectHours, quietBias: nudged })
 
@@ -134,12 +146,13 @@ export function useWayfinder(runtime: VenueRuntime) {
   const tripStrip = useMemo(() => tripStripFor(activeTrip, stores), [activeTrip, stores])
   // Guest services from the About dialog: the directory place with that name, if the map has it.
   const guestServices = useMemo(() => stores.find((s) => s.displayName === about.guestServices.placeName), [stores])
-  const distanceFromHere = useDistanceFromHere(source, origin)
+  const distanceFromHere = useDistanceFromHere(source, origin, accessible)
+  const walkLabelFromHere = useWalkLabelFromHere(source, origin, accessible, walkSpeed)
 
   return {
     runtime, source, viewport, stores, ...ui, ...parkedState, ...tripsState, ...view, ...nearby, ...otw, ...controls, nudged, mapActions, sheet, visits, setVisits, shopped,
     now, clockSource, intent, setIntent, checkin, walkSpeed, planner, browseLoop, here, origin, pick, select, detour, startTrip, startLoop, addOnTheWay,
-    acceptPlan, arrive, continueTrip, skipStop, tripProgress, scenicOffer, changeStep, inset, tripStrip, guestServices, distanceFromHere,
+    acceptPlan, arrive, continueTrip, skipStop, tripProgress, scenicOffer, changeStep, inset, tripStrip, guestServices, distanceFromHere, walkLabelFromHere,
   }
 }
 

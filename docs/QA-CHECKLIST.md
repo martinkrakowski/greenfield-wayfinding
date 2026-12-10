@@ -83,8 +83,9 @@ Legend: ✅ passed · ⚠️ works with a known gap · 🔲 needs a real device 
 
 ## MapLibre canvas (`VITE_VENUE=commons`)
 
-- Hover highlights every space, not only stores, and labels appear from zoom 17 (not 18): the vendored SDK snapshot (S1) forwards neither a store-only hover nor `labelMinZoom` from its React view. Both wait on a newer SDK.
-- The 3D theme of the SDK is not in the vendored snapshot; the map is flat.
+- Hover highlights store spaces only, and labels start at zoom 18, as in the old map (SDK S2 `hover` and `attachOptions`). Both parity gaps of M4 are closed.
+- The SDK's 3D theme and camera director are in the vendored snapshot (P1, P3). The app does not use the 3D theme yet; the map is flat.
+- Multi-floor (M5, `VITE_VENUE=commons`): routes across levels, step-free routes by elevator only, and the shown level following the route steps were checked in a real browser (Playwright, headless Chromium). A level tapped while stepping holds until the next step.
 
 ## Known gaps (what would break in production)
 

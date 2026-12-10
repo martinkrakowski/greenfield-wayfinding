@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { Store } from '../lib/stores'
 import type { Trip } from '../lib/plan'
 import { BackIcon, Button, EmptyNote, IconButton, cn } from '../ui'
+import { LevelChip } from './LevelChip'
 
 type Props = {
   trips: Trip[]
@@ -43,7 +44,7 @@ export function TripsList({ trips, stores, onReplan, onClear, onBack }: Readonly
       ) : (
         <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-2 pb-4">
           {trips.map((trip) => {
-            const names = trip.stops.map((s) => byId.get(s.id)?.displayName).filter((n): n is string => !!n)
+            const stops = trip.stops.flatMap((s) => byId.get(s.id) ?? [])
             const status = STATUS_LABEL[trip.status]
             const text = trip.text.length > MAX_TEXT ? `${trip.text.slice(0, MAX_TEXT - 1)}…` : trip.text
             return (
@@ -53,7 +54,7 @@ export function TripsList({ trips, stores, onReplan, onClear, onBack }: Readonly
                   <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium', status.className)}>{status.label}</span>
                 </div>
                 <p className="mt-1 text-[15px] text-text-primary">“{text}”</p>
-                {names.length > 0 ? <p className="mt-1 text-sm text-text-secondary">{names.join(' → ')}</p> : null}
+                {stops.length > 0 ? <TripStops stops={stops} /> : null}
                 <div className="mt-2 flex justify-end">
                   <Button variant="secondary" onClick={() => onReplan(trip)}>
                     Plan again
@@ -65,5 +66,20 @@ export function TripsList({ trips, stores, onReplan, onClear, onBack }: Readonly
         </ul>
       )}
     </div>
+  )
+}
+
+/** The trip's stops in order, each with its level chip when the venue has several levels. */
+function TripStops({ stops }: Readonly<{ stops: readonly Store[] }>) {
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-text-secondary">
+      {stops.map((s, i) => (
+        <span key={`${s.id}-${i}`} className="flex items-center gap-1.5">
+          {i > 0 ? <span aria-hidden="true">→</span> : null}
+          {s.displayName}
+          <LevelChip levelId={s.levelId} />
+        </span>
+      ))}
+    </p>
   )
 }
