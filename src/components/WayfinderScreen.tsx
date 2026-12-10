@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { inDateWindow, listings } from '../config/promotions'
 import { hoursLineFor, opensLabel } from '../lib/hours'
 import { clearVisits } from '../lib/history'
+import { followedLevel, useShownLevel } from '../lib/level'
+import { hereTarget } from '../lib/here'
 import { noteSource } from '../lib/metrics'
 import { canAddStop } from '../lib/onTheWay'
 import { clearTrips, newTripId } from '../lib/trips'
@@ -14,6 +16,7 @@ import { DealsDialog } from './DealsDialog'
 import { DemoFooter } from './DemoFooter'
 import { Directory } from './Directory'
 import { FarewellDialog } from './FarewellDialog'
+import { LevelSwitcher } from './LevelSwitcher'
 import { LoopCard } from './LoopCard'
 import { MapBrand } from './MapBrand'
 import { MapControls } from './MapControls'
@@ -241,10 +244,29 @@ function FlowDialogs({ w }: Props) {
   )
 }
 
+/** The level the map shows: where the visit points it, until the visitor taps another. */
+function useMapLevel(w: Wayfinder) {
+  const { source } = w.runtime
+  const herePlace = w.here ? hereTarget(w.here) : undefined
+  const hereLevelId = herePlace ? source.pointOf(herePlace)?.levelId : undefined
+  const followed = followedLevel({
+    hereLevelId,
+    routeLevelIds: w.directions?.levelIds,
+    steps: w.steps,
+    activeStep: w.activeStep,
+    selectedLevelId: w.selected?.levelId,
+    fallbackLevelId: source.defaultLevelId,
+  })
+  const shown = useShownLevel(followed, { route: w.directions, activeStep: w.activeStep, selectedId: w.selected?.id, herePlace })
+  return { ...shown, hereLevelId }
+}
+
 /** The map, the panel over it, and every dialog. */
 export function WayfinderScreen({ w }: Props) {
   const { MapCanvas } = w.runtime
   const { sheet, viewport, settings } = w
+  const level = useMapLevel(w)
+  const { levels } = w.runtime.source
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface">
       <div className="absolute inset-0">
@@ -265,6 +287,8 @@ export function WayfinderScreen({ w }: Props) {
           tilt3d={settings.tilt3d}
           walkingView={settings.walkingView}
           showProgress={settings.showProgress}
+          levelId={level.levelId}
+          onLevelChange={level.choose}
         />
       </div>
 
@@ -283,6 +307,18 @@ export function WayfinderScreen({ w }: Props) {
         onZoom={(delta) => w.mapActions.current?.zoom(delta)}
         onRecenter={() => w.setRecenterKey((k) => k + 1)}
         onStartOver={w.startOver}
+        levels={
+          levels.length > 1 ? (
+            <LevelSwitcher
+              levels={levels}
+              shownId={level.levelId}
+              hereLevelId={level.hereLevelId}
+              destinationLevelId={w.selected?.levelId}
+              routeLevelIds={w.directions?.levelIds}
+              onChoose={level.choose}
+            />
+          ) : undefined
+        }
       />
 
       <InfoDialogs w={w} />
