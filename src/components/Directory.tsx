@@ -61,85 +61,29 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
 
   const count = results.length === 1 ? '1 place' : `${results.length} places`
 
+  const showAll = () => {
+    setQuery('')
+    setGroup('All')
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 px-4 pt-1 pb-1">
-        <label className="relative block min-w-0 flex-1">
-          <span className="sr-only">Search Greenfield Mall</span>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={onSearchFocus}
-            placeholder="Search Greenfield Mall"
-            autoComplete="off"
-            enterKeyHint="search"
-            className="h-12 w-full rounded-full bg-surface-2 pr-11 pl-11 text-base text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-brand-primary/40 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query ? (
-            <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-text-muted hover:text-text-emphasis">
-              <CloseIcon size={18} />
-            </button>
-          ) : null}
-        </label>
+        <SearchField query={query} onChange={setQuery} onFocus={onSearchFocus} />
         {onOpenPlanner ? (
           <IconButton label="Plan my trip" onClick={onOpenPlanner} className="text-xl text-brand-primary hover:text-brand-primary">
             <span aria-hidden="true">✨</span>
           </IconButton>
         ) : null}
-        {onOpenShopped ? (
-          <div className="relative shrink-0">
-            <IconButton label="Where I’ve shopped" onClick={onOpenShopped}>
-              <HistoryIcon />
-            </IconButton>
-            {shoppedCount > 0 ? (
-              <span aria-hidden="true" className="pointer-events-none absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[10px] leading-none font-bold text-brand-on-primary">
-                {shoppedCount}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-        {onOpenTrips ? (
-          <div className="relative shrink-0">
-            <IconButton label="My planned trips" onClick={onOpenTrips}>
-              <WalkIcon />
-            </IconButton>
-            {tripsCount > 0 ? (
-              <span aria-hidden="true" className="pointer-events-none absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[10px] leading-none font-bold text-brand-on-primary">
-                {tripsCount}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-        {onToggleCollapsed ? (
-          <IconButton label={collapsed ? 'Expand panel' : 'Collapse panel'} aria-expanded={!collapsed} onClick={onToggleCollapsed}>
-            {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
-          </IconButton>
-        ) : null}
+        {onOpenShopped ? <CountButton label="Where I’ve shopped" count={shoppedCount} onClick={onOpenShopped} icon={<HistoryIcon />} /> : null}
+        {onOpenTrips ? <CountButton label="My planned trips" count={tripsCount} onClick={onOpenTrips} icon={<WalkIcon />} /> : null}
+        {onToggleCollapsed ? <CollapseButton collapsed={collapsed} onToggle={onToggleCollapsed} /> : null}
       </div>
 
       {collapsed ? null : (
         <>
           {banner}
-
-          <div role="radiogroup" aria-label="Filter by category" className="mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-            {GROUPS.map((g) => (
-              <button
-                key={g}
-                type="button"
-                role="radio"
-                aria-checked={group === g}
-                onClick={() => setGroup(g)}
-                className={cn(
-                  'h-10 shrink-0 rounded-full px-5 text-[15px] font-medium transition-colors',
-                  group === g ? 'bg-brand-primary text-brand-on-primary' : 'bg-surface-2 text-text-secondary hover:bg-border',
-                )}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
+          <CategoryChips group={group} onChange={setGroup} />
 
           <div className="mt-1 flex items-center justify-between gap-2 pr-2 pl-4">
             <h2 className="text-[15px] text-text-muted" aria-live="polite">
@@ -151,23 +95,20 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
             {results.length === 0 ? (
               <EmptyNote title="No matches" message={`Nothing matches “${query}”. Try a store, a category like “food”, or something you need, like “toys”.`}>
-                <button type="button" className="mt-3 text-sm font-semibold text-brand-primary" onClick={() => { setQuery(''); setGroup('All') }}>
+                <button type="button" className="mt-3 text-sm font-semibold text-brand-primary" onClick={showAll}>
                   Show all stores
                 </button>
               </EmptyNote>
             ) : (
               <>
-              {!query && onIntentChange ? <IntentChips intent={intent} onChange={onIntentChange} /> : null}
-              {!query && loopCard && intent?.id === 'browse' ? loopCard : null}
-              {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} onSelect={onSelect} /> : null}
-              {sponsor ? <SponsoredRow store={sponsor} onSelect={onSelect} /> : null}
-              <ul className="space-y-0.5">
-                {results.map((s) => (
-                  <li key={s.id}>
-                    <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s.displayName, now).open} onSelect={onSelect} />
-                  </li>
-                ))}
-              </ul>
+                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} sponsor={sponsor} onSelect={onSelect} />
+                <ul className="space-y-0.5">
+                  {results.map((s) => (
+                    <li key={s.id}>
+                      <StoreRow store={s} item={query ? itemOnlyMatch(s, query) : undefined} closed={hoursOn && !openStatus(s.displayName, now).open} onSelect={onSelect} />
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
           </div>
@@ -175,6 +116,99 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
         </>
       )}
     </div>
+  )
+}
+
+function SearchField({ query, onChange, onFocus }: Readonly<{ query: string; onChange: (q: string) => void; onFocus?: () => void }>) {
+  return (
+    <label className="relative block min-w-0 flex-1">
+      <span className="sr-only">Search Greenfield Mall</span>
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={onFocus}
+        placeholder="Search Greenfield Mall"
+        autoComplete="off"
+        enterKeyHint="search"
+        className="h-12 w-full rounded-full bg-surface-2 pr-11 pl-11 text-base text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-brand-primary/40 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+      />
+      {query ? (
+        <button type="button" aria-label="Clear search" onClick={() => onChange('')} className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-text-muted hover:text-text-emphasis">
+          <CloseIcon size={18} />
+        </button>
+      ) : null}
+    </label>
+  )
+}
+
+/** A toolbar icon with a small count badge ("Where I've shopped", "My planned trips"). */
+function CountButton({ label, count, icon, onClick }: Readonly<{ label: string; count: number; icon: ReactNode; onClick: () => void }>) {
+  return (
+    <div className="relative shrink-0">
+      <IconButton label={label} onClick={onClick}>
+        {icon}
+      </IconButton>
+      {count > 0 ? (
+        <span aria-hidden="true" className="pointer-events-none absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[10px] leading-none font-bold text-brand-on-primary">
+          {count}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+function CollapseButton({ collapsed, onToggle }: Readonly<{ collapsed: boolean; onToggle: () => void }>) {
+  return (
+    <IconButton label={collapsed ? 'Expand panel' : 'Collapse panel'} aria-expanded={!collapsed} onClick={onToggle}>
+      {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
+    </IconButton>
+  )
+}
+
+function CategoryChips({ group, onChange }: Readonly<{ group: CategoryGroup | 'All'; onChange: (g: CategoryGroup | 'All') => void }>) {
+  return (
+    <div role="radiogroup" aria-label="Filter by category" className="mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      {GROUPS.map((g) => (
+        <button
+          key={g}
+          type="button"
+          role="radio"
+          aria-checked={group === g}
+          onClick={() => onChange(g)}
+          className={cn(
+            'h-10 shrink-0 rounded-full px-5 text-[15px] font-medium transition-colors',
+            group === g ? 'bg-brand-primary text-brand-on-primary' : 'bg-surface-2 text-text-secondary hover:bg-border',
+          )}
+        >
+          {g}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+type ListTopProps = {
+  query: string
+  intent?: Intent
+  onIntentChange?: (id: IntentId | undefined) => void
+  loopCard?: ReactNode
+  discover: Store[]
+  sponsor?: Store
+  onSelect: (s: Store) => void
+}
+
+/** Above the A–Z list, when not searching: the intent chips, the browsing loop, Discover, then the sponsored slot. */
+function ListTop({ query, intent, onIntentChange, loopCard, discover, sponsor, onSelect }: Readonly<ListTopProps>) {
+  const browsing = !query && intent?.id === 'browse'
+  return (
+    <>
+      {!query && onIntentChange ? <IntentChips intent={intent} onChange={onIntentChange} /> : null}
+      {browsing && loopCard ? loopCard : null}
+      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} onSelect={onSelect} /> : null}
+      {sponsor ? <SponsoredRow store={sponsor} onSelect={onSelect} /> : null}
+    </>
   )
 }
 
