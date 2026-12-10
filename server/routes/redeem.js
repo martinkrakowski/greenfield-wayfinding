@@ -9,6 +9,7 @@ const rateLimit = require('express-rate-limit');
 const { ipKey } = require('../lib/prompt-gate');
 const { resolveSecret, verifyStoreToken } = require('../lib/checkin');
 const { SOURCES, VARIANTS } = require('./events');
+const { storeSlug } = require('../lib/catalogue');
 
 const MAX_BODY = '2kb';
 const DEFAULT_CAP = 10_000;
@@ -83,7 +84,7 @@ const createRedeemRouter = (deps = {}) => {
     const key = `${body.sid}|${day}`;
     if (seen.has(key)) return res.status(409).json({ code: 'already-redeemed' });
     seen.add(key);
-    store.push({ sid: body.sid, variant: body.variant, forced: body.forced, source: body.source, coupon: body.coupon, day });
+    store.push({ sid: body.sid, variant: body.variant, forced: body.forced, source: body.source, coupon: body.coupon, day, store: storeSlug(storeName), at: clock().getTime() });
     if (store.length > cap) store.splice(0, store.length - cap);
     log({ event: 'redeem', accepted: 1 });
     return res.status(200).json({ ok: true, store: storeName, status: 'redeemed' });
@@ -94,6 +95,8 @@ const createRedeemRouter = (deps = {}) => {
     res.json(summarize(store, cap));
   });
 
+  // The stored check-ins, for the leasing report.
+  router.records = store;
   return router;
 };
 

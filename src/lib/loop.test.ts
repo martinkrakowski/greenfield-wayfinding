@@ -47,3 +47,20 @@ describe('buildLoop', () => {
     expect(stores.length).toBeGreaterThan(MAX_STOPS)
   })
 })
+
+describe('buildLoop rotation', () => {
+  it('an under-exposed tenant is chosen first among equal scores', () => {
+    const exposure = { 'Bead Boutique': 5, 'Soap Stop': 3 }
+    const first = buildLoop(map, stores, origin, open, 10_000, undefined, { exposure }).stops[0]
+    expect(first.id).toBe('Paper and Stationary')
+    // Without the exposure the nearest shop is first again.
+    expect(buildLoop(map, stores, origin, open, 10_000).stops[0].id).toBe('Bead Boutique')
+  })
+
+  it('exposure outweighs the day seed, and equal exposure leaves the seed rotation alone', () => {
+    const exposure = { 'Bead Boutique': 1, 'Soap Stop': 1, 'Paper and Stationary': 1 }
+    expect(buildLoop(map, stores, origin, open, 10_000, undefined, { seed: 1, exposure }).stops[0].id).toBe('Soap Stop')
+    const skewed = { 'Bead Boutique': 2 }
+    expect(buildLoop(map, stores, origin, open, 10_000, undefined, { seed: 0, exposure: skewed }).stops[0].id).toBe('Soap Stop')
+  })
+})

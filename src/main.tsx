@@ -3,14 +3,26 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { loadLiveNeeds } from './lib/needs'
+import { ReportPage } from './components/ReportPage'
 
-// Live tenant-need scores load before the first render (bounded wait; the bundled file covers a failure).
-try {
-  await loadLiveNeeds()
-} finally {
-  createRoot(document.getElementById('root')!).render(
+const root = createRoot(document.getElementById('root')!)
+
+if (globalThis.location.pathname === '/report') {
+  // The leasing dashboard: no map, no needs, no nudges.
+  root.render(
     <StrictMode>
-      <App />
+      <ReportPage />
     </StrictMode>,
   )
+} else {
+  // Live tenant-need scores load before the first render (bounded wait; the bundled file covers a failure).
+  try {
+    await loadLiveNeeds()
+  } finally {
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    )
+  }
 }

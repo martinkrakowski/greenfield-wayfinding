@@ -1,6 +1,6 @@
 // Plan API server: POST /api/plan (trip planner), POST /api/events and GET /api/events/summary
 // (anonymous measurement), GET /api/needs (tenant-need scores), POST /api/redeem and GET /api/redeem/summary
-// (till check-ins), and GET /api/health. Listens on PORT (default
+// (till check-ins), GET /api/report and /api/report.csv (leasing report, behind a shared secret), and GET /api/health. Listens on PORT (default
 // 8081). createApp(deps) is exported so tests can drive the real app with an injected fetch.
 const express = require('express');
 const config = require('./lib/config');
@@ -8,6 +8,7 @@ const { createPlanRouter, planAvailable } = require('./routes/plan');
 const { createEventsRouter } = require('./routes/events');
 const { createNeedsRouter } = require('./routes/needs');
 const { createRedeemRouter } = require('./routes/redeem');
+const { createReportRouter } = require('./routes/report');
 
 const createApp = (deps = {}) => {
   const cfg = deps.config || config;
@@ -18,9 +19,12 @@ const createApp = (deps = {}) => {
     res.json({ ok: true, ai: planAvailable(cfg) });
   });
   app.use('/api', createPlanRouter(deps));
-  app.use('/api', createEventsRouter(deps));
+  const events = createEventsRouter(deps);
+  const redeem = createRedeemRouter(deps);
+  app.use('/api', events);
   app.use('/api', createNeedsRouter(deps));
-  app.use('/api', createRedeemRouter(deps));
+  app.use('/api', redeem);
+  app.use('/api', createReportRouter({ ...deps, events: events.records, checkins: redeem.records }));
 
   // Contract answers only: a body-parser error (malformed or oversized JSON, including a 4kb+
   // body) is 400 invalid; anything else is 503 unavailable. Never an HTML page.

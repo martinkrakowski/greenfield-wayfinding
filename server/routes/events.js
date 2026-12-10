@@ -11,6 +11,7 @@ const MAX_BODY = '4kb';
 const MAX_BATCH = 20;
 const DEFAULT_CAP = 10_000;
 const SID = /^[A-Za-z0-9-]{16,40}$/;
+const STORE = /^[a-z0-9-]{1,64}$/;
 
 const VARIANTS = ['nudged', 'holdout'];
 const SOURCES = ['discover', 'loop', 'nearby', 'sponsored', 'deals', 'planner', 'search', 'map'];
@@ -18,8 +19,9 @@ const INTENTS = ['browse', 'bite', 'gift', 'kids', 'errand'];
 const ROUTES = ['direct', 'scenic'];
 // Which optional fields each event type needs (`true`) or allows (`false`); the rest are refused.
 const TYPES = {
-  selection: { source: true },
-  arrival: { source: true, quiet: true },
+  selection: { source: true, store: false },
+  arrival: { source: true, quiet: true, store: false },
+  impression: { store: true },
   discover_tap: {},
   loop_started: {},
   loop_completed: {},
@@ -48,6 +50,10 @@ const parseEvent = (raw) => {
   if (spec.route) {
     if (!ROUTES.includes(raw.route)) return null;
     out.route = raw.route;
+  }
+  if (Object.hasOwn(spec, 'store') && (spec.store || raw.store !== undefined)) {
+    if (typeof raw.store !== 'string' || !STORE.test(raw.store)) return null;
+    out.store = raw.store;
   }
   if (spec.intent) {
     if (!INTENTS.includes(raw.intent)) return null;
@@ -113,6 +119,7 @@ const summarize = (list, cap) => {
 const createEventsRouter = (deps = {}) => {
   const cap = deps.eventsCap || DEFAULT_CAP;
   const log = deps.logger || ((entry) => console.log(JSON.stringify(entry)));
+  const clock = deps.now || (() => new Date());
   const store = [];
 
   const router = express.Router();
@@ -131,7 +138,8 @@ const createEventsRouter = (deps = {}) => {
   router.post('/events', limit(deps.eventsRateLimit || 30), express.json({ limit: MAX_BODY }), (req, res) => {
     const batch = parseBatch(req.body);
     if (!batch) return res.status(400).json({ code: 'invalid' });
-    for (const e of batch.events) store.push({ ...e, sid: batch.sid, variant: batch.variant, forced: batch.forced });
+    const at = clock().getTime();
+    for (const e of batch.events) store.push({ ...e, sid: batch.sid, variant: batch.variant, forced: batch.forced, at });
     if (store.length > cap) store.splice(0, store.length - cap);
     log({ event: 'events', accepted: batch.events.length });
     return res.status(202).json({ accepted: batch.events.length });
@@ -142,6 +150,8 @@ const createEventsRouter = (deps = {}) => {
     res.json(summarize(store, cap));
   });
 
+  // The stored events, for the leasing report. Read-only by convention; the same array the summary reads.
+  router.records = store;
   return router;
 };
 
