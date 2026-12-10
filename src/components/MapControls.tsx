@@ -20,13 +20,12 @@ export function MapControls({
   onStartOver: () => void
 }>) {
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label="Map controls"
       // Under the shelf (z-5 vs z-10), so a shelf dragged or snapped over them always covers them.
       // Hidden by class, not the hidden attribute: `flex` would override the attribute's display:none.
       className={cn(
-        'absolute right-4 z-[5] flex flex-col overflow-hidden rounded-xl bg-background shadow-md',
+        'absolute right-4 z-[5] m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border-0 p-0 bg-background shadow-md',
         !isDesktop && !dragging && 'transition-[bottom] duration-300 ease-default',
         !isDesktop && snap === 'full' && 'hidden',
       )}
@@ -42,6 +41,6 @@ export function MapControls({
       {/* Always visible. With a route or an arrival to lose it asks first; with nothing to
           lose it just returns to the starting view. */}
       <MapButton label="Start over" onClick={onStartOver}><ResetIcon /></MapButton>
-    </div>
+    </fieldset>
   )
 }

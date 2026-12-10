@@ -2,7 +2,7 @@ import { Button, Skeleton } from '../ui'
 
 export function Loading() {
   return (
-    <div role="status" className="grid h-full place-items-center bg-surface p-6">
+    <output className="grid h-full place-items-center bg-surface p-6">
       <div className="w-full max-w-xs text-center">
         <img src="/favicon.svg" alt="" className="mx-auto size-14" />
         <p className="mt-4 text-lg font-bold text-text-emphasis">Greenfield Mall</p>
@@ -12,11 +12,11 @@ export function Loading() {
           <Skeleton className="mx-auto h-3 w-2/3" />
         </div>
       </div>
-    </div>
+    </output>
   )
 }
 
-export function LoadError({ message }: { message: string }) {
+export function LoadError({ message }: Readonly<{ message: string }>) {
   return (
     <div role="alert" className="grid h-full place-items-center bg-surface p-6">
       <div className="max-w-sm text-center">

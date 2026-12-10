@@ -18,10 +18,10 @@ function load(): Intent | undefined {
 
 /** The visitor's chosen intent for this visit, kept on the phone only. */
 export function useIntent(): { intent: Intent | undefined; setIntent: (id: IntentId | undefined) => void } {
-  const [intent, setState] = useState<Intent | undefined>(load)
-  const setIntent = useCallback((id: IntentId | undefined) => {
+  const [intent, setIntent] = useState<Intent | undefined>(load)
+  const choose = useCallback((id: IntentId | undefined) => {
     const next = intentById(id)
-    setState(next)
+    setIntent(next)
     if (next) countIntent(next.id)
     try {
       if (next) localStorage.setItem(KEY, JSON.stringify({ id: next.id, at: Date.now() }))
@@ -30,5 +30,5 @@ export function useIntent(): { intent: Intent | undefined; setIntent: (id: Inten
       // Private mode: the choice still applies for this page load.
     }
   }, [])
-  return { intent, setIntent }
+  return { intent, setIntent: choose }
 }
