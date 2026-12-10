@@ -24,4 +24,18 @@ export const venue = {
   timeZone: 'America/Toronto',
   /** Average indoor walking speed used for time estimates (m/s). */
   walkingSpeed: 1.2,
+  /**
+   * Quiet-corridor waypoints (F4), as Mappedin store ids: the frontage of each is a corridor worth
+   * walking past. Demo choice (invented). On Greenfield's maps these become tagged corridor nodes
+   * in Mappedin Maker, which is the first thing to ask them for.
+   */
+  corridors: [
+    'loc_720d1a1d664b1eac', // Lyn's Bakery
+    'loc_67e80086b924b155', // Paper and Stationary
+    'loc_c5543b101c771f12', // Soap Stop
+    'loc_c888f3cf1c21306d', // Bead Boutique
+    'loc_0114a7bc939c7f7e', // Dan's Thrift Shop
+  ] as readonly string[],
+  /** The scenic route is offered only when it adds at most this many seconds of walking. It is never the default. */
+  scenicCapSeconds: 60,
 } as const

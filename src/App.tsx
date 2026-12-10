@@ -26,6 +26,8 @@ import { about } from './config/about'
 import { alternativesTo, distanceBetween, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
 import { useViewport } from './lib/useViewport'
 import { useRoute } from './lib/useRoute'
+import { useScenic } from './lib/useScenic'
+import { scenicLabel } from './lib/scenic'
 import { useSheet } from './lib/useSheet'
 import { useNow } from './lib/useNow'
 import { hoursLineFor, mallDay, openStatus, opensLabel } from './lib/hours'
@@ -126,8 +128,9 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const closedGated = !!selectedStatus && !selectedStatus.open && goAnywayId !== selected?.id
   // Picking the store the visitor is standing in: say so rather than route it to itself (no steps).
   const alreadyHere = !!selected && !!arrivedAt && selected.id === arrivedAt.id
-  const route = useRoute(mapData, origin, closedGated || alreadyHere ? undefined : selected, accessible)
-  const directions = route.directions
+  const scenic = useScenic(mapData, stores, origin, selected, nudged, track)
+  const route = useRoute(mapData, origin, closedGated || alreadyHere ? undefined : selected, accessible, scenic.via)
+  const directions = route.legs
   const routeError = alreadyHere ? `You’re already at ${selected.displayName}.` : route.error
   useEffect(() => setActiveStep(null), [directions])
 
@@ -138,7 +141,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- steps is derived from selected/directions
   }, [activeStep, selected, stores])
 
-  const steps = useMemo(() => routeSteps(directions, selected, here, mapData), [directions, selected, here, mapData])
+  const steps = useMemo(() => routeSteps(directions, selected, here, mapData, route.scenicVia), [directions, selected, here, mapData, route.scenicVia])
 
   // "What's nearby" from where the visitor now is: the nearest restroom, and the closest other
   // stores, which points people past the anchors at smaller tenants (the customer's problem).
@@ -358,6 +361,12 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
     [isDesktop, sheetPx, viewportW],
   )
 
+  const scenicOffer = scenic.offer && !route.scenicFailed ? { label: scenicLabel(scenic.offer.extraM, walkSpeed), via: scenic.offer.via.displayName, on: scenic.on, onToggle: scenic.setOn } : undefined
+  const changeStep = (i: number | null) => {
+    if (i === 0 && activeStep === null) scenic.noteStart(!!route.scenicVia)
+    setActiveStep(i)
+  }
+
   let panelBody: ReactNode
   if (selected) {
     panelBody = (
@@ -367,12 +376,13 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         originLabel={here?.label ?? parked.label}
         fromParking={here?.kind !== 'store'}
         steps={steps}
-        totalDistance={directions?.distance ?? 0}
+        totalDistance={route.distance}
         activeStep={activeStep}
         accessible={accessible}
         routeError={routeError}
         onAccessibleChange={setAccessible}
-        onStepChange={setActiveStep}
+        onStepChange={changeStep}
+        scenic={scenicOffer}
         compact={!isDesktop && sheet.snap === 'peek'}
         hoursLine={hoursLineFor(selectedStatus)}
         closedGate={

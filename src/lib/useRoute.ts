@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react'
 import type { Directions, Door, MapData, Space } from '@mappedin/mappedin-js'
 import type { Store } from './stores'
 
-export type RouteState = { directions?: Directions; error?: string }
+/**
+ * `legs` is one Directions for a direct route, two for a scenic one (origin to the corridor
+ * waypoint, waypoint to the destination). `scenicFailed` is set when a scenic route was asked for
+ * but a leg had no path, so the direct route is shown instead.
+ */
+export type RouteState = { legs?: Directions[]; distance: number; scenicVia?: Store; scenicFailed?: boolean; error?: string }
+
+const EMPTY: RouteState = { distance: 0 }
 
 const MESSAGES = {
   noOrigin: 'This parking entrance is not on the map. Please choose another entrance.',
@@ -11,34 +18,48 @@ const MESSAGES = {
   failed: 'Something went wrong finding a route. Please try again.',
 }
 
+/**
+ * Spike (SDK 6.33): getDirections takes `zones` (cost polygons) but no waypoints, and an array of
+ * targets means alternatives, not a sequence. Zones need corridor polygons, which we have no data
+ * for, so a scenic route is two legs chained through a corridor waypoint.
+ */
+async function findRoute(mapData: MapData, origin: Door | Space, destination: Store, accessible: boolean, via?: Store): Promise<RouteState | undefined> {
+  const opts = { accessible }
+  if (via) {
+    const [first, second] = await Promise.all([mapData.getDirections(origin, via.space, opts), mapData.getDirections(via.space, destination.space, opts)])
+    if (first && second) return { legs: [first, second], distance: first.distance + second.distance, scenicVia: via }
+  }
+  const direct = await mapData.getDirections(origin, destination.space, opts)
+  return direct ? { legs: [direct], distance: direct.distance, scenicFailed: !!via } : undefined
+}
+
 /** Directions from where the visitor is to the selected place; re-routes when any input changes. */
-export function useRoute(mapData: MapData, origin: Door | Space | undefined, destination: Store | undefined, accessible: boolean): RouteState {
-  const [state, setState] = useState<RouteState>({})
+export function useRoute(mapData: MapData, origin: Door | Space | undefined, destination: Store | undefined, accessible: boolean, via?: Store): RouteState {
+  const [state, setState] = useState<RouteState>(EMPTY)
 
   useEffect(() => {
     if (!destination) {
-      setState({})
+      setState(EMPTY)
       return
     }
     if (!origin) {
-      setState({ error: MESSAGES.noOrigin })
+      setState({ ...EMPTY, error: MESSAGES.noOrigin })
       return
     }
     let stale = false
-    setState({})
-    Promise.resolve(mapData.getDirections(origin, destination.space, { accessible }))
-      .then((d) => {
+    setState(EMPTY)
+    findRoute(mapData, origin, destination, accessible, via)
+      .then((r) => {
         if (stale) return
-        if (d) setState({ directions: d })
-        else setState({ error: accessible ? MESSAGES.noStepFree : MESSAGES.noRoute })
+        setState(r ?? { ...EMPTY, error: accessible ? MESSAGES.noStepFree : MESSAGES.noRoute })
       })
       .catch(() => {
-        if (!stale) setState({ error: MESSAGES.failed })
+        if (!stale) setState({ ...EMPTY, error: MESSAGES.failed })
       })
     return () => {
       stale = true
     }
-  }, [mapData, origin, destination, accessible])
+  }, [mapData, origin, destination, accessible, via])
 
   return state
 }

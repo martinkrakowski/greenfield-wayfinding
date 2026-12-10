@@ -30,6 +30,9 @@ export const HOLDOUT_SHARE = 0.1
 /** The trip text of a browsing loop, so finishing one counts as a completed loop. */
 export const LOOP_TRIP_TEXT = 'Browsing loop'
 
+/** Which route a visitor walked: the direct default, or the scenic one they switched on. */
+export type RouteKind = 'direct' | 'scenic'
+
 export type Counts = { arrivals: number; quietArrivals: number }
 export type Metrics = {
   intents: Partial<Record<IntentId, number>>
@@ -37,6 +40,8 @@ export type Metrics = {
   loopsStarted: number
   loopsCompleted: number
   tripsAbandoned: number
+  /** Routes started, by kind (F4). */
+  routes: Record<RouteKind, number>
   selections: Partial<Record<Source, number>>
   /** Arrivals by source, for the variant this device was in when it arrived. */
   bySource: Partial<Record<Source, Counts>>
@@ -135,6 +140,7 @@ const empty = (): Metrics => ({
   loopsStarted: 0,
   loopsCompleted: 0,
   tripsAbandoned: 0,
+  routes: { direct: 0, scenic: 0 },
   selections: {},
   bySource: {},
   byVariant: { nudged: emptyCounts(), holdout: emptyCounts() },
@@ -166,6 +172,8 @@ export function readMetrics(store: Store | undefined = deviceStorage()): Metrics
     m.loopsStarted = n(raw.loopsStarted)
     m.loopsCompleted = n(raw.loopsCompleted)
     m.tripsAbandoned = n(raw.tripsAbandoned)
+    const r = isObj(raw.routes) ? raw.routes : {}
+    m.routes = { direct: n(r.direct), scenic: n(r.scenic) }
     return m
   } catch {
     return empty()
@@ -178,10 +186,11 @@ export type TrackedEvent =
   | { type: 'arrival'; source: Source; quiet: boolean }
   | { type: 'discover_tap' | 'loop_started' | 'loop_completed' | 'trip_abandoned' }
   | { type: 'intent'; intent: IntentId }
+  | { type: 'route_variant'; route: RouteKind }
 
 /** Apply one event to the local counts. Pure, so it can be tested without storage. */
 export function applyEvent(m: Metrics, e: TrackedEvent, variant: Variant): Metrics {
-  const next: Metrics = { ...m, intents: { ...m.intents }, selections: { ...m.selections }, bySource: { ...m.bySource }, byVariant: { nudged: { ...m.byVariant.nudged }, holdout: { ...m.byVariant.holdout } } }
+  const next: Metrics = { ...m, intents: { ...m.intents }, routes: { ...m.routes }, selections: { ...m.selections }, bySource: { ...m.bySource }, byVariant: { nudged: { ...m.byVariant.nudged }, holdout: { ...m.byVariant.holdout } } }
   switch (e.type) {
     case 'selection':
       next.selections[e.source] = (next.selections[e.source] ?? 0) + 1
@@ -207,6 +216,9 @@ export function applyEvent(m: Metrics, e: TrackedEvent, variant: Variant): Metri
       break
     case 'intent':
       next.intents[e.intent] = (next.intents[e.intent] ?? 0) + 1
+      break
+    case 'route_variant':
+      next.routes[e.route] += 1
       break
   }
   return next

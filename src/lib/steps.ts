@@ -98,10 +98,20 @@ export function formatWalk(m: number, speed: number): string {
 }
 
 /** The steps of a route from `here` to `selected`, with the start and arrival lines worded for each. */
-export function routeSteps(directions: Directions | undefined, selected: Store | undefined, here: Here | undefined, mapData: MapData): Step[] {
-  if (!directions || !selected || !here) return []
+export function routeSteps(legs: readonly Directions[] | undefined, selected: Store | undefined, here: Here | undefined, mapData: MapData, via?: Store): Step[] {
+  if (!legs?.length || !selected || !here) return []
   const startText = here.kind === 'entrance' ? `Enter the mall from ${here.label}` : `Leave ${here.label}`
   const arriveText = selected.kind === 'parking' ? `Exit to ${selected.displayName}` : `${selected.displayName} is ahead of you`
   const exclude = [selected.space, here.kind === 'store' ? here.store.space : undefined].filter((x): x is Space => !!x && 'locationProfiles' in x)
-  return buildSteps(directions, mapData, { startText, arriveText, exclude })
+  if (legs.length < 2 || !via) return buildSteps(legs[0], mapData, { startText, arriveText, exclude })
+  return joinLegs(
+    buildSteps(legs[0], mapData, { startText, arriveText: `Walk past ${via.displayName}`, exclude }),
+    buildSteps(legs[1], mapData, { startText, arriveText, exclude }),
+  )
+}
+
+/** One walk from two legs: the first leg's arrival becomes a "walk past" step, and the second leg's start is dropped. */
+export function joinLegs(first: readonly Step[], second: readonly Step[]): Step[] {
+  const passed = first.map((s): Step => (s.kind === 'arrive' ? { ...s, kind: 'straight' } : s))
+  return [...passed, ...second.slice(1)]
 }

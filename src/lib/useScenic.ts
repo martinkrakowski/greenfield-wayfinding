@@ -1,0 +1,42 @@
+import { useCallback, useMemo, useState } from 'react'
+import type { Door, MapData, Space } from '@mappedin/mappedin-js'
+import type { TrackedEvent } from './metrics'
+import { pickScenic, type ScenicChoice } from './scenic'
+import { useWalkSpeed } from './settings'
+import type { Store } from './stores'
+
+export type ScenicState = {
+  /** The offer, only for a nudged device; the holdout never sees one. */
+  offer?: ScenicChoice
+  /** True when the visitor asked for the scenic route for the current destination. */
+  on: boolean
+  setOn: (v: boolean) => void
+  /** The waypoint to route through, when asked for. */
+  via?: Store
+  /** Call when directions start: records which variant the visitor walks. */
+  noteStart: (scenicApplied: boolean) => void
+}
+
+/**
+ * The scenic-route toggle for the current destination. It is off by default and resets when the
+ * destination changes. In the holdout there is no offer, so the route is always the direct one.
+ */
+export function useScenic(
+  mapData: MapData,
+  stores: readonly Store[],
+  origin: Door | Space | undefined,
+  destination: Store | undefined,
+  nudged: boolean,
+  track: (e: TrackedEvent) => void,
+): ScenicState {
+  const speed = useWalkSpeed()
+  const [askedFor, setAskedFor] = useState<string>()
+  const offer = useMemo(
+    () => (nudged && origin && destination && destination.kind !== 'parking' ? pickScenic(mapData, stores, origin, destination, speed) : undefined),
+    [nudged, mapData, stores, origin, destination, speed],
+  )
+  const on = !!offer && !!destination && askedFor === destination.id
+  const setOn = useCallback((v: boolean) => setAskedFor(v ? destination?.id : undefined), [destination])
+  const noteStart = useCallback((applied: boolean) => track({ type: 'route_variant', route: applied ? 'scenic' : 'direct' }), [track])
+  return { offer, on, setOn, via: offer && on ? offer.via : undefined, noteStart }
+}

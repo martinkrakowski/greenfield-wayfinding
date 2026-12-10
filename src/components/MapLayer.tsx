@@ -30,7 +30,8 @@ type Props = {
   /** Where the visitor is: the parking entrance or the store they arrived at. */
   here?: Here
   selected?: Store
-  directions?: Directions
+  /** One Directions, or the legs of a scenic route in walking order. */
+  directions?: readonly Directions[]
   steps: Step[]
   activeStep: number | null
   onSelectStore: (store: Store) => void
@@ -126,7 +127,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
   useEffect(() => {
     if (!directions) return
     let cancelled = false
-    mapView.Navigation.draw(directions, {
+    mapView.Navigation.draw([...directions], {
       pathOptions: { color: ROUTE, accentColor: '#ffffff', displayArrowsOnPath: true, animateArrowsOnPath: true },
       markerOptions: { departureColor: BRAND, destinationColor: BRAND },
       createMarkers: { departure: false, destination: true, connection: false },
@@ -145,7 +146,7 @@ export function MapLayer({ stores, here, selected, directions, steps, activeStep
   useEffect(() => {
     if (!directions) return
     if (activeStep === null || !steps[activeStep]) {
-      void mapView.Camera.focusOn(directions.coordinates, { screenOffsets: inset, duration: 600, bearing: overviewBearing, pitch: 0 })
+      void mapView.Camera.focusOn(directions.flatMap((d) => d.coordinates), { screenOffsets: inset, duration: 600, bearing: overviewBearing, pitch: 0 })
       return
     }
     const step = steps[activeStep]
