@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { inDateWindow, listings } from '../config/promotions'
 import { hoursLineFor, opensLabel } from '../lib/hours'
 import { clearVisits } from '../lib/history'
@@ -279,7 +279,7 @@ export function WayfinderScreen({ w }: Props) {
   return (
     <LevelNamesContext.Provider value={names}>
     <div className="relative h-full w-full overflow-hidden bg-surface">
-      <div className="absolute inset-0">
+      <div className="absolute inset-0" style={{ '--gf-attribution-bottom': `${viewport.isDesktop ? 0 : sheet.snappedPx}px` } as CSSProperties}>
         <MapCanvas
           stores={w.stores}
           here={w.here}

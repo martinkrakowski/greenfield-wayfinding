@@ -109,25 +109,35 @@ export function overviewBearing(venue: Venue, here: Here | undefined, levelId: s
 
 /** A turn of the map below this many zoom levels of gain is not worth leaving the entrance-facing bearing for. */
 export const TURN_MIN_ZOOM_GAIN = 0.4
-const QUARTER_TURN = 90
+/** The venue sits turned on its site, so the best fit is rarely a quarter turn: try turns this far apart. */
+const TURN_STEP = 15
 const FULL_TURN = 360
 
-/** The level's outline corners, which is all a fit needs. */
+/**
+ * The level's outline, which is all a fit needs: the corners of every space on it. The venue is turned off the
+ * compass on its site, so its bounding box would be larger than the venue itself.
+ */
 function cornersOf(venue: Venue, levelId: string): LngLat[] {
+  const points = venue.spacesOnLevel(levelId).flatMap((space) => space.geometry.coordinates.flat().map((p) => [p[0], p[1]] as LngLat))
+  if (points.length > 0) return points
   const [west, south, east, north] = venue.bounds(levelId)
   return [[west, south], [east, south], [east, north], [west, north]]
 }
 
 /**
- * The bearing that fits the level biggest in the visible area: `bearing`, or a quarter turn either way when that
- * zooms in by at least `TURN_MIN_ZOOM_GAIN`. A wide mall in a tall window (a phone, or a narrow panel beside the map)
+ * The bearing that fits the level biggest in the visible area: `bearing`, or a turn (in steps of `TURN_STEP`) when that
+ * zooms in by at least `TURN_MIN_ZOOM_GAIN`. A mall in a window of the other shape (a phone, or a narrow panel beside the map)
  * then runs along the long side instead of leaving the rest of the area empty.
  */
 export function fittingBearing(venue: Venue, levelId: string, bearing: number, view: { viewport: Viewport; padding: Padding; pitch: number }): number {
   const points = cornersOf(venue, levelId)
   const zoomAt = (deg: number): number => fitPoints(points, { ...view, bearing: deg }).zoom
-  const left = { deg: (bearing - QUARTER_TURN + FULL_TURN) % FULL_TURN, zoom: zoomAt(bearing - QUARTER_TURN) }
-  const right = { deg: (bearing + QUARTER_TURN + FULL_TURN) % FULL_TURN, zoom: zoomAt(bearing + QUARTER_TURN) }
-  const best = right.zoom > left.zoom ? right : left
-  return best.zoom - zoomAt(bearing) >= TURN_MIN_ZOOM_GAIN ? best.deg : bearing
+  let best = { deg: bearing, zoom: zoomAt(bearing) }
+  const base = best.zoom
+  for (let turn = TURN_STEP; turn < FULL_TURN; turn += TURN_STEP) {
+    const deg = (bearing + turn) % FULL_TURN
+    const zoom = zoomAt(deg)
+    if (zoom > best.zoom) best = { deg, zoom }
+  }
+  return best.zoom - base >= TURN_MIN_ZOOM_GAIN ? best.deg : bearing
 }
