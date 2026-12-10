@@ -53,19 +53,19 @@ export function buildDirectory(source: VenueSource): Store[] {
     const displayName = cleanName(o.name)
     const record = tenantRecord(o.id, displayName)?.record
     // Prefer the most specific category ("Italian Cuisine" over "Restaurant").
-    const category = o.categories.find((c) => !/^restaurant$/i.test(c)) ?? o.categories[0] ?? 'Mall services'
+    const category = o.category ?? o.categories.find((c) => !/^restaurant$/i.test(c)) ?? o.categories[0] ?? 'Mall services'
     return {
       id: o.id,
       name: o.name,
       displayName,
       category,
-      group: groupFor(o.categories),
+      group: o.group ?? groupFor(o.categories),
       description: o.description,
       sells: record?.sells ?? [],
-      target: o.spaceId,
+      target: o.target ?? o.spaceId,
       spaceId: o.spaceId,
       levelId: o.levelId,
-      slug: storeSlug(displayName),
+      slug: o.slug ?? storeSlug(displayName),
       tier: o.tier ?? record?.need.tier,
       hours: o.hours ?? record?.hours ?? undefined,
     }
