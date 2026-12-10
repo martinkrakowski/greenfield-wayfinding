@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { countIntent } from '../lib/metrics'
 import { intentById, type Intent, type IntentId } from '../config/intents'
 
 const KEY = 'greenfield.intent'
@@ -21,6 +22,7 @@ export function useIntent(): { intent: Intent | undefined; setIntent: (id: Inten
   const setIntent = useCallback((id: IntentId | undefined) => {
     const next = intentById(id)
     setState(next)
+    if (next) countIntent(next.id)
     try {
       if (next) localStorage.setItem(KEY, JSON.stringify({ id: next.id, at: Date.now() }))
       else localStorage.removeItem(KEY)

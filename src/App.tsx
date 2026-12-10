@@ -14,6 +14,8 @@ import { AboutDialog } from './components/AboutDialog'
 import { DealsDialog } from './components/DealsDialog'
 import { useIntent } from './hooks/useIntent'
 import { buildLoop } from './lib/loop'
+import { countArrival, countLoopStart } from './lib/metrics'
+import { trafficTier } from './config/traffic'
 import { LoopCard } from './components/LoopCard'
 import { listings } from './config/promotions'
 import { about } from './config/about'
@@ -190,6 +192,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   }, [intent, origin, mapData, stores, settings.respectHours, now, walkSpeed, parkedDoor])
   const startLoop = useCallback(() => {
     if (!browseLoop) return
+    countLoopStart()
     startTrip({
       id: newTripId(),
       at: Date.now(),
@@ -224,6 +227,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       return
     }
     setArrivedAt(selected)
+    if (stores.some((s) => s.id === selected.id)) countArrival(trafficTier(selected.displayName) === 'low')
     if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
     if (activeTrip) {
       // On a trip: this stop is done. Show the "Stop done" card with what's nearby; its Continue
