@@ -23,7 +23,7 @@ export type OccupantInfo = {
   levelId: string
   tier?: TrafficTier
   hours?: WeekHours
-  /** Set when the venue names the directory group, category label and slug itself (the legacy adapter leaves them to the app). */
+  /** Set when the venue names the directory group, category label and slug itself (otherwise the app derives them). */
   group?: 'Food' | 'Shopping' | 'Services'
   category?: string
   slug?: string

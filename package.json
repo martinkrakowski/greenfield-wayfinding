@@ -14,8 +14,6 @@
     "venue-data": "UPDATE_VENUE_DATA=1 vitest run src/venues/commons/data.test.ts"
   },
   "dependencies": {
-    "@mappedin/mappedin-js": "^6.33.0",
-    "@mappedin/react-sdk": "^6.33.0",
     "@wayfind-sdk/core": "file:vendor/wayfind-sdk/wayfind-sdk-core-0.0.0.tgz",
     "@wayfind-sdk/fixtures": "file:vendor/wayfind-sdk/wayfind-sdk-fixtures-0.0.0.tgz",
     "@wayfind-sdk/maplibre": "file:vendor/wayfind-sdk/wayfind-sdk-maplibre-0.0.0.tgz",
