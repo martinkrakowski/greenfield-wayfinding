@@ -11,10 +11,7 @@ COPY package.json package-lock.json ./
 COPY vendor ./vendor
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
-# Mappedin credentials are compiled into the browser bundle, so they are public by design; the
-# committed .env.example holds Mappedin's published demo keys. Production with a real venue should
-# exchange credentials server-side for an access token instead (docs/QA-CHECKLIST.md, gap 3).
-RUN cp .env.example .env.production && npm run build
+RUN npm run build
 
 FROM docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 # CVE-2026-111497 (brotli-libs < 1.2.1-r0, critical): patched as in platform's other nginx images

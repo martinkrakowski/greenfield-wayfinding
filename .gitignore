@@ -6,10 +6,9 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 
-# Environment and secrets (commit only .env.example)
+# Environment and secrets
 .env
 .env.*
-!.env.example
 *.local
 *.pem
 

@@ -14,7 +14,7 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 const TIERS: readonly TrafficTier[] = ['low', 'medium', 'high']
 const GROUPS: Readonly<Record<string, DirectoryGroup>> = { shopping: 'Shopping', food: 'Food', services: 'Services' }
 
-/** The bundled need score of each tier (unchanged from the legacy venue). */
+/** The bundled need score of each tier (unchanged from the previous venue). */
 export const TIER_SCORE: Readonly<Record<TrafficTier, number>> = { low: 0.9, medium: 0.5, high: 0.1 }
 
 /** The demo weekly-feed triple (footfall, sales trend, months to lease expiry) of each tier. */
