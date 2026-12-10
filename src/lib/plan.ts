@@ -17,7 +17,7 @@ export function storeSlug(displayName: string): string {
 }
 
 /** One stop a planner proposes: which store, and what the shopper wants there ("toys", "lunch"). */
-export type PlanStop = { slug: string; need: string }
+export type PlanStop = { slug: string; need: string; /** A quieter store was chosen among equally good fits (on device), or a low-tier store (AI): shown as "Suggested by Greenfield". */ suggested?: boolean }
 
 /** What either planner returns. `home`: finish at the shopper's parking entrance. */
 export type PlanResult = {
@@ -26,6 +26,8 @@ export type PlanResult = {
   source: 'ai' | 'device'
   /** Short explanation shown above the proposal (AI prose, or a generated line on device). */
   summary: string
+  /** Needs the planner left out, each with the reason: "toys (closed)", "lunch (5-stop limit)". */
+  dropped?: string[]
 }
 
 /** At most this many store stops in one plan. */

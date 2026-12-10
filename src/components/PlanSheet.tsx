@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Button, CarIcon, CloseIcon, IconButton } from '../ui'
 
-export type PlanSheetStop = { slug: string; name: string; need: string; walk?: string }
+export type PlanSheetStop = { slug: string; name: string; need: string; walk?: string; suggested?: boolean }
 
 export type PlanSheetProposal = {
   summary: string
@@ -179,7 +179,10 @@ export function PlanSheet({ busy, streamed, proposal, onSubmit, onSwap, onRemove
                   <li key={`${stop.slug}-${i}`} className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2">
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-tint text-[13px] font-bold text-brand-on-tint">{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold text-text-emphasis">{stop.name}</p>
+                      <p className="flex items-center gap-2">
+                        <span className="min-w-0 truncate text-[15px] font-semibold text-text-emphasis">{stop.name}</span>
+                        {stop.suggested ? <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">Suggested by Greenfield</span> : null}
+                      </p>
                       <p className="truncate text-[13px] text-text-muted">
                         for {stop.need}
                         {stop.walk ? ` · ${stop.walk}` : ''}

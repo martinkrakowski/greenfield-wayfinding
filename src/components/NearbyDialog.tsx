@@ -20,6 +20,8 @@ export type TripProgress = {
 
 type Props = {
   hereLabel: string
+  /** Time used for offers that run only in a window. */
+  now: Date
   restroom?: NearbyItem
   nearby: NearbyItem[]
   /** The bookmarked parking entrance, when one is on the map. */
@@ -38,7 +40,7 @@ type Props = {
  */
 // The ::backdrop colour is a literal (slate-900 at 40%): in some browsers ::backdrop doesn't
 // inherit custom properties, so the scrim token wouldn't apply.
-export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, onBackToCar, onClose, trip }: Readonly<Props>) {
+export function NearbyDialog({ hereLabel, now, restroom, nearby, parkedLabel, onGo, onBackToCar, onClose, trip }: Readonly<Props>) {
   // On a trip every way out (Esc, backdrop, Close) continues it, so the shopper is never left
   // with an active trip and no route on screen.
   const dismiss = trip ? trip.onContinue : onClose
@@ -115,7 +117,7 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
                     className="flex min-h-11 w-full items-center gap-3 rounded-md px-1 py-2 text-left transition-colors hover:bg-surface-2"
                   >
                     <GroupDot group={n.store.group} />
-                    <NearbyLabel item={n} />
+                    <NearbyLabel item={n} now={now} />
                     <span className="shrink-0 text-sm text-text-muted">{formatWalk(n.distance, walkSpeed)}</span>
                     <NextIcon className="text-text-muted" />
                   </button>
@@ -146,14 +148,14 @@ export function NearbyDialog({ hereLabel, restroom, nearby, parkedLabel, onGo, o
 }
 
 /** A nearby store's name, with a Sponsored tag for a paid placement and its current offer or event. */
-function NearbyLabel({ item }: Readonly<{ item: NearbyItem }>) {
+function NearbyLabel({ item, now }: Readonly<{ item: NearbyItem; now: Date }>) {
   return (
     <span className="min-w-0 flex-1">
       <span className="flex items-center gap-2">
         <span className="truncate text-base text-text-primary">{item.store.displayName}</span>
         {item.featured ? <SponsoredTag /> : null}
       </span>
-      <PromoLine storeName={item.store.displayName} />
+      <PromoLine storeName={item.store.displayName} now={now} />
     </span>
   )
 }

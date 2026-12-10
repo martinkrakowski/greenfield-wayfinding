@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { listings, promoFor, sponsoredStores, type Listing } from '../config/promotions'
+import { activeAt, inDateWindow, listings, promoFor, sponsoredStores, windowLabel, type Listing } from '../config/promotions'
 import { formatTime, mallClock, openStatus, opensLabel } from '../lib/hours'
 import type { Store } from '../lib/stores'
 import { CloseIcon, IconButton, NextIcon, TagIcon, cn } from '../ui'
@@ -57,6 +57,7 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose }: Readonly<Pr
     for (const l of listings) {
       const store = byName.get(l.store)
       if (!store) continue // not on the map: never list a deal nobody can be routed to
+      if (!inDateWindow(l, now)) continue // ended, or not started yet
       // An event on another day isn't affected by the store being shut right now.
       const laterEvent = l.kind === 'event' && l.day !== undefined && l.day !== today
       const st = hoursOn && !laterEvent ? openStatus(store.displayName, now) : undefined
@@ -145,7 +146,7 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose }: Readonly<Pr
                       <SponsoredTag />
                     </span>
                     <span className="text-[13px] text-text-muted">{s.category}</span>
-                    {promoFor(s.displayName)?.promo ? <span className="text-[13px] text-brand-on-tint">{promoFor(s.displayName)?.promo?.text}</span> : null}
+                    {promoFor(s.displayName)?.promo && activeAt(promoFor(s.displayName)!.promo!, now) ? <span className="text-[13px] text-brand-on-tint">{promoFor(s.displayName)?.promo?.text}</span> : null}
                   </button>
                 </li>
               ))}
@@ -161,7 +162,7 @@ export function DealsDialog({ stores, now, hoursOn, onGo, onClose }: Readonly<Pr
               <ul className={cn(k === 'coupon' ? 'grid gap-2' : 'divide-y divide-border')}>
                 {items.map((r) => (
                   <li key={r.listing.id}>
-                    {k === 'coupon' ? <CouponCard row={r} onGo={go} /> : <ListingRow row={r} today={today} onGo={go} />}
+                    {k === 'coupon' ? <CouponCard row={r} now={now} onGo={go} /> : <ListingRow row={r} today={today} now={now} onGo={go} />}
                   </li>
                 ))}
               </ul>
@@ -194,7 +195,7 @@ function eventDayLabel(day: number, today: number): string {
 }
 
 /** An event or offer: a date block (events) or the store's dot, the title, the store, and when. */
-function ListingRow({ row, today, onGo }: Readonly<{ row: Row; today: number; onGo: (s: Store) => void }>) {
+function ListingRow({ row, today, now, onGo }: Readonly<{ row: Row; today: number; now: Date; onGo: (s: Store) => void }>) {
   const { listing: l, store, closedText } = row
   const isEvent = l.kind === 'event' && l.day !== undefined
   const dayLabel = isEvent ? eventDayLabel(l.day!, today) : ''
@@ -214,7 +215,7 @@ function ListingRow({ row, today, onGo }: Readonly<{ row: Row; today: number; on
         <span className="block text-[15px] font-semibold text-text-emphasis">{l.title}</span>
         <span className="block truncate text-[13px] text-text-secondary">
           {store.displayName}
-          {l.ends ? ` · ${l.ends}` : ''}
+          {windowLabel(l, now) ? ` · ${windowLabel(l, now)}` : ''}
         </span>
         {l.detail ? <span className="block text-[13px] text-text-muted">{l.detail}</span> : null}
         {closedText ? <span className="block text-[12px] font-medium text-text-muted">Closed now · {closedText}</span> : null}
@@ -225,7 +226,7 @@ function ListingRow({ row, today, onGo }: Readonly<{ row: Row; today: number; on
 }
 
 /** A coupon looks like one: a ticket with a dashed tear line, the code to show at the till, and directions. */
-function CouponCard({ row, onGo }: Readonly<{ row: Row; onGo: (s: Store) => void }>) {
+function CouponCard({ row, now, onGo }: Readonly<{ row: Row; now: Date; onGo: (s: Store) => void }>) {
   const { listing: l, store, closedText } = row
   return (
     <div className={cn('flex overflow-hidden rounded-lg border border-border', closedText && 'opacity-60')}>
@@ -233,7 +234,7 @@ function CouponCard({ row, onGo }: Readonly<{ row: Row; onGo: (s: Store) => void
         <p className="text-[15px] font-semibold text-text-emphasis">{l.title}</p>
         <p className="truncate text-[13px] text-text-secondary">
           {store.displayName}
-          {l.ends ? ` · ${l.ends}` : ''}
+          {windowLabel(l, now) ? ` · ${windowLabel(l, now)}` : ''}
         </p>
         {l.detail ? <p className="text-[12px] text-text-muted">{l.detail}</p> : null}
         {closedText ? <p className="text-[12px] font-medium text-text-muted">Closed now · {closedText}</p> : null}

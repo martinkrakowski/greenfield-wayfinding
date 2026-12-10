@@ -15,8 +15,8 @@ export type Intent = {
   discoverHint: string
   /** Which stores fit; omitted means any store (browsing). */
   fits?: (s: Store) => boolean
-  /** Quick errand: no Discover strip at all. */
-  hideDiscover?: boolean
+  /** Quick errand: Discover shows at most this many cards (the nearest open quiet store), not a strip. */
+  discoverLimit?: number
 }
 
 const sellsAny = (s: Store, words: string[]) => s.sells.some((item) => words.some((w) => item.toLowerCase().includes(w)))
@@ -26,7 +26,7 @@ export const INTENTS: readonly Intent[] = [
   { id: 'bite', label: 'Grab a bite', emoji: '🍽', discoverHint: 'Quieter places to eat', fits: (s) => s.group === 'Food' },
   { id: 'gift', label: 'Find a gift', emoji: '🎁', discoverHint: 'Gift ideas from local shops', fits: (s) => sellsAny(s, ['gift', 'jewel', 'candle', 'beauty']) },
   { id: 'kids', label: 'For the kids', emoji: '🧸', discoverHint: 'Treats and crafts for kids', fits: (s) => sellsAny(s, ['toy', 'craft', 'candy', 'sweets']) },
-  { id: 'errand', label: 'Quick errand', emoji: '⚡', discoverHint: '', hideDiscover: true },
+  { id: 'errand', label: 'Quick errand', emoji: '⚡', discoverHint: 'Nearest quiet shop', discoverLimit: 1 },
 ]
 
 export function intentById(id: string | undefined): Intent | undefined {

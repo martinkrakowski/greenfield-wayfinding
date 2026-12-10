@@ -29,7 +29,7 @@ const FILLER = new Set([
 const NO_MATCH = 'I couldn’t match that to a store. Try naming what you need, like “toys” or “lunch”.'
 
 type Kind = 'meal' | 'gift' | 'search'
-type Found = { need: string; store: Store }
+type Found = { need: string; store: Store; suggested?: boolean }
 type Ctx = { stores: Store[]; now: Date; respectHours: boolean; taken: Set<string> }
 
 /** Clause boundaries: punctuation, line breaks and "then". "and" is handled separately, only when needed. */
@@ -55,9 +55,11 @@ function available(s: Store, ctx: Ctx): boolean {
 /**
  * Stores matching a query by name, category or what they sell (searchStores). Name and category hits
  * come first; then stores with more items matching the query, so Gamespot's three toy items beat a
- * store with one; then, among equal fits, quieter stores (config/traffic).
+ * store with one; then, among equal fits, quieter stores (config/traffic). `fit` is the part of the
+ * rank before the traffic tie-break.
  */
-function searchCandidates(query: string, stores: Store[]): Store[] {
+type Ranked = { s: Store; fit: string }
+function rankedSearch(query: string, stores: Store[]): Ranked[] {
   const q = query.toLowerCase().trim()
   if (!q) return []
   const parts = q.split(/\s+/)
@@ -66,16 +68,39 @@ function searchCandidates(query: string, stores: Store[]): Store[] {
   return searchStores(stores, q)
     .map((s, i) => ({ s, i, tier: nameHit(s) ? 0 : 1, n: itemScore(s) }))
     .sort((a, b) => a.tier - b.tier || b.n - a.n || trafficRank(a.s) - trafficRank(b.s) || a.i - b.i)
-    .map((x) => x.s)
+    .map((x) => ({ s: x.s, fit: `${x.tier}:${x.n}` }))
+}
+
+function searchCandidates(query: string, stores: Store[]): Store[] {
+  return rankedSearch(query, stores).map((r) => r.s)
+}
+
+/**
+ * The first available candidate, and whether it was a quieter pick among equal fits: another
+ * available store with the same fit but more traffic came after it. That is the tie-break the
+ * shopper never sees, so the plan says so ("Suggested by Greenfield").
+ */
+function pickFrom(ranked: Ranked[], ctx: Ctx): { store: Store; suggested: boolean } | undefined {
+  const hit = ranked.find((r) => available(r.s, ctx))
+  if (!hit) return undefined
+  const suggested = ranked.some((r) => r !== hit && r.fit === hit.fit && available(r.s, ctx) && trafficRank(r.s) > trafficRank(hit.s))
+  return { store: hit.s, suggested }
 }
 
 /** Food stores, those selling the meal word first. */
-function mealCandidates(need: string, stores: Store[]): Store[] {
+function rankedMeals(need: string, stores: Store[]): Ranked[] {
   const food = stores.filter((s) => s.group === 'Food')
   const matching = food.filter((s) => s.sells.some((item) => item.toLowerCase().includes(need)))
   // Among equally good fits, the quieter place first: it's the visit that helps the mall most.
   const quiet = (a: Store, b: Store) => trafficRank(a) - trafficRank(b)
-  return [...[...matching].sort(quiet), ...food.filter((s) => !matching.includes(s)).sort(quiet)]
+  return [
+    ...[...matching].sort(quiet).map((s) => ({ s, fit: 'sells' })),
+    ...food.filter((s) => !matching.includes(s)).sort(quiet).map((s) => ({ s, fit: 'food' })),
+  ]
+}
+
+function mealCandidates(need: string, stores: Store[]): Store[] {
+  return rankedMeals(need, stores).map((r) => r.s)
 }
 
 /** Gift stores: those selling gifts first, then jewelry, beauty and candle stores. */
@@ -94,8 +119,8 @@ function resolveWhole(text: string, ctx: Ctx): Found | undefined {
   const ws = words(text)
   if (ws.length === 0) return undefined
   const q = ws.join(' ')
-  const hit = searchCandidates(q, ctx.stores).find((s) => available(s, ctx))
-  return hit ? { need: q, store: hit } : undefined
+  const hit = pickFrom(rankedSearch(q, ctx.stores), ctx)
+  return hit ? { need: q, ...hit } : undefined
 }
 
 /** A clause on its own: whole remainder, then each word alone, then the meal and gift keyword rules. */
@@ -103,14 +128,14 @@ function resolveClause(text: string, ctx: Ctx): Found | undefined {
   const whole = resolveWhole(text, ctx)
   if (whole) return whole
   for (const w of words(text)) {
-    const hit = searchCandidates(w, ctx.stores).find((s) => available(s, ctx))
-    if (hit) return { need: w, store: hit }
+    const hit = pickFrom(rankedSearch(w, ctx.stores), ctx)
+    if (hit) return { need: w, ...hit }
   }
   const meal = MEAL.exec(text)
   if (meal) {
     const need = mealNeed(meal[1] ?? meal[0] ?? '')
-    const hit = mealCandidates(need, ctx.stores).find((s) => available(s, ctx))
-    if (hit) return { need, store: hit }
+    const hit = pickFrom(rankedMeals(need, ctx.stores), ctx)
+    if (hit) return { need, ...hit }
   }
   if (GIFT.test(text)) {
     const hit = giftCandidates(ctx.stores).find((s) => available(s, ctx))
@@ -156,6 +181,7 @@ export function planOnDevice(text: string, stores: Store[], now: Date, opts?: { 
   const ctx: Ctx = { stores, now, respectHours: opts?.respectHours !== false, taken: new Set() }
   const stops: PlanStop[] = []
   const named: { need: string; name: string }[] = []
+  const dropped: string[] = []
   let home = false
 
   for (let seg of text.split(BOUNDARY).map((c) => c.trim()).filter(Boolean)) {
@@ -163,15 +189,31 @@ export function planOnDevice(text: string, stores: Store[], now: Date, opts?: { 
       home = true
       seg = seg.replace(LEAVE_ALL, ' ')
     }
-    if (stops.length >= MAX_STOPS || words(seg).length === 0) continue
-    for (const f of resolveSegment(seg, ctx)) {
-      if (stops.length >= MAX_STOPS) break
-      stops.push({ slug: storeSlug(f.store.displayName), need: f.need })
+    const need = words(seg).join(' ')
+    if (!need) continue
+    if (stops.length >= MAX_STOPS) {
+      dropped.push(`${need} (${MAX_STOPS}-stop limit)`)
+      continue
+    }
+    const found = resolveSegment(seg, ctx)
+    for (const f of found) {
+      if (stops.length >= MAX_STOPS) {
+        dropped.push(`${f.need} (${MAX_STOPS}-stop limit)`)
+        continue
+      }
+      stops.push({ slug: storeSlug(f.store.displayName), need: f.need, ...(f.suggested ? { suggested: true } : {}) })
       named.push({ need: f.need, name: f.store.displayName })
     }
+    // Nothing open matched: say so if a closed store would have, rather than dropping the need silently.
+    if (found.length === 0 && ctx.respectHours && resolveSegment(seg, { ...ctx, respectHours: false, taken: new Set(ctx.taken) }).length > 0) dropped.push(`${need} (closed)`)
   }
 
-  return { stops, home, source: 'device', summary: summarize(named, home) }
+  return { stops, home, source: 'device', summary: summarize(named, home), dropped }
+}
+
+/** "Left out: toys (closed), lunch (5-stop limit)", or undefined when nothing was dropped. */
+export function leftOutNotice(dropped: readonly string[] | undefined): string | undefined {
+  return dropped && dropped.length > 0 ? `Left out: ${dropped.join(', ')}` : undefined
 }
 
 /**

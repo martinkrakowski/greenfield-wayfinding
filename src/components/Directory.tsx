@@ -117,7 +117,7 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               </EmptyNote>
             ) : (
               <>
-                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} distanceOf={distanceOf} sponsor={sponsor} onSelect={onSelect} />
+                <ListTop query={query} intent={intent} onIntentChange={onIntentChange} loopCard={loopCard} discover={discover} distanceOf={distanceOf} sponsor={sponsor} now={now} onSelect={onSelect} />
                 <ul className="space-y-0.5">
                   {results.map((s) => (
                     <li key={s.id}>
@@ -213,18 +213,19 @@ type ListTopProps = {
   discover: Store[]
   distanceOf?: (s: Store) => number
   sponsor?: Store
+  now: Date
   onSelect: (s: Store) => void
 }
 
 /** Above the A–Z list, when not searching: the intent chips, the browsing loop, Discover, then the sponsored slot. */
-function ListTop({ query, intent, onIntentChange, loopCard, discover, distanceOf, sponsor, onSelect }: Readonly<ListTopProps>) {
+function ListTop({ query, intent, onIntentChange, loopCard, discover, distanceOf, sponsor, now, onSelect }: Readonly<ListTopProps>) {
   const browsing = !query && intent?.id === 'browse'
   return (
     <>
       {!query && onIntentChange ? <IntentChips intent={intent} onChange={onIntentChange} /> : null}
       {browsing && loopCard ? loopCard : null}
-      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} distanceOf={distanceOf} onSelect={onSelect} /> : null}
-      {sponsor ? <SponsoredRow store={sponsor} onSelect={onSelect} /> : null}
+      {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} distanceOf={distanceOf} now={now} onSelect={onSelect} /> : null}
+      {sponsor ? <SponsoredRow store={sponsor} now={now} onSelect={onSelect} /> : null}
     </>
   )
 }
@@ -248,7 +249,7 @@ function StoreRow({ store, item, closed, onSelect }: Readonly<{ store: Store; it
 }
 
 /** The paid slot above the A–Z list: a subtle tint, a Sponsored tag and the tenant's current promo. */
-function SponsoredRow({ store, onSelect }: Readonly<{ store: Store; onSelect: (s: Store) => void }>) {
+function SponsoredRow({ store, now, onSelect }: Readonly<{ store: Store; now: Date; onSelect: (s: Store) => void }>) {
   return (
     <button
       type="button"
@@ -261,7 +262,7 @@ function SponsoredRow({ store, onSelect }: Readonly<{ store: Store; onSelect: (s
           <span className="truncate text-base text-text-primary">{store.displayName}</span>
           <SponsoredTag />
         </span>
-        <PromoLine storeName={store.displayName} />
+        <PromoLine storeName={store.displayName} now={now} />
       </span>
       <span className="max-w-[35%] shrink-0 truncate text-sm text-text-muted">{store.category}</span>
     </button>
@@ -273,16 +274,34 @@ function SponsoredRow({ store, onSelect }: Readonly<{ store: Store; onSelect: (s
  * the mall's problem (traffic piling up at the anchors), so it sits where every visitor starts.
  * Shoppers see "local shops", never "low traffic".
  */
-function DiscoverStrip({ stores, hint, distanceOf, onSelect }: Readonly<{ stores: Store[]; hint?: string; distanceOf?: (s: Store) => number; onSelect: (s: Store) => void }>) {
+function DiscoverStrip({ stores, hint, distanceOf, now, onSelect }: Readonly<{ stores: Store[]; hint?: string; distanceOf?: (s: Store) => number; now: Date; onSelect: (s: Store) => void }>) {
   const walkSpeed = useWalkSpeed()
+  const [why, setWhy] = useState(false)
   return (
     <section aria-labelledby="discover-title" className="mb-2">
       <div className="flex items-baseline justify-between px-2 pt-1">
         <h3 id="discover-title" className="text-[11px] font-semibold tracking-eyebrow text-text-muted uppercase">
-          Discover
+          Suggested by Greenfield
         </h3>
-        <span className="text-[12px] text-text-muted">{hint || 'Local shops worth the walk'}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="truncate text-[12px] text-text-muted">{hint || 'Local shops worth the walk'}</span>
+          <button
+            type="button"
+            aria-label="Why these shops?"
+            aria-expanded={why}
+            aria-controls="discover-why"
+            onClick={() => setWhy((v) => !v)}
+            className="grid size-6 shrink-0 place-items-center rounded-full border border-border-control text-[12px] font-semibold text-text-secondary hover:bg-surface-2"
+          >
+            i
+          </button>
+        </span>
       </div>
+      {why ? (
+        <p id="discover-why" className="px-2 pt-1 text-[12px] text-text-muted">
+          Greenfield highlights smaller local shops. Stores don’t pay to appear here.
+        </p>
+      ) : null}
       <ul className="mt-1.5 flex snap-x gap-2 overflow-x-auto px-2 pb-1 [scrollbar-width:none]">
         {stores.map((s) => (
           <li key={s.id} className="snap-start">
@@ -302,7 +321,7 @@ function DiscoverStrip({ stores, hint, distanceOf, onSelect }: Readonly<{ stores
                 {s.category}
                 {distanceOf ? ` · ${formatWalk(distanceOf(s), walkSpeed)} walk` : ''}
               </span>
-              <PromoLine storeName={s.displayName} />
+              <PromoLine storeName={s.displayName} now={now} />
             </button>
           </li>
         ))}
