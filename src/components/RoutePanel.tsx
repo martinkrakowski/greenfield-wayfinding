@@ -3,6 +3,7 @@ import type { Step, StepKind } from '../lib/steps'
 import { formatDistance, formatWalk } from '../lib/steps'
 import type { Store } from '../lib/stores'
 import { useWalkSpeed } from '../lib/settings'
+import { formatDetour } from '../lib/onTheWay'
 import { GroupDot } from './GroupDot'
 import { PromoLine, SponsoredTag } from './Promo'
 import { BackIcon, Button, CarIcon, FlagIcon, IconButton, NextIcon, StraightIcon, SwitchRow, TurnLeftIcon, TurnRightIcon, UTurnIcon, WalkIcon, cn } from '../ui'
@@ -40,6 +41,8 @@ type Props = {
   closedGate?: ClosedGateInfo
   /** Active trip: "Stop 2 of 4", and `next` the rest of the line ("Next: Taco Tuesday", "Last stop", "Then back to your car"). */
   tripStrip?: { index: number; total: number; next?: string }
+  /** One open store a short detour off this route: "Name · 40 seconds off your route · Add stop". */
+  onTheWay?: { name: string; detour: number; onAdd: () => void }
 }
 
 export function RoutePanel(p: Readonly<Props>) {
@@ -99,6 +102,15 @@ export function RoutePanel(p: Readonly<Props>) {
           </div>
         </div>
       )}
+
+      {p.onTheWay && !p.routeError && activeStep === null && !p.compact ? (
+        <div className="mx-4 mt-3 flex items-center gap-3 rounded-lg border border-brand-primary/30 px-4 py-2.5">
+          <div className="min-w-0 flex-1 text-[13px] leading-snug text-text-secondary">
+            <span className="font-semibold text-text-primary">{p.onTheWay.name}</span> · {formatDetour(p.onTheWay.detour, walkSpeed)} off your route
+          </div>
+          <Button onClick={p.onTheWay.onAdd}>Add stop</Button>
+        </div>
+      ) : null}
 
       {activeStep !== null || p.compact ? null : (
       <div className="mx-4 mt-3">
