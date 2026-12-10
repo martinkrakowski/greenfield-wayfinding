@@ -15,6 +15,7 @@ import { DealsDialog } from './components/DealsDialog'
 import { useCheckin } from './hooks/useCheckin'
 import { useIntent } from './hooks/useIntent'
 import { buildLoop } from './lib/loop'
+import { recentExposure, recordExposure } from './lib/exposure'
 import { LOOP_TRIP_TEXT, noteSource, resolveSource, takeSource, type Source } from './lib/metrics'
 import { useMeasure } from './lib/useMeasure'
 import { trafficTier } from './config/traffic'
@@ -33,7 +34,7 @@ import { useNow } from './lib/useNow'
 import { hoursLineFor, mallDay, openStatus, opensLabel } from './lib/hours'
 import { clearVisits, recordVisit } from './lib/history'
 import { clearTrips, firstPendingStore, isTripTarget, newTripId, tripStripFor } from './lib/trips'
-import type { Trip } from './lib/plan'
+import { storeSlug, type Trip } from './lib/plan'
 import { SettingsProvider, useSettings, useWalkSpeed } from './lib/settings'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TripsList } from './components/TripsList'
@@ -160,7 +161,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const pick = useCallback((s: Store) => {
     // The surface that noted itself just before this call; a trip's later stops keep the trip's surface.
     sourceRef.current = resolveSource(takeSource(), activeTrip ? tripSourceRef.current : undefined)
-    if (s.kind !== 'parking') track({ type: 'selection', source: sourceRef.current })
+    if (s.kind !== 'parking') track({ type: 'selection', source: sourceRef.current, store: storeSlug(s.displayName) })
     setSelected(s)
     // A new selection starts at the overview, so the visit effect can't fire for the previous route's last step.
     setActiveStep(null)
@@ -216,12 +217,14 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const browseLoop = useMemo(() => {
     if (!nudged || intent?.id !== 'browse' || !origin) return undefined
     const isOpen = (s: Store) => !settings.respectHours || openStatus(s.displayName, now).open
-    return buildLoop(mapData, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedDoor, { exclude: arrivedAt?.id, seed: mallDay(now) })
+    return buildLoop(mapData, stores, origin, isOpen, LOOP_BUDGET_MIN * 60 * walkSpeed, parkedDoor, { exclude: arrivedAt?.id, seed: mallDay(now), exposure: recentExposure() })
   }, [nudged, intent, origin, mapData, stores, settings.respectHours, now, walkSpeed, parkedDoor, arrivedAt])
   const distanceFromHere = useCallback((s: Store) => (origin ? distanceBetween(mapData, origin, s.space) : Infinity), [origin, mapData])
   const startLoop = useCallback(() => {
     if (!browseLoop) return
     track({ type: 'loop_started' })
+    for (const s of browseLoop.stops) track({ type: 'impression', store: storeSlug(s.displayName) })
+    recordExposure(browseLoop.stops)
     noteSource('loop')
     startTrip({
       id: newTripId(),
@@ -272,7 +275,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
       return
     }
     setArrivedAt(selected)
-    if (stores.some((s) => s.id === selected.id)) track({ type: 'arrival', source: sourceRef.current, quiet: trafficTier(selected) === 'low' })
+    if (stores.some((s) => s.id === selected.id)) track({ type: 'arrival', source: sourceRef.current, quiet: trafficTier(selected) === 'low', store: storeSlug(selected.displayName) })
     if (stores.some((s) => s.id === selected.id)) setVisits(recordVisit(selected.id))
     if (activeTrip) {
       // On a trip: this stop is done. Show the "Stop done" card with what's nearby; its Continue

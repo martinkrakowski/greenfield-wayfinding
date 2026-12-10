@@ -182,8 +182,9 @@ export function readMetrics(store: Store | undefined = deviceStorage()): Metrics
 
 /** One event as the API takes it. No free text: every field is an enum or a flag. */
 export type TrackedEvent =
-  | { type: 'selection'; source: Source }
-  | { type: 'arrival'; source: Source; quiet: boolean }
+  | { type: 'selection'; source: Source; store?: string }
+  | { type: 'arrival'; source: Source; quiet: boolean; store?: string }
+  | { type: 'impression'; store: string }
   | { type: 'discover_tap' | 'loop_started' | 'loop_completed' | 'trip_abandoned' }
   | { type: 'intent'; intent: IntentId }
   | { type: 'route_variant'; route: RouteKind }
