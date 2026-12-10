@@ -7,7 +7,9 @@ import { EntrancePicker } from './EntrancePicker'
 import { GroupDot } from './GroupDot'
 import { PromoLine, SponsoredTag } from './Promo'
 import { DIRECTORY_SPONSOR } from '../config/promotions'
-import { trafficTier } from '../config/traffic'
+import { trafficRank, trafficTier } from '../config/traffic'
+import type { Intent, IntentId } from '../config/intents'
+import { IntentChips } from './IntentChips'
 
 const GROUPS: (CategoryGroup | 'All')[] = ['All', 'Shopping', 'Food', 'Services']
 
@@ -36,10 +38,15 @@ type Props = {
   hoursOn?: boolean
   /** Pinned under the list: the demo-time badge and the Demo settings link. */
   footer?: ReactNode
+  /** "What brings you in?": the visit's intent, which retargets Discover. */
+  intent?: Intent
+  onIntentChange?: (id: IntentId | undefined) => void
+  /** Shown at the top of Discover when browsing: the suggested loop. */
+  loopCard?: ReactNode
 }
 
 /** Search-first directory: search row, category chips, "N places · from X", then the A–Z list. */
-export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer }: Readonly<Props>) {
+export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, onOpenShopped, tripsCount = 0, onOpenTrips, onOpenPlanner, parkedId, onParkedChange, collapsed = false, onToggleCollapsed, banner, now, hoursOn = true, footer, intent, onIntentChange, loopCard }: Readonly<Props>) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<CategoryGroup | 'All'>('All')
 
@@ -58,16 +65,20 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
   }, [stores, query, group, hoursOn, now])
 
   // Discover: the quiet tenants the mall wants to send people to, open now, in the current category.
-  // The order rotates daily so each gets its turn at the front of the strip.
+  // With an intent it narrows to stores that fit the visit, quiet first then steady (never the
+  // anchors). The order rotates daily so each gets its turn at the front of the strip.
   const discover = useMemo(() => {
-    if (query) return []
-    const quiet = stores.filter(
-      (s) => trafficTier(s.displayName) === 'low' && (group === 'All' || s.group === group) && (!hoursOn || openStatus(s.displayName, now).open),
-    )
-    if (quiet.length === 0) return []
-    const shift = Math.floor(now.getTime() / 86_400_000) % quiet.length
-    return [...quiet.slice(shift), ...quiet.slice(0, shift)]
-  }, [stores, query, group, hoursOn, now])
+    if (query || intent?.hideDiscover) return []
+    const open = (s: Store) => (group === 'All' || s.group === group) && (!hoursOn || openStatus(s.displayName, now).open)
+    const fits = intent?.fits
+    const picked = fits
+      ? stores.filter((s) => open(s) && fits(s) && trafficTier(s.displayName) !== 'high' && s.group !== 'Services')
+      : stores.filter((s) => open(s) && trafficTier(s.displayName) === 'low')
+    if (picked.length === 0) return []
+    const shift = Math.floor(now.getTime() / 86_400_000) % picked.length
+    const rotated = [...picked.slice(shift), ...picked.slice(0, shift)]
+    return fits ? rotated.sort((a, b) => trafficRank(a.displayName) - trafficRank(b.displayName)) : rotated
+  }, [stores, query, group, hoursOn, now, intent])
 
   const count = results.length === 1 ? '1 place' : `${results.length} places`
 
@@ -167,7 +178,9 @@ export function Directory({ stores, onSelect, onSearchFocus, shoppedCount = 0, o
               </EmptyNote>
             ) : (
               <>
-              {discover.length > 0 ? <DiscoverStrip stores={discover} onSelect={onSelect} /> : null}
+              {!query && onIntentChange ? <IntentChips intent={intent} onChange={onIntentChange} /> : null}
+              {!query && loopCard && intent?.id === 'browse' ? loopCard : null}
+              {discover.length > 0 ? <DiscoverStrip stores={discover} hint={intent?.discoverHint} onSelect={onSelect} /> : null}
               {sponsor ? <SponsoredRow store={sponsor} onSelect={onSelect} /> : null}
               <ul className="space-y-0.5">
                 {results.map((s) => (
@@ -230,14 +243,14 @@ function SponsoredRow({ store, onSelect }: Readonly<{ store: Store; onSelect: (s
  * the mall's problem (traffic piling up at the anchors), so it sits where every visitor starts.
  * Shoppers see "local shops", never "low traffic".
  */
-function DiscoverStrip({ stores, onSelect }: Readonly<{ stores: Store[]; onSelect: (s: Store) => void }>) {
+function DiscoverStrip({ stores, hint, onSelect }: Readonly<{ stores: Store[]; hint?: string; onSelect: (s: Store) => void }>) {
   return (
     <section aria-labelledby="discover-title" className="mb-2">
       <div className="flex items-baseline justify-between px-2 pt-1">
         <h3 id="discover-title" className="text-[11px] font-semibold tracking-eyebrow text-text-muted uppercase">
           Discover
         </h3>
-        <span className="text-[12px] text-text-muted">Local shops worth the walk</span>
+        <span className="text-[12px] text-text-muted">{hint || 'Local shops worth the walk'}</span>
       </div>
       <ul className="mt-1.5 flex snap-x gap-2 overflow-x-auto px-2 pb-1 [scrollbar-width:none]">
         {stores.map((s) => (

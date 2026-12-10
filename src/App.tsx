@@ -12,6 +12,7 @@ import { ShoppedList } from './components/ShoppedList'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { AboutDialog } from './components/AboutDialog'
 import { DealsDialog } from './components/DealsDialog'
+import { useIntent } from './hooks/useIntent'
 import { listings } from './config/promotions'
 import { about } from './config/about'
 import { alternativesTo, hereTarget, makeHere, nearbyStores, nearestRestroom, parkingDestination } from './lib/here'
@@ -85,6 +86,7 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [dealsOpen, setDealsOpen] = useState(false)
+  const { intent, setIntent } = useIntent()
   const [collapsed, setCollapsed] = useState(false)
   const [recenterKey, setRecenterKey] = useState(0)
   const mapActions = useRef<MapActions | null>(null)
@@ -326,6 +328,8 @@ function Wayfinder({ mapData }: { mapData: MapData }) {
         hoursOn={settings.respectHours}
         footer={<DemoFooter now={now} source={clockSource} onOpen={() => setSettingsOpen(true)} />}
         stores={stores}
+        intent={intent}
+        onIntentChange={setIntent}
         onSelect={select}
         onSearchFocus={() => (isDesktop ? setCollapsed(false) : setSnap('full'))}
         shoppedCount={shopped.length}
