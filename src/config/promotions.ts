@@ -16,10 +16,10 @@ export type TenantPromo = { sponsored?: boolean; promo?: Promo }
 
 export const promotions: Readonly<Record<string, TenantPromo>> = {
   'Bead Boutique': { sponsored: true, promo: { kind: 'event', text: 'Bracelet workshop, Sat 1 pm', days: [6] } },
-  'Soap Stop': { sponsored: true, promo: { kind: 'offer', text: '2 for 1 on bath bombs', days: [6] } },
+  'Soap Stop': { sponsored: true, promo: { kind: 'offer', text: '2 for 1 on bath bombs', days: [1, 6] } },
   "Vanessa's Craft Store": { promo: { kind: 'event', text: 'Kids’ craft hour, Sun 11 am', days: [0] } },
   "Lyn's Bakery": { sponsored: true, promo: { kind: 'offer', text: 'Free cookie with any coffee', until: '11:00' } },
-  'Paper and Stationary': { promo: { kind: 'offer', text: '20% off notebooks', ends: '2026-12-13' } },
+  'Paper and Stationary': { promo: { kind: 'offer', text: '20% off notebooks', ends: '2027-06-30' } },
   'Confectionary Goods': { promo: { kind: 'offer', text: 'Free sample at the counter' } },
 }
 
@@ -55,13 +55,13 @@ export const listings: readonly Listing[] = [
   { id: 'ev-beads', store: 'Bead Boutique', kind: 'event', title: 'Bracelet-making workshop', detail: 'All materials included. Ages 8 and up.', day: 6, time: '13:00' },
   { id: 'ev-craft', store: "Vanessa's Craft Store", kind: 'event', title: 'Kids’ craft hour', detail: 'Drop in, free. A grown-up stays with under-6s.', day: 0, time: '11:00' },
   { id: 'ev-bbq', store: 'The Korean BBQ Corner', kind: 'event', title: 'Kimchi tasting', detail: 'Three house kimchis, free while they last.', day: 5, time: '17:00' },
-  { id: 'of-soap', store: 'Soap Stop', kind: 'offer', title: '2 for 1 on bath bombs', days: [6] },
+  { id: 'of-soap', store: 'Soap Stop', kind: 'offer', title: '2 for 1 on bath bombs', days: [1, 6] },
   { id: 'of-lyn', store: "Lyn's Bakery", kind: 'offer', title: 'Free cookie with any coffee', until: '11:00' },
-  { id: 'of-paper', store: 'Paper and Stationary', kind: 'offer', title: '20% off notebooks', ends: '2026-12-13' },
+  { id: 'of-paper', store: 'Paper and Stationary', kind: 'offer', title: '20% off notebooks', ends: '2027-06-30' },
   { id: 'of-candy', store: 'Confectionary Goods', kind: 'offer', title: 'Free sample at the counter' },
-  { id: 'cp-thrift', store: "Dan's Thrift Shop", kind: 'coupon', title: '$5 off a $25 purchase', detail: 'One per visit. Not valid with other offers.', code: 'GREEN5', ends: '2026-12-31' },
-  { id: 'cp-taco', store: 'Taco Tuesday', kind: 'coupon', title: 'Free drink with any combo', detail: 'Dine-in or takeaway.', code: 'TACODRINK', ends: '2026-12-13' },
-  { id: 'cp-tools', store: "Ron's Construction Depot", kind: 'coupon', title: '15% off paint', detail: 'Excludes sale items.', code: 'PAINT15', ends: '2027-01-15' },
+  { id: 'cp-thrift', store: "Dan's Thrift Shop", kind: 'coupon', title: '$5 off a $25 purchase', detail: 'One per visit. Not valid with other offers.', code: 'GREEN5', ends: '2027-06-30' },
+  { id: 'cp-taco', store: 'Taco Tuesday', kind: 'coupon', title: 'Free drink with any combo', detail: 'Dine-in or takeaway.', code: 'TACODRINK', ends: '2027-06-30' },
+  { id: 'cp-tools', store: "Ron's Construction Depot", kind: 'coupon', title: '15% off paint', detail: 'Excludes sale items.', code: 'PAINT15', ends: '2027-06-30' },
 ]
 
 /** Sponsored merchants, in the order leasing sold them. */
