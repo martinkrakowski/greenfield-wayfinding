@@ -25,9 +25,14 @@ export function useOnTheWay(
     if (!accessible || !origin || !destination || candidates.length === 0) return
     let stale = false
     const leg = async (a: Door | Space, b: Door | Space) => !!(await mapData.getDirections(a, b, { accessible: true }))
-    firstWithPath(candidates, async (c) => (await leg(origin, c.store.space)) && (await leg(c.store.space, destination.space))).then((pick) => {
-      if (!stale) setFound({ from: candidates, pick })
-    })
+    firstWithPath(candidates, async (c) => (await leg(origin, c.store.space)) && (await leg(c.store.space, destination.space)))
+      .then((pick) => {
+        if (!stale) setFound({ from: candidates, pick })
+      })
+      // A failed directions lookup means no step-free suggestion, never an unhandled rejection.
+      .catch(() => {
+        if (!stale) setFound({ from: candidates, pick: undefined })
+      })
     return () => {
       stale = true
     }
