@@ -126,7 +126,8 @@ function cornersOf(venue: Venue, levelId: string): LngLat[] {
 export function fittingBearing(venue: Venue, levelId: string, bearing: number, view: { viewport: Viewport; padding: Padding; pitch: number }): number {
   const points = cornersOf(venue, levelId)
   const zoomAt = (deg: number): number => fitPoints(points, { ...view, bearing: deg }).zoom
-  const turned = [bearing - QUARTER_TURN, bearing + QUARTER_TURN].map((deg) => ({ deg: (deg + FULL_TURN) % FULL_TURN, zoom: zoomAt(deg) }))
-  const best = turned.reduce((a, b) => (b.zoom > a.zoom ? b : a))
+  const left = { deg: (bearing - QUARTER_TURN + FULL_TURN) % FULL_TURN, zoom: zoomAt(bearing - QUARTER_TURN) }
+  const right = { deg: (bearing + QUARTER_TURN + FULL_TURN) % FULL_TURN, zoom: zoomAt(bearing + QUARTER_TURN) }
+  const best = right.zoom > left.zoom ? right : left
   return best.zoom - zoomAt(bearing) >= TURN_MIN_ZOOM_GAIN ? best.deg : bearing
 }
