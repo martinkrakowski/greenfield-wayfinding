@@ -1,5 +1,5 @@
 import { Coordinate, type Door, type MapData, type Space } from '@mappedin/mappedin-js'
-import type { MapPoint, PlaceId } from '../types'
+import type { MapPoint } from '../types'
 
 /** The legacy map has one level. */
 export const MAIN_LEVEL = 'main'
@@ -7,8 +7,8 @@ export const MAIN_LEVEL = 'main'
 export type Place = Space | Door
 
 /** Every space and door of the map by id: the places a route can start, end or pass through. */
-export function placeIndex(mapData: MapData): Map<PlaceId, Place> {
-  const index = new Map<PlaceId, Place>()
+export function placeIndex(mapData: MapData): Map<string, Place> {
+  const index = new Map<string, Place>()
   for (const s of mapData.getByType('space') as Space[]) index.set(s.id, s)
   for (const d of mapData.getByType('door') as Door[]) index.set(d.id, d)
   return index

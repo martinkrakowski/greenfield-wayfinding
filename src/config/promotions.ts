@@ -6,9 +6,9 @@
 import { DAY_NAMES, formatTime, mallClock, mallDay } from '../lib/hours'
 
 import { pack } from './pack'
-import type { Listing, Promo, Schedule, TenantPromo } from '../venues/types'
+import type { Listing, Schedule, TenantPromo } from '../venues/types'
 
-export type { Listing, Promo, Schedule, TenantPromo }
+export type { Listing, Promo, Schedule, TenantPromo } from '../venues/types'
 
 let promotions: Readonly<Record<string, TenantPromo>> = pack.promotions
 let allListings: readonly Listing[] = pack.listings

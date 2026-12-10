@@ -35,8 +35,8 @@ export function MapLayer({ places, stores, here, selected, route, steps, activeS
   const directions = route?.native as readonly Directions[] | undefined
   const spaceOf = useCallback((s: Store) => places.get(s.target) as Space, [places])
   const hereCenter = useMemo(() => {
-    const place = here ? places.get(here.kind === 'entrance' ? here.place : here.store.target) : undefined
-    return place?.center
+    const hereId = here?.kind === 'entrance' ? here.place : here?.store.target
+    return hereId ? places.get(hereId)?.center : undefined
   }, [here, places])
   const storesRef = useRef(stores)
   storesRef.current = stores
@@ -178,7 +178,7 @@ export function MapLayer({ places, stores, here, selected, route, steps, activeS
       if (here?.kind === 'store') {
         void mapView.Camera.focusOn(spaceOf(here.store), { screenOffsets: inset, duration: 900, bearing: 0, pitch: 0, maxZoomLevel: 19.5 })
       } else {
-        void mapView.Camera.focusOn(stores.map(spaceOf), { screenOffsets: inset, duration: 900, bearing: overviewBearing, pitch: 0 })
+        void mapView.Camera.focusOn(stores.map((x) => spaceOf(x)), { screenOffsets: inset, duration: 900, bearing: overviewBearing, pitch: 0 })
       }
     }, IDLE_DEBOUNCE_MS)
     return () => clearTimeout(t)

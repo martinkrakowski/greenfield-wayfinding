@@ -1,6 +1,6 @@
 import type { Directions, LocationProfile, MapData, Space } from '@mappedin/mappedin-js'
 import { cleanName } from '../../lib/stores'
-import type { LevelInfo, MapPoint, OccupantInfo, PlaceId, RawStep, RouteAnswer, RouteRequest, VenueSource, Walk, WalkRoute } from '../types'
+import type { LevelInfo, MapPoint, OccupantInfo, RawStep, RouteAnswer, RouteRequest, VenueSource, Walk, WalkRoute } from '../types'
 import { foldLeg, landmarkSpaces } from './fold'
 import { isSpace, MAIN_LEVEL, placeIndex, toPoint, type Place } from './places'
 
@@ -14,7 +14,7 @@ export function createLegacySource(mapData: MapData, id: string, name: string): 
   const occupantList = occupantsOf(mapData)
   const restroomIds = restroomsOf(mapData)
 
-  const walk = (from: PlaceId, to: PlaceId): Walk | undefined => {
+  const walk = (from: string, to: string): Walk | undefined => {
     const a = places.get(from)
     const b = places.get(to)
     if (!a || !b) return undefined
@@ -55,8 +55,8 @@ function occupantsOf(mapData: MapData): OccupantInfo[] {
 }
 
 /** Every restroom space on the map: spaces of restroom-category profiles, and spaces named as one. */
-function restroomsOf(mapData: MapData): PlaceId[] {
-  const out = new Set<PlaceId>()
+function restroomsOf(mapData: MapData): string[] {
+  const out = new Set<string>()
   for (const p of mapData.getByType('location-profile') as LocationProfile[]) {
     if (p.categories.some((c) => RESTROOM.test(c.name)) || RESTROOM.test(p.name)) p.spaces?.forEach((s) => out.add(s.id))
   }
@@ -102,7 +102,7 @@ function toRoute(mapData: MapData, directed: Directed, stepFree: boolean): WalkR
   }
 }
 
-async function routeBetween(mapData: MapData, places: ReadonlyMap<PlaceId, Place>, request: RouteRequest): Promise<RouteAnswer> {
+async function routeBetween(mapData: MapData, places: ReadonlyMap<string, Place>, request: RouteRequest): Promise<RouteAnswer> {
   const origin = places.get(request.origin)
   if (!origin) return { ok: false, reason: 'no-origin' }
   const destination = places.get(request.destination)

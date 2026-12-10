@@ -1,7 +1,7 @@
 import { isHighNeed } from '../config/traffic'
 import { venue } from '../config/venue'
 import { distanceBetween } from '../map/distance'
-import type { PlaceId, VenueSource } from '../map/types'
+import type { VenueSource } from '../map/types'
 import type { Store } from './stores'
 
 /** A scenic detour closer to the direct route than this is the same walk, so it is not offered. */
@@ -33,7 +33,7 @@ export function scenicLabel(extraM: number, speed: number): string {
 export function pickScenic(
   source: VenueSource,
   stores: readonly Store[],
-  origin: PlaceId,
+  origin: string,
   destination: Store,
   speed: number,
   corridorIds: readonly string[] = venue.corridors,

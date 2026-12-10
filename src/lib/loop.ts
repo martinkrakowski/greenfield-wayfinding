@@ -1,6 +1,6 @@
 import { isHighNeed, needScore } from '../config/traffic'
 import { distanceBetween } from '../map/distance'
-import type { PlaceId, VenueSource } from '../map/types'
+import type { VenueSource } from '../map/types'
 import { MAX_STOPS } from './plan'
 import type { Store } from './stores'
 
@@ -43,15 +43,15 @@ function pickNext(candidates: Candidate[], weight: (s: Store) => number, seed?: 
 export function buildLoop(
   source: VenueSource,
   stores: readonly Store[],
-  origin: PlaceId,
+  origin: string,
   isOpen: (s: Store) => boolean,
   budgetM: number,
-  returnTo?: PlaceId,
+  returnTo?: string,
   opts: { exclude?: string; seed?: number; exposure?: Readonly<Record<string, number>> } = {},
 ): Loop {
   const pool = stores.filter((s) => s.id !== opts.exclude && isHighNeed(s) && s.group !== 'Services' && isOpen(s))
   const stops: Store[] = []
-  let at: PlaceId = origin
+  let at: string = origin
   let walkM = 0
   while (stops.length < MAX_STOPS) {
     const candidates = pool

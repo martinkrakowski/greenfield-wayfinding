@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { PlaceId, VenueSource } from '../map/types'
+import type { VenueSource } from '../map/types'
 import type { TrackedEvent } from './metrics'
 import { pickScenic, type ScenicChoice } from './scenic'
 import { useWalkSpeed } from './settings'
@@ -24,7 +24,7 @@ export type ScenicState = {
 export function useScenic(
   source: VenueSource,
   stores: readonly Store[],
-  origin: PlaceId | undefined,
+  origin: string | undefined,
   destination: Store | undefined,
   nudged: boolean,
   track: (e: TrackedEvent) => void,

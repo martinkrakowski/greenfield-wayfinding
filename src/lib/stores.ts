@@ -1,10 +1,10 @@
 import { tenantRecord } from '../config/tenants'
-import type { LevelId, PlaceId, TrafficTier, VenueSource, WeekHours } from '../map/types'
+import type { TrafficTier, VenueSource, WeekHours } from '../map/types'
 import { storeSlug } from './plan'
 
 export type Store = {
   /** The occupant id. */
-  id: PlaceId
+  id: string
   name: string
   /** Display name without decorative emoji. */
   displayName: string
@@ -14,10 +14,10 @@ export type Store = {
   /** What the store sells (from tenant data), so search finds items, not just names. */
   sells: string[]
   /** Where to route to: a place id the venue source understands. */
-  target: PlaceId
+  target: string
   /** The store's own space, when it has one (the parking-entrance destination has none). */
-  spaceId?: PlaceId
-  levelId: LevelId
+  spaceId?: string
+  levelId: string
   /** Stable key shared by client and server (events, planner, report). */
   slug: string
   tier?: TrafficTier

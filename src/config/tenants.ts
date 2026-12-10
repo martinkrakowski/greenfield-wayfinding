@@ -5,11 +5,12 @@
  * register venue-neutral ones). In production they would come from Greenfield's leasing / tenant
  * system, not from code.
  */
-import type { DayHours, TrafficTier, WeekHours } from '../map/types'
+import type { DayHours, WeekHours } from '../map/types'
 import { pack } from './pack'
-import type { Need, TenantRecord } from '../venues/types'
+import type { TenantRecord } from '../venues/types'
 
-export type { DayHours, WeekHours, TrafficTier, Need, TenantRecord }
+export type { DayHours, WeekHours, TrafficTier } from '../map/types'
+export type { Need, TenantRecord } from '../venues/types'
 
 const h = (open: string, close: string): DayHours => ({ open, close })
 

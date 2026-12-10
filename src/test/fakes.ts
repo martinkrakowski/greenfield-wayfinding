@@ -1,4 +1,4 @@
-import type { PlaceId, VenueSource, Walk } from '../map/types'
+import type { VenueSource, Walk } from '../map/types'
 import { storeSlug } from '../lib/plan'
 import type { Store } from '../lib/stores'
 
@@ -26,7 +26,7 @@ const unavailable = (): never => {
 
 /** A source whose walks come from a table of "A|B" keys (metres, or a full Walk); pairs not listed are unreachable. */
 export function fakeSource(table: Record<string, number | Walk>): VenueSource {
-  const walk = (from: PlaceId, to: PlaceId): Walk | undefined => {
+  const walk = (from: string, to: string): Walk | undefined => {
     if (from === to) return { distanceM: 0, transferS: 0, levelChanges: 0 }
     const hit = table[`${from}|${to}`] ?? table[`${to}|${from}`]
     if (hit === undefined) return undefined

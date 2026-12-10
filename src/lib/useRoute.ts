@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { PlaceId, RouteFailure, VenueSource, WalkRoute } from '../map/types'
+import type { RouteFailure, VenueSource, WalkRoute } from '../map/types'
 import type { Store } from './stores'
 
 /**
@@ -17,7 +17,7 @@ const MESSAGES: Readonly<Record<RouteFailure, string>> = {
   failed: 'Something went wrong finding a route. Please try again.',
 }
 
-type Request = { origin: PlaceId; destination: Store; accessible: boolean; via?: Store }
+type Request = { origin: string; destination: Store; accessible: boolean; via?: Store }
 
 async function findRoute(source: VenueSource, { origin, destination, accessible, via }: Request): Promise<RouteState> {
   if (via) {
@@ -31,7 +31,7 @@ async function findRoute(source: VenueSource, { origin, destination, accessible,
 }
 
 /** The route from where the visitor is to the selected place; re-routes when any input changes. */
-export function useRoute(source: VenueSource, origin: PlaceId | undefined, destination: Store | undefined, accessible: boolean, via?: Store): RouteState {
+export function useRoute(source: VenueSource, origin: string | undefined, destination: Store | undefined, accessible: boolean, via?: Store): RouteState {
   const [state, setState] = useState<RouteState>(EMPTY)
 
   useEffect(() => {

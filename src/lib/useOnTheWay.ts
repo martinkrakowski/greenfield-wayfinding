@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { PlaceId, VenueSource } from '../map/types'
+import type { VenueSource } from '../map/types'
 import { firstWithPath, onTheWayCandidates, type OnTheWay } from './onTheWay'
 import type { Store } from './stores'
 
@@ -10,7 +10,7 @@ import type { Store } from './stores'
 export function useOnTheWay(
   source: VenueSource,
   stores: readonly Store[],
-  origin: PlaceId | undefined,
+  origin: string | undefined,
   destination: Store | undefined,
   isOpen: (s: Store) => boolean,
   accessible: boolean,
@@ -24,7 +24,7 @@ export function useOnTheWay(
   useEffect(() => {
     if (!accessible || !origin || !destination || candidates.length === 0) return
     let stale = false
-    const leg = async (a: PlaceId, b: PlaceId) => (await source.route({ origin: a, destination: b, stepFree: true })).ok
+    const leg = async (a: string, b: string) => (await source.route({ origin: a, destination: b, stepFree: true })).ok
     firstWithPath(candidates, async (c) => (await leg(origin, c.store.target)) && (await leg(c.store.target, destination.target)))
       .then((pick) => {
         if (!stale) setFound({ from: candidates, pick })

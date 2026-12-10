@@ -3,27 +3,24 @@ import type { Here } from '../lib/here'
 import type { Step } from '../lib/steps'
 import type { Store } from '../lib/stores'
 
-export type PlaceId = string
-export type LevelId = string
-
 /** Opening hours for one day, in 24h "HH:MM" venue-local time; null means closed all day. */
 export type DayHours = { open: string; close: string } | null
 /** Sunday-first, matching Date.getDay(). */
 export type WeekHours = [DayHours, DayHours, DayHours, DayHours, DayHours, DayHours, DayHours]
 export type TrafficTier = 'high' | 'medium' | 'low'
 
-export type MapPoint = { readonly position: readonly [lng: number, lat: number]; readonly levelId: LevelId }
-export type LevelInfo = { readonly id: LevelId; readonly ordinal: number; readonly name: string; readonly shortName: string }
+export type MapPoint = { readonly position: readonly [lng: number, lat: number]; readonly levelId: string }
+export type LevelInfo = { readonly id: string; readonly ordinal: number; readonly name: string; readonly shortName: string }
 /** A walk between two places. Transfer seconds (lifts, escalators) are kept apart from metres. */
 export type Walk = { readonly distanceM: number; readonly transferS: number; readonly levelChanges: number }
 
 export type OccupantInfo = {
-  id: PlaceId
+  id: string
   name: string
   categories: readonly string[]
   description: string
-  spaceId: PlaceId
-  levelId: LevelId
+  spaceId: string
+  levelId: string
   tier?: TrafficTier
   hours?: WeekHours
 }
@@ -35,7 +32,7 @@ export type RawStep = {
   kind: 'depart' | 'turn' | 'level-change' | 'arrive'
   turn?: 'left' | 'right' | 'back'
   landmark?: string
-  connector?: { type: 'stairs' | 'escalator' | 'elevator' | 'ramp'; name?: string; toLevelId: LevelId; direction: 'up' | 'down' }
+  connector?: { type: 'stairs' | 'escalator' | 'elevator' | 'ramp'; name?: string; toLevelId: string; direction: 'up' | 'down' }
   /** Metres walked from the previous step to reach this one. */
   distanceM: number
   /** Metres from the route start, across all legs. */
@@ -52,7 +49,7 @@ export type WalkRoute = {
   distanceM: number
   transferS: number
   stepFree: boolean
-  levelIds: readonly LevelId[]
+  levelIds: readonly string[]
   legs: number
   steps: readonly RawStep[]
   /** Opaque to everything outside the adapter. */
@@ -61,18 +58,18 @@ export type WalkRoute = {
 
 export type RouteAnswer = { ok: true; route: WalkRoute } | { ok: false; reason: RouteFailure }
 
-export type RouteRequest = { origin: PlaceId; destination: PlaceId; via?: PlaceId; stepFree: boolean }
+export type RouteRequest = { origin: string; destination: string; via?: string; stepFree: boolean }
 
 export interface VenueSource {
   readonly id: string
   readonly name: string
   readonly levels: readonly LevelInfo[]
-  readonly defaultLevelId: LevelId
+  readonly defaultLevelId: string
   occupants(): readonly OccupantInfo[]
-  restrooms(): readonly PlaceId[]
-  has(id: PlaceId): boolean
-  pointOf(id: PlaceId): MapPoint | undefined
-  walk(from: PlaceId, to: PlaceId, options?: { stepFree?: boolean }): Walk | undefined
+  restrooms(): readonly string[]
+  has(id: string): boolean
+  pointOf(id: string): MapPoint | undefined
+  walk(from: string, to: string, options?: { stepFree?: boolean }): Walk | undefined
   route(request: RouteRequest): Promise<RouteAnswer>
 }
 

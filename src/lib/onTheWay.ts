@@ -1,6 +1,6 @@
 import { isHighNeed } from '../config/traffic'
 import { distanceBetween } from '../map/distance'
-import type { PlaceId, VenueSource } from '../map/types'
+import type { VenueSource } from '../map/types'
 import { MAX_STOPS, type Trip } from './plan'
 import type { Store } from './stores'
 
@@ -25,7 +25,7 @@ export function highNeed(s: Store): boolean {
 export function onTheWayCandidates(
   source: VenueSource,
   stores: readonly Store[],
-  origin: PlaceId,
+  origin: string,
   destination: Store,
   isOpen: (s: Store) => boolean,
   exclude: ReadonlySet<string> = new Set(),

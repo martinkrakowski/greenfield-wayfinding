@@ -1,6 +1,6 @@
 import { NEED_PENALTY_K, needScore } from '../config/traffic'
 import { distanceBetween } from '../map/distance'
-import type { PlaceId, VenueSource } from '../map/types'
+import type { VenueSource } from '../map/types'
 import { pinFirst, placementFor, type PlacementBasis, type PlacementSession } from './placements'
 import { storeSlug } from './plan'
 import type { Store } from './stores'
@@ -10,16 +10,16 @@ import type { Store } from './stores'
  * store and tap Done, it becomes that store, so the next route starts where they actually are.
  */
 export type Here =
-  | { kind: 'entrance'; label: string; place: PlaceId }
+  | { kind: 'entrance'; label: string; place: string }
   | { kind: 'store'; label: string; store: Store }
 
-export function hereTarget(here: Here): PlaceId {
+export function hereTarget(here: Here): string {
   return here.kind === 'entrance' ? here.place : here.store.target
 }
 
 /** The nearest restroom to the visitor, as a destination the route panel can use. */
-export function nearestRestroom(source: VenueSource, from: PlaceId, template?: Store): { store: Store; distance: number } | undefined {
-  let best: { id: PlaceId; d: number } | undefined
+export function nearestRestroom(source: VenueSource, from: string, template?: Store): { store: Store; distance: number } | undefined {
+  let best: { id: string; d: number } | undefined
   for (const id of source.restrooms()) {
     const d = distanceBetween(source, from, id)
     if (!best || d < best.d) best = { id, d }
@@ -44,7 +44,7 @@ export function nearestRestroom(source: VenueSource, from: PlaceId, template?: S
 }
 
 /** Where the visitor is: the store they arrived at, else their parking entrance (if it's on the map). */
-export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, parkedPlace: PlaceId | undefined): Here | undefined {
+export function makeHere(arrivedAt: Store | undefined, parkedLabel: string, parkedPlace: string | undefined): Here | undefined {
   if (arrivedAt) return { kind: 'store', label: arrivedAt.displayName, store: arrivedAt }
   if (parkedPlace) return { kind: 'entrance', label: parkedLabel, place: parkedPlace }
   return undefined
@@ -93,7 +93,7 @@ export function alternativesTo(source: VenueSource, stores: Store[], closed: Sto
 }
 
 /** "Back to my car": the parked entrance as a route destination. */
-export function parkingDestination(source: VenueSource, label: string, detail: string, place: PlaceId): Store {
+export function parkingDestination(source: VenueSource, label: string, detail: string, place: string): Store {
   const levelId = source.pointOf(place)?.levelId ?? source.defaultLevelId
   return { id: `parking-${place}`, name: label, displayName: label, category: detail, group: 'Services', description: '', sells: [], target: place, levelId, slug: storeSlug(label), kind: 'parking' }
 }
